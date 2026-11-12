@@ -1,0 +1,32 @@
+{
+  "name": "minkai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Your models. Your keys. Your machine. A local-first generative image/video studio.",
+  "author": "Vansh Dhawan, Vecesta.co",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @minkai/shared build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @minkai/shared build && vitest run",
+    "lint": "eslint .",
+    "typecheck": "pnpm --filter @minkai/shared build && pnpm -r typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "5.1.0"
+  }
+}
