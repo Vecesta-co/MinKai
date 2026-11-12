@@ -1,0 +1,30 @@
+{
+  "name": "@minkai/providers",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MinKai provider interface, error taxonomy, and deterministic mock provider.",
+  "author": "Vansh Dhawan, Vecesta.co",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@minkai/shared": "workspace:*",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/pngjs": "6.0.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}

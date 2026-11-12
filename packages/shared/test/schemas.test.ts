@@ -21,17 +21,10 @@ function roundTrip<T>(schema: ZodType<T>, value: T): void {
 
 describe('capabilitySchema', () => {
   it('accepts every capability', () => {
-    for (const capability of [
-      'text-to-image',
-      'image-to-image',
-      'text-to-video',
-      'image-to-video',
-      'lipsync',
-      'upscale',
-      'audio',
-    ]) {
+    for (const capability of capabilitySchema.options) {
       expect(capabilitySchema.parse(capability)).toBe(capability);
     }
+    expect(capabilitySchema.options).toContain('text');
   });
 
   it('rejects unknown capabilities', () => {

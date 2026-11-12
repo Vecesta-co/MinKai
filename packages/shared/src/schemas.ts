@@ -8,6 +8,7 @@ export const capabilitySchema = z.enum([
   'lipsync',
   'upscale',
   'audio',
+  'text',
 ]);
 export type Capability = z.infer<typeof capabilitySchema>;
 
