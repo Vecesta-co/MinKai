@@ -9,6 +9,8 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+    // @minkai/ui declares react as a peer + dev dependency; keep one copy.
+    dedupe: ['react', 'react-dom'],
   },
   server: {
     proxy: {

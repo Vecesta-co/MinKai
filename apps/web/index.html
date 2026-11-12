@@ -4,6 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MinKai</title>
+    <script data-theme-bootstrap>
+      // Applies the saved theme before first paint to avoid a flash. Accent is
+      // validated as a slug, not a fixed list, so adding a theme stays a
+      // one-file change; unknown accents fall back via CSS (:where(:root)).
+      (function () {
+        var mode = 'system';
+        var accent = 'minkai-green';
+        try {
+          var raw = localStorage.getItem('minkai.theme');
+          if (raw) {
+            var saved = JSON.parse(raw);
+            if (saved && ['light', 'dark', 'system'].indexOf(saved.mode) !== -1) {
+              mode = saved.mode;
+            }
+            if (saved && typeof saved.accent === 'string' && /^[a-z][a-z0-9-]*$/.test(saved.accent)) {
+              accent = saved.accent;
+            }
+          }
+        } catch (err) {
+          mode = 'system';
+          accent = 'minkai-green';
+        }
+        document.documentElement.setAttribute('data-mode', mode);
+        document.documentElement.setAttribute('data-accent', accent);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
