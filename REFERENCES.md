@@ -4,21 +4,61 @@ External sources we consult or depend on. Per AGENTS.md rules 4 and 6, every lic
 
 Dependency policy: MIT/Apache-2.0/BSD/ISC only. GPL sources are external-process-only or read-only reference (ADR-002). **UNVERIFIED** means no license could be confirmed — treat as all-rights-reserved and do not copy code until clarified.
 
-| Source | URL | License | How we use it | Status |
-| --- | --- | --- | --- | --- |
-| higgsfield-ai/app-templates | https://github.com/higgsfield-ai/app-templates | None found (no LICENSE file) | Inspiration for app-template UX patterns only; no code, assets, or text copied (rule 7) | UNVERIFIED — repo exists but has no LICENSE file (root listing checked 2026-11-12) |
-| higgsfield-ai/skills | https://github.com/higgsfield-ai/skills | MIT | Reference for skill packaging patterns; any code reuse with attribution in NOTICE | VERIFIED 2026-11-12 |
-| higgsfield-ai/cli | https://github.com/higgsfield-ai/cli | MIT | Reference for CLI UX patterns; any code reuse with attribution in NOTICE | VERIFIED 2026-11-12 |
-| higgsfield-ai/higgsfield-client | https://github.com/higgsfield-ai/higgsfield-client | Apache-2.0 | Reference for API client design; any code reuse with attribution in NOTICE | VERIFIED 2026-11-12 |
-| higgsfield-ai/higgsfield-js | https://github.com/higgsfield-ai/higgsfield-js | None found (no LICENSE file) | Reference for SDK design only; no code copied until a license is confirmed | UNVERIFIED — repo exists but has no LICENSE file (root listing checked 2026-11-12; THIRD-PARTY-NOTICES.txt is not a license) |
-| Anil-matcha/Open-Generative-AI | https://github.com/Anil-matcha/Open-Generative-AI | MIT | Inspiration for generative UI patterns; any code reuse with attribution in NOTICE | VERIFIED 2026-11-12 |
-| comfyanonymous/ComfyUI | https://github.com/comfyanonymous/ComfyUI | GPL-3.0 | Local execution engine as a separate, user-installed process; HTTP/WebSocket only, never bundled/copied/linked (ADR-002) | VERIFIED 2026-11-12 |
-| ComfyUI official server API docs | https://docs.comfy.org/development/comfyui-server/comms_routes | GPL-3.0 (docs repo: Comfy-Org/docs) | Read-only reference for the server HTTP/WebSocket API contract; no docs text copied into this repo | VERIFIED 2026-11-12 |
-| xyflow/xyflow | https://github.com/xyflow/xyflow | MIT | Canvas node graph via @xyflow/react | VERIFIED 2026-11-12 |
-| shadcn/ui | https://github.com/shadcn-ui/ui | MIT | Component patterns in packages/ui (license file: LICENSE.md) | VERIFIED 2026-11-12 |
-| Fastify | https://github.com/fastify/fastify | MIT | Server framework (apps/server) | VERIFIED 2026-11-12 |
-| Drizzle | https://github.com/drizzle-team/drizzle-orm | Apache-2.0 | SQLite ORM and migrations | VERIFIED 2026-11-12 |
-| systeminformation | https://github.com/sebhildebrandt/systeminformation | MIT | Hardware detection (CPU/RAM/GPU/VRAM) for "what will run" guidance | VERIFIED 2026-11-12 |
+| Source                           | URL                                                            | License                             | How we use it                                                                                                            | Status                                                                                                                       |
+| -------------------------------- | -------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| higgsfield-ai/app-templates      | https://github.com/higgsfield-ai/app-templates                 | None found (no LICENSE file)        | Inspiration for app-template UX patterns only; no code, assets, or text copied (rule 7)                                  | UNVERIFIED — repo exists but has no LICENSE file (root listing checked 2026-11-12)                                           |
+| higgsfield-ai/skills             | https://github.com/higgsfield-ai/skills                        | MIT                                 | Reference for skill packaging patterns; any code reuse with attribution in NOTICE                                        | VERIFIED 2026-11-12                                                                                                          |
+| higgsfield-ai/cli                | https://github.com/higgsfield-ai/cli                           | MIT                                 | Reference for CLI UX patterns; any code reuse with attribution in NOTICE                                                 | VERIFIED 2026-11-12                                                                                                          |
+| higgsfield-ai/higgsfield-client  | https://github.com/higgsfield-ai/higgsfield-client             | Apache-2.0                          | Reference for API client design; any code reuse with attribution in NOTICE                                               | VERIFIED 2026-11-12                                                                                                          |
+| higgsfield-ai/higgsfield-js      | https://github.com/higgsfield-ai/higgsfield-js                 | None found (no LICENSE file)        | Reference for SDK design only; no code copied until a license is confirmed                                               | UNVERIFIED — repo exists but has no LICENSE file (root listing checked 2026-11-12; THIRD-PARTY-NOTICES.txt is not a license) |
+| Anil-matcha/Open-Generative-AI   | https://github.com/Anil-matcha/Open-Generative-AI              | MIT                                 | Inspiration for generative UI patterns; any code reuse with attribution in NOTICE                                        | VERIFIED 2026-11-12                                                                                                          |
+| comfyanonymous/ComfyUI           | https://github.com/comfyanonymous/ComfyUI                      | GPL-3.0                             | Local execution engine as a separate, user-installed process; HTTP/WebSocket only, never bundled/copied/linked (ADR-002) | VERIFIED 2026-11-12                                                                                                          |
+| ComfyUI official server API docs | https://docs.comfy.org/development/comfyui-server/comms_routes | GPL-3.0 (docs repo: Comfy-Org/docs) | Read-only reference for the server HTTP/WebSocket API contract; no docs text copied into this repo                       | VERIFIED 2026-11-12                                                                                                          |
+| xyflow/xyflow                    | https://github.com/xyflow/xyflow                               | MIT                                 | Canvas node graph via @xyflow/react                                                                                      | VERIFIED 2026-11-12                                                                                                          |
+| shadcn/ui                        | https://github.com/shadcn-ui/ui                                | MIT                                 | Component patterns in packages/ui (license file: LICENSE.md)                                                             | VERIFIED 2026-11-12                                                                                                          |
+| Fastify                          | https://github.com/fastify/fastify                             | MIT                                 | Server framework (apps/server)                                                                                           | VERIFIED 2026-11-12                                                                                                          |
+| Drizzle                          | https://github.com/drizzle-team/drizzle-orm                    | Apache-2.0                          | SQLite ORM and migrations                                                                                                | VERIFIED 2026-11-12                                                                                                          |
+| systeminformation                | https://github.com/sebhildebrandt/systeminformation            | MIT                                 | Hardware detection (CPU/RAM/GPU/VRAM) for "what will run" guidance                                                       | VERIFIED 2026-11-12                                                                                                          |
+
+## Phase 1 dependencies (added 2026-11-12)
+
+Licenses read from each package's npm registry metadata (the `license` field, which mirrors the package LICENSE) and the GitHub license API for actions, on 2026-11-12. Versions pinned in ADR-003.
+
+| Source                   | URL                                                    | License    | How we use it                                               | Status              |
+| ------------------------ | ------------------------------------------------------ | ---------- | ----------------------------------------------------------- | ------------------- |
+| TypeScript               | https://www.npmjs.com/package/typescript               | Apache-2.0 | Compiler (5.9.3; TS 7 blocked by typescript-eslint peers)   | VERIFIED 2026-11-12 |
+| tsx                      | https://www.npmjs.com/package/tsx                      | MIT        | Server dev runner                                           | VERIFIED 2026-11-12 |
+| Vitest                   | https://www.npmjs.com/package/vitest                   | MIT        | Unit/integration test runner                                | VERIFIED 2026-11-12 |
+| ESLint                   | https://www.npmjs.com/package/eslint                   | MIT        | Linting (flat config)                                       | VERIFIED 2026-11-12 |
+| typescript-eslint        | https://www.npmjs.com/package/typescript-eslint        | MIT        | TypeScript lint rules                                       | VERIFIED 2026-11-12 |
+| Prettier                 | https://www.npmjs.com/package/prettier                 | MIT        | Formatting                                                  | VERIFIED 2026-11-12 |
+| eslint-config-prettier   | https://www.npmjs.com/package/eslint-config-prettier   | MIT        | Disables lint rules that conflict with Prettier             | VERIFIED 2026-11-12 |
+| @fastify/cors            | https://www.npmjs.com/package/@fastify/cors            | MIT        | CORS limited to the web origin                              | VERIFIED 2026-11-12 |
+| pino                     | https://www.npmjs.com/package/pino                     | MIT        | Structured logging with secret redaction                    | VERIFIED 2026-11-12 |
+| pino-pretty              | https://www.npmjs.com/package/pino-pretty              | MIT        | Dev-only log prettifier                                     | VERIFIED 2026-11-12 |
+| Zod                      | https://www.npmjs.com/package/zod                      | MIT        | Validation at every boundary                                | VERIFIED 2026-11-12 |
+| drizzle-kit              | https://www.npmjs.com/package/drizzle-kit              | MIT        | SQL migration generation                                    | VERIFIED 2026-11-12 |
+| @libsql/client           | https://www.npmjs.com/package/@libsql/client           | MIT        | Embedded SQLite client (ADR-004)                            | VERIFIED 2026-11-12 |
+| libsql                   | https://www.npmjs.com/package/libsql                   | MIT        | Native SQLite engine with ABI-stable prebuilds (transitive) | VERIFIED 2026-11-12 |
+| React                    | https://www.npmjs.com/package/react                    | MIT        | Web UI                                                      | VERIFIED 2026-11-12 |
+| react-dom                | https://www.npmjs.com/package/react-dom                | MIT        | Web UI rendering                                            | VERIFIED 2026-11-12 |
+| Vite                     | https://www.npmjs.com/package/vite                     | MIT        | Web dev server and build                                    | VERIFIED 2026-11-12 |
+| @vitejs/plugin-react     | https://www.npmjs.com/package/@vitejs/plugin-react     | MIT        | React fast refresh                                          | VERIFIED 2026-11-12 |
+| Tailwind CSS             | https://www.npmjs.com/package/tailwindcss              | MIT        | Styling (v4)                                                | VERIFIED 2026-11-12 |
+| @tailwindcss/vite        | https://www.npmjs.com/package/@tailwindcss/vite        | MIT        | Tailwind v4 Vite plugin                                     | VERIFIED 2026-11-12 |
+| shadcn                   | https://www.npmjs.com/package/shadcn                   | MIT        | Component scaffolding CLI; runtime `shadcn/tailwind.css`    | VERIFIED 2026-11-12 |
+| cn                       | https://www.npmjs.com/package/cn                       | MIT        | Class name merging (clsx + tailwind-merge replacement)      | VERIFIED 2026-11-12 |
+| tw-animate-css           | https://www.npmjs.com/package/tw-animate-css           | MIT        | Tailwind v4 animation utilities for shadcn components       | VERIFIED 2026-11-12 |
+| @base-ui/react           | https://www.npmjs.com/package/@base-ui/react           | MIT        | Unstyled primitives backing shadcn base-nova components     | VERIFIED 2026-11-12 |
+| class-variance-authority | https://www.npmjs.com/package/class-variance-authority | Apache-2.0 | Component variants                                          | VERIFIED 2026-11-12 |
+| lucide-react             | https://www.npmjs.com/package/lucide-react             | ISC        | Icons                                                       | VERIFIED 2026-11-12 |
+| @types/node              | https://www.npmjs.com/package/@types/node              | MIT        | Node type definitions                                       | VERIFIED 2026-11-12 |
+| @types/react             | https://www.npmjs.com/package/@types/react             | MIT        | React type definitions                                      | VERIFIED 2026-11-12 |
+| @types/react-dom         | https://www.npmjs.com/package/@types/react-dom         | MIT        | react-dom type definitions                                  | VERIFIED 2026-11-12 |
+| pnpm                     | https://www.npmjs.com/package/pnpm                     | MIT        | Workspace package manager                                   | VERIFIED 2026-11-12 |
+| actions/checkout         | https://github.com/actions/checkout                    | MIT        | CI checkout                                                 | VERIFIED 2026-11-12 |
+| actions/setup-node       | https://github.com/actions/setup-node                  | MIT        | CI Node setup                                               | VERIFIED 2026-11-12 |
+| pnpm/action-setup        | https://github.com/pnpm/action-setup                   | MIT        | CI pnpm setup                                               | VERIFIED 2026-11-12 |
 
 ## Notes
 
@@ -26,3 +66,5 @@ Dependency policy: MIT/Apache-2.0/BSD/ISC only. GPL sources are external-process
 - The ComfyUI documentation source repo (`Comfy-Org/docs`) is GPL-3.0. Reading it to implement an HTTP/WebSocket client is fine; copying its text or code into MinKai is not.
 - `higgsfield-ai/app-templates` and `higgsfield-ai/higgsfield-js` are public repos with no license grant. Under default copyright we may look but not copy. Re-check before any reuse.
 - Related official docs page also consulted: https://docs.comfy.org/development/comfyui-server/api-examples (same docs repo, GPL-3.0).
+- `@fontsource-variable/geist` (the font shadcn init offers) is OFL-1.1, outside the MIT/Apache-2.0/BSD/ISC policy (rule 6), so it was excluded; the web app uses the system font stack. The neutral theme CSS in `apps/web/src/index.css` was transcribed from the official shadcn theming docs (shadcn-ui/ui repo, MIT).
+- `cn`, `tw-animate-css`, and `@base-ui/react` licenses were read from the LICENSE files shipped in the installed packages on 2026-11-12.

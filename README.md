@@ -16,9 +16,24 @@ MinKai is an open-source, local-first generative image/video studio. Bring your 
 - **Local-first and private** — your data, keys, and outputs stay on your machine
 - **Delightful UX** — dark/light mode and accent themes: Pink, Gold, MinKai Green, Violet, Ocean, Mono
 
+## Quick start
+
+Requirements: Node 24+ (see `.nvmrc`) and pnpm 12 (`npm install -g pnpm`).
+
+```sh
+git clone <your-fork-url> minkai
+cd minkai
+pnpm i
+pnpm dev
+```
+
+- Web: http://localhost:5173 (proxies `/api` to the server)
+- Server: http://127.0.0.1:8787 (health at `/api/health`)
+- Checks: `pnpm check` (lint + typecheck + tests)
+
 ## Status
 
-Pre-alpha: scaffolding and documentation only, no application code yet.
+Pre-alpha. The Phase 1 foundation is in place: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token), and green checks. Studio, Canvas, and provider features are not implemented yet.
 
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Decisions (ADRs): [docs/DECISIONS.md](docs/DECISIONS.md)

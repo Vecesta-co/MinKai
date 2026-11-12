@@ -2,7 +2,7 @@
 
 > Your models. Your keys. Your machine.
 
-MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). This document describes the intended architecture. The repository is currently pre-alpha scaffolding; no application code exists yet.
+MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). This document describes the intended architecture. Phase 1 (foundation) is in place: a runnable pnpm monorepo with shared Zod schemas, a secured Fastify server with SQLite storage and SSE, and a Vite/React web client showing server health.
 
 ## Pillars
 
@@ -14,14 +14,14 @@ MinKai is an open-source, local-first generative image/video studio by Vansh Dha
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Monorepo | pnpm workspaces, TypeScript strict |
-| Web | React + Vite + Tailwind v4 + shadcn/ui |
-| Server | Fastify + Zod + pino |
-| Storage | SQLite + Drizzle |
-| Node graph | @xyflow/react |
-| Testing | Vitest, Testing Library, Playwright (from Phase 9), axe |
+| Layer      | Choice                                                  |
+| ---------- | ------------------------------------------------------- |
+| Monorepo   | pnpm workspaces, TypeScript strict                      |
+| Web        | React + Vite + Tailwind v4 + shadcn/ui                  |
+| Server     | Fastify + Zod + pino                                    |
+| Storage    | SQLite (embedded libsql) + Drizzle                      |
+| Node graph | @xyflow/react                                           |
+| Testing    | Vitest, Testing Library, Playwright (from Phase 9), axe |
 
 ## Repository layout
 
