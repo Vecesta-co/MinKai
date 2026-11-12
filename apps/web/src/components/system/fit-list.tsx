@@ -22,9 +22,10 @@ export function FitList({ profile }: { profile: HardwareProfile }) {
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col gap-3">
-          {CATALOG.map((model) => {
+          {CATALOG.flatMap((model) => {
+            if (!model.requirement) return [];
             const fit = evaluateFit(model.requirement, profile);
-            return (
+            return [
               <li key={model.id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium">{model.name}</span>
@@ -32,8 +33,8 @@ export function FitList({ profile }: { profile: HardwareProfile }) {
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{fit.reason}</p>
                 <p className="mt-0.5 text-xs">{fit.suggestion}</p>
-              </li>
-            );
+              </li>,
+            ];
           })}
         </ul>
       </CardContent>

@@ -1,20 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { modelRequirementSchema } from '@minkai/shared';
+import { z } from 'zod';
+import { capabilitySchema, modelRequirementSchema } from '@minkai/shared';
 import { CATALOG } from '../src/index.js';
 
 describe('CATALOG', () => {
-  it('has unique ids and schema-valid requirements', () => {
+  it('has unique ids and complete metadata', () => {
     const ids = new Set(CATALOG.map((model) => model.id));
     expect(ids.size).toBe(CATALOG.length);
+    expect(CATALOG.length).toBeGreaterThan(0);
     for (const model of CATALOG) {
-      expect(modelRequirementSchema.safeParse(model.requirement).success).toBe(true);
       expect(model.name.length).toBeGreaterThan(0);
+      expect(model.provider.length).toBeGreaterThan(0);
+      expect(model.capabilities.length).toBeGreaterThan(0);
+      for (const capability of model.capabilities) {
+        expect(capabilitySchema.safeParse(capability).success).toBe(true);
+      }
     }
   });
 
-  it('never recommends less VRAM than the minimum', () => {
+  it('defaults satisfy each model params schema', () => {
     for (const model of CATALOG) {
-      expect(model.requirement.recommendedVramGb).toBeGreaterThanOrEqual(model.requirement.minVramGb);
+      expect(model.paramsSchema.safeParse(model.defaults).success).toBe(true);
     }
+  });
+
+  it('exposes params as a JSON schema for the API', () => {
+    for (const model of CATALOG) {
+      const jsonSchema = z.toJSONSchema(model.paramsSchema);
+      expect(jsonSchema.type).toBe('object');
+      expect(Object.keys(jsonSchema.properties ?? {}).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('local requirements are valid and never recommend less VRAM than the minimum', () => {
+    const local = CATALOG.filter((model) => model.requirement !== undefined);
+    expect(local.length).toBeGreaterThan(0);
+    for (const model of local) {
+      const requirement = model.requirement;
+      expect(requirement).toBeDefined();
+      if (!requirement) continue;
+      expect(modelRequirementSchema.safeParse(requirement).success).toBe(true);
+      expect(requirement.recommendedVramGb).toBeGreaterThanOrEqual(requirement.minVramGb);
+    }
+  });
+
+  it('rejects params outside the schema bounds', () => {
+    const sd = CATALOG.find((model) => model.id === 'sd-1.5');
+    expect(sd).toBeDefined();
+    if (!sd) return;
+    expect(sd.paramsSchema.safeParse({ ...sd.defaults, width: 4 }).success).toBe(false);
+    expect(sd.paramsSchema.safeParse({ ...sd.defaults, steps: 0 }).success).toBe(false);
   });
 });
