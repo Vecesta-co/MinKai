@@ -1,81 +1,98 @@
-import { Cpu } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { Health } from '@minkai/shared';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, Skeleton, cn } from '@minkai/ui';
-import { createApiClient } from '@/lib/api-client';
-
-type ConnectionState =
-  | { kind: 'loading' }
-  | { kind: 'healthy'; health: Health }
-  | { kind: 'error'; message: string };
+import { Cpu, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Skeleton } from '@minkai/ui';
+import { TIER_LABELS } from '@/lib/hardware';
+import { useHardwareProfile } from '@/lib/use-hardware-profile';
+import { CpuCard, GpuCard, MemoryCard, StorageCard } from '@/components/system/hardware-cards';
+import { FitList } from '@/components/system/fit-list';
+import { OverrideForm } from '@/components/system/override-form';
 
 export function SystemPage() {
-  const [state, setState] = useState<ConnectionState>({ kind: 'loading' });
+  const { state, refresh, refreshing } = useHardwareProfile();
 
-  useEffect(() => {
-    const client = createApiClient();
-    let cancelled = false;
-    client
-      .bootstrap()
-      .then(() => client.health())
-      .then((health) => {
-        if (!cancelled) setState({ kind: 'healthy', health });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setState({
-            kind: 'error',
-            message: error instanceof Error ? error.message : 'Unknown error',
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  if (state.kind === 'loading') {
+    return (
+      <div className="flex flex-col gap-6" role="status" aria-label="Detecting hardware">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-6 w-20" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
 
-  return (
-    <div className="flex flex-col gap-6">
+  if (state.kind === 'error') {
+    return (
       <Card className="max-w-xl">
         <CardHeader>
-          <CardTitle>Local server</CardTitle>
-          <CardDescription>MinKai runs entirely on 127.0.0.1.</CardDescription>
+          <CardTitle>Hardware detection failed</CardTitle>
         </CardHeader>
-        <CardContent>
-          {state.kind === 'loading' ? (
-            <div className="flex flex-col gap-2" role="status" aria-label="Checking server health">
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-          ) : (
-            <div
-              role="status"
-              className={cn(
-                'flex items-center gap-2 rounded-lg border p-3 text-sm',
-                state.kind === 'healthy' && 'border-primary/40 text-foreground',
-                state.kind === 'error' && 'border-destructive/40 text-destructive',
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  'size-2 shrink-0 rounded-full',
-                  state.kind === 'healthy' ? 'bg-primary' : 'bg-destructive',
-                )}
-              />
-              {state.kind === 'healthy'
-                ? `Server healthy — v${state.health.version} · up ${state.health.uptimeSeconds}s`
-                : `Server unreachable — ${state.message}`}
-            </div>
-          )}
+        <CardContent className="flex flex-col gap-4">
+          <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+            {state.message}
+          </div>
+          <Button variant="outline" onClick={() => void refresh()} disabled={refreshing}>
+            <RefreshCw aria-hidden />
+            Try again
+          </Button>
         </CardContent>
       </Card>
-      <EmptyState
-        icon={Cpu}
-        title="Hardware report coming soon"
-        description="MinKai will detect your CPU, RAM, GPU, and VRAM, then tell you which local models will run before you try them."
-        className="max-w-xl"
-      />
+    );
+  }
+
+  const { profile } = state;
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-semibold">This machine</h2>
+        <Badge>{TIER_LABELS[profile.tier]}</Badge>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void refresh()}
+          disabled={refreshing}
+          className="ml-auto"
+        >
+          <RefreshCw aria-hidden className={refreshing ? 'animate-spin' : undefined} />
+          {refreshing ? 'Refreshing…' : 'Refresh'}
+        </Button>
+      </div>
+
+      {profile.warnings.length > 0 && (
+        <ul className="flex flex-col gap-1.5 rounded-lg border border-accent/40 bg-accent/10 p-3">
+          {profile.warnings.map((warning) => (
+            <li key={warning} className="flex items-start gap-2 text-sm text-accent-foreground">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {warning}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <CpuCard cpu={profile.cpu} />
+        <MemoryCard memory={profile.memory} />
+        <StorageCard disk={profile.disk} os={profile.os} />
+        {profile.gpus.map((gpu) => (
+          <GpuCard key={`${gpu.name}-${gpu.source}`} gpu={gpu} />
+        ))}
+      </div>
+
+      {profile.gpus.length === 0 && (
+        <EmptyState
+          icon={Cpu}
+          title="No GPU detected"
+          description="MinKai can still run small models on the CPU, but image generation will be slow. Check the fit list below."
+        />
+      )}
+
+      <FitList profile={profile} />
+      <OverrideForm onSaved={refresh} />
     </div>
   );
 }

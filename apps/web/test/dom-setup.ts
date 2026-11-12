@@ -1,5 +1,10 @@
+import { FakeEventSource } from './fake-event-source';
+
 /** jsdom lacks a few APIs that cmdk/sonner/Radix touch; stub them once. */
 export function stubDomApis(): void {
+  if (!window.EventSource) {
+    window.EventSource = FakeEventSource as unknown as typeof EventSource;
+  }
   if (!window.matchMedia) {
     window.matchMedia = (query: string): MediaQueryList =>
       ({

@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router';
 import { AccentPicker, Button, Kbd, ModeToggle, Toaster, cn, useTheme } from '@minkai/ui';
 import { pageTitle } from '@/lib/navigation';
 import { CommandMenu } from './command-menu';
+import { HardwareChip } from './hardware-chip';
 import { SidebarNav } from './sidebar-nav';
 
 const SIDEBAR_KEY = 'minkai.sidebar';
@@ -143,6 +144,7 @@ export function AppShell() {
           </Button>
           <h1 className="truncate text-sm font-semibold">{pageTitle(location.pathname)}</h1>
           <div className="ml-auto flex items-center gap-2">
+            <HardwareChip />
             <Button
               variant="outline"
               size="sm"
