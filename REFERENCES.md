@@ -73,6 +73,27 @@ Licenses read from the LICENSE files shipped in the installed packages on 2026-1
 | jsdom                 | https://www.npmjs.com/package/jsdom                 | MIT      | DOM environment for component tests (dev only)                         | VERIFIED 2026-11-12 |
 | axe-core              | https://www.npmjs.com/package/axe-core              | MPL-2.0  | Automated accessibility assertions in tests (dev only; ADR-006)        | VERIFIED 2026-11-12 |
 
+## Phase 3 hardware probes (added 2026-11-12)
+
+Per rule 4, every probe command, flag, and output key below was verified against official documentation or primary source before implementation. The vendor tools are **external, user-installed processes** invoked with argument arrays (never shell strings); nothing is bundled or linked, so their licenses do not reach MinKai (same pattern as ADR-002).
+
+| Probe command | Verified against | What was verified |
+| ------------- | ---------------- | ----------------- |
+| `nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version --format=csv,noheader,nounits` | NVIDIA docs (https://docs.nvidia.com/deploy/nvidia-smi/) and the nvidia-smi man page (https://man.archlinux.org/man/nvidia-smi.1.en) | Query field names, `--format=csv,noheader,nounits` syntax, memory values reported in MiB, `[N/A]` for unavailable fields |
+| `rocm-smi --showproductname --showmeminfo vram --json` | ROCm SMI library source, `python_smi_tools/rocm_smi.py` (https://github.com/ROCm/rocm_smi_lib, MIT — license read via GitHub license API 2026-11-12) | JSON shape: per-card `cardN` keys; `Card series` / `Card model` name fields; `VRAM Total Memory (B)` / `VRAM Total Used Memory (B)` in **bytes** (format strings `%s Total Memory (B)` / `%s Total Used Memory (B)` in the source) |
+| `sysctl -n hw.memsize` | Xcode man-pages mirror of the official macOS man page (https://keith.github.io/xcode-man-pages/sysctl.8.html) | `hw.memsize` returns total physical RAM in bytes |
+| `system_profiler SPDisplaysDataType -json` | sudo.is macOS command reference (https://sudo.is/docs/macos) plus real-world output samples (https://gist.github.com/varenc/4df0789257c2c3e9cc18d5f8a1b1a445, https://gist.github.com/isshiki/0f94c9764c559fe99672d58e7c17b183) | `-json` flag; GPU entries under `SPDisplaysDataType`; name keys `sppci_model` / `spdisplays_chipset_model` / `_name`; Apple Silicon GPUs report no dedicated VRAM (unified memory) |
+| systeminformation 5.33.19 `cpu()`, `mem()`, `graphics()`, `osInfo()`, `fsSize()` | Installed package + official README (https://github.com/sebhildebrandt/systeminformation, MIT) | Return shapes; `controllers[].vram` in MB; `vramDynamic` marks dynamically allocated (shared) VRAM; `fsSize[].mount` for free-space lookup |
+
+Probe licensing notes:
+
+- `nvidia-smi` ships with the proprietary NVIDIA driver; it is invoked as an external process only. No NVIDIA code or assets enter this repo.
+- `rocm-smi` comes from ROCm/rocm_smi_lib (MIT, verified above); also external-process-only.
+- `sysctl` and `system_profiler` are macOS system utilities; external-process-only.
+- AMD ROCm and Apple Silicon probes could only be tested with golden fixtures on this Windows dev machine (no real hardware available); see the Phase 3 report.
+
+Model catalog note: `packages/catalog` requirements (min/recommended VRAM, RAM, disk) are **MinKai estimates for typical local inference (fp16/fp8)**, not vendor specifications. They are labeled as estimates in the UI and will be refined with real benchmarks in a later phase (docs/BACKLOG.md).
+
 ## Notes
 
 - `comfyanonymous/ComfyUI` now redirects to `Comfy-Org/ComfyUI`; the license file reads GPL-3.0 at `LICENSE` on `master`.

@@ -2,6 +2,31 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-008 — Hardware detection: vendor probes behind a DI interface, tiers as data, settings-backed override
+
+- **Date:** 2026-11-12
+- **Status:** Accepted
+
+**Context.** Phase 3 must detect CPU/RAM/GPU/VRAM on the server (the browser cannot see the GPU) and survive every hostile environment: missing vendor tools, driver failures, garbage output, hung processes, iGPU+dGPU mixes, and Apple unified memory. Hard-coding tier thresholds or shell strings would be untestable and unsafe (rules 3 and 5).
+
+**Decision.**
+
+- One module per probe behind a common `Probe` interface (`apps/server/src/hardware/`): NVIDIA (`nvidia-smi` CSV), AMD (`rocm-smi` JSON, Linux only), Apple (`sysctl` + `system_profiler`, macOS only), and a generic `systeminformation` fallback. Every command/flag/output key was verified against official docs or primary source first (REFERENCES.md, Phase 3 section).
+- All probes spawn through one `CommandRunner`: argument arrays, `shell: false`, 3 s timeout with SIGKILL, 1 MB output cap, and a structured result — no probe can throw or hang the server. Missing tools (ENOENT) are silent; other failures become profile warnings.
+- Merge rule: a successful vendor probe replaces **all** generic readings for that vendor (multi-GPU lists stay intact); other vendors keep their generic readings; GPUs sort by VRAM descending so index 0 is primary.
+- Tier thresholds are data (`TIER_RULES` in `tiers.ts`: workstation 24 GB VRAM/64 GB RAM, high 12/32, mid 8/16, entry 4/8; first match wins, else cpu-only), not branching logic.
+- Apple Silicon reports total RAM as VRAM with `unifiedMemory: true` and an estimation warning; free VRAM is `null` (not measurable per-GPU).
+- The profiler caches for 30 s with an injectable clock; `POST /api/system/refresh` bypasses the cache. The final profile is Zod-validated before it leaves the server.
+- Manual override lives in the settings table (`hardware.override`: tier / total RAM / primary VRAM), applied before tiering, validated with Zod on write, and surfaced as a warning when active. `PUT {}` clears it.
+- Live stats (`GET /api/system/live`) are SSE: per-client 2 s interval, timers tracked and cleared on disconnect, free VRAM from `nvidia-smi` (or `rocm-smi` on Linux), `null` when unavailable.
+
+**Consequences.**
+
+- Every probe is testable with golden fixtures and fake runners; the timeout test spawns a real sleep process and asserts it is killed. AMD ROCm, Apple M-series, and NVIDIA multi-GPU paths are fixture-only on this Windows dev machine.
+- Adding a vendor = one new probe module + one merge entry; tier tuning = editing the data array.
+- The fit engine (`packages/catalog`) is pure: requirement + profile → verdict/reason/suggestion, table-tested at every boundary. Catalog numbers are estimates, labeled as such in the UI.
+- The override is a correction tool, not a second detection path: it can adjust tier/RAM/primary VRAM but never fabricates driver or per-GPU detail beyond a single manually configured GPU.
+
 ## ADR-007 — Theme system: CSS-as-data accents with light-dark() and color-scheme
 
 - **Date:** 2026-11-12

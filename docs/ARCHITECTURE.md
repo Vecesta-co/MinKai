@@ -2,7 +2,7 @@
 
 > Your models. Your keys. Your machine.
 
-MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). This document describes the intended architecture. Phase 2 is in place: on top of the Phase 1 foundation (pnpm monorepo, shared Zod schemas, secured Fastify server with SQLite storage and SSE), a themeable app shell lives in `packages/ui` — CSS-as-data accent themes, a no-flash theme engine, a WCAG AA contrast gate, and the shell components (sidebar, command palette, toasts) consumed by `apps/web`.
+MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). This document describes the intended architecture. Phase 3 is in place: on top of the Phase 1 foundation (pnpm monorepo, shared Zod schemas, secured Fastify server with SQLite storage and SSE) and the Phase 2 themeable app shell (`packages/ui`), the server now profiles the host hardware (vendor GPU probes + generic fallback), tiers the machine, and `packages/catalog` turns specs into "what will run" fit verdicts surfaced on the System page and a live top-bar chip.
 
 ## Pillars
 
@@ -45,9 +45,13 @@ scripts/             # Dev/build/release scripts
 - **apps/web** talks only to **apps/server** over HTTP (plus WebSocket for job progress). It never sees provider keys in plaintext: keys are write-only and the UI only displays masked values.
 - **apps/server** is the single boundary. Zod validation on every HTTP request, env var, file read, and provider response; pino logging with secret redaction; Host-header allow-list plus per-session token.
 - **packages/providers** defines one adapter interface per capability (image, video, LLM). Hosted adapters call user-keyed APIs. The ComfyUI adapter talks to a separate, user-installed ComfyUI process over HTTP/WebSocket only — never bundled or copied (ADR-002). The LLM adapter targets OpenAI-compatible endpoints.
-- **packages/catalog** describes models and their hardware requirements. Combined with detected specs (systeminformation), it powers the "what will run" guidance.
+- **packages/catalog** describes models and their estimated hardware requirements. Its pure fit engine combines a requirement with a detected `HardwareProfile` and returns runs-well / runs-slow / wont-fit / unknown plus a human-readable reason and suggestion.
 - **packages/workflows** owns the graph model: Canvas edits it, Apps render a simple form over it, the server executes it.
 - **SQLite + Drizzle** stores settings, write-only key material, workflows, apps, and job history under `data/` (gitignored).
+
+## Hardware detection (Phase 3)
+
+`apps/server/src/hardware/` runs one probe per vendor behind a common interface: `nvidia-smi` (CSV), `rocm-smi` (JSON, Linux), `sysctl` + `system_profiler` (macOS, unified memory), and a `systeminformation` fallback. All spawns go through one runner: argument arrays, 3 s timeout, output cap, structured failures — probes never throw or hang. Vendor results replace generic readings for the same vendor; GPUs sort by VRAM. Tier thresholds are a data table (ADR-008). The profiler caches 30 s, validates the final profile with Zod, and applies a settings-backed manual override. `GET /api/system/profile`, `POST /api/system/refresh`, and `GET /api/system/live` (SSE, 2 s free-VRAM/RAM ticks) expose it; the System page and top-bar chip consume it.
 
 ## Security posture (summary)
 

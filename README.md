@@ -33,7 +33,7 @@ pnpm dev
 
 ## Status
 
-Pre-alpha. Phase 2 is in place: a themeable, accessible app shell — six accent themes × light/dark/system with no-flash persistence, a WCAG AA contrast gate in CI, collapsible sidebar, mobile drawer, Ctrl/Cmd+K command palette, toasts, skeletons, and a component gallery at `/dev/components`. Phase 1 foundation: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token). Studio, Canvas, and provider features are not implemented yet.
+Pre-alpha. Phase 3 is in place: hardware detection and fit guidance — the server profiles CPU/RAM/GPU/VRAM via vendor tools (`nvidia-smi`, `rocm-smi`, macOS `system_profiler`) with a `systeminformation` fallback, tiers the machine (CPU only → Workstation), and the System page shows hardware cards, VRAM usage, and which catalog models will run well, slowly, or not at all. Live free-VRAM/RAM streams to a top-bar chip over SSE; a manual override corrects wrong detections. Phase 2: a themeable, accessible app shell — six accent themes × light/dark/system with no-flash persistence, a WCAG AA contrast gate in CI, collapsible sidebar, mobile drawer, Ctrl/Cmd+K command palette, toasts, skeletons, and a component gallery at `/dev/components`. Phase 1 foundation: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token). Studio, Canvas, and provider features are not implemented yet.
 
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Decisions (ADRs): [docs/DECISIONS.md](docs/DECISIONS.md)

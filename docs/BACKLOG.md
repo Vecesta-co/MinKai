@@ -11,7 +11,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 ## Phase 2+ — Core
 
 - packages/shared: Zod schemas and typed errors
-- Hardware detection (systeminformation) and "what will run" rules in packages/catalog
+- ~~Hardware detection (systeminformation) and "what will run" rules in packages/catalog~~ — shipped in Phase 3 (vendor probes + fit engine)
 - Provider adapter interfaces and mock providers (packages/providers)
 - ComfyUI HTTP/WebSocket client (external process only, ADR-002)
 - OpenAI-compatible LLM adapter
@@ -34,3 +34,12 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Command palette: recent items, fuzzy synonyms, provider quick-actions
 - Sidebar: resizable width, per-section collapse memory
 - Toast action buttons (undo) once destructive operations exist
+
+## Parked during Phase 3 (2026-11-12)
+
+- Apple Silicon live free-VRAM estimate (currently `null`; could derive from memory pressure)
+- Catalog benchmarks: replace estimated requirements with measured numbers per quantization (fp16/fp8/int4 variants)
+- Windows AMD dedicated-VRAM probe (rocm-smi is Linux-only; generic fallback may under-report)
+- Intel Arc dGPU detection via Level Zero (generic fallback only today)
+- Live-stats history sparkline on the System page
+- Per-GPU fit verdicts for multi-GPU setups (engine currently uses the primary GPU only)
