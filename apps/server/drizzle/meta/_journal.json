@@ -15,6 +15,13 @@
       "when": 1794495710312,
       "tag": "0001_cynical_brother_voodoo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794496335470,
+      "tag": "0002_harsh_starfox",
+      "breakpoints": true
     }
   ]
 }

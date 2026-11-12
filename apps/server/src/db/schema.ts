@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -34,8 +34,14 @@ export const projects = sqliteTable('projects', {
 export const jobs = sqliteTable('jobs', {
   id: text('id').primaryKey(),
   projectId: text('project_id').references(() => projects.id),
+  providerId: text('provider_id').notNull().default(''),
+  modelId: text('model_id').notNull().default(''),
   capability: text('capability').notNull(),
   status: text('status').notNull().default('queued'),
+  progress: real('progress').notNull().default(0),
+  attempts: integer('attempts').notNull().default(0),
+  providerJobId: text('provider_job_id'),
+  nextRunAt: text('next_run_at'),
   input: text('input').notNull().default('{}'),
   error: text('error'),
   createdAt: text('created_at').notNull(),

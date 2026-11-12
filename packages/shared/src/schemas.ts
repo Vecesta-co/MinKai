@@ -40,14 +40,31 @@ export type CreateProjectBody = z.infer<typeof createProjectBodySchema>;
 export const jobSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1).nullable(),
+  providerId: z.string().min(1),
+  modelId: z.string().min(1),
   capability: capabilitySchema,
   status: jobStatusSchema,
+  progress: z.number().min(0).max(1),
+  attempts: z.number().int().nonnegative(),
   input: z.record(z.string(), z.unknown()),
   error: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 export type Job = z.infer<typeof jobSchema>;
+
+export const createJobBodySchema = z.object({
+  projectId: z.string().min(1).nullable().optional(),
+  providerId: z.string().min(1),
+  modelId: z.string().min(1),
+  capability: capabilitySchema,
+  prompt: z.string().min(1).max(8000),
+  negativePrompt: z.string().max(8000).optional(),
+  params: z.record(z.string(), z.unknown()).default({}),
+  inputs: z.array(z.string().min(1)).max(8).default([]),
+  seed: z.number().int().nonnegative().optional(),
+});
+export type CreateJobBody = z.infer<typeof createJobBodySchema>;
 
 export const assetKindSchema = z.enum(['image', 'video', 'audio']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
