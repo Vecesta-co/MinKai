@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
+export type LogLevel = z.infer<typeof logLevelSchema>;
+
+const envSchema = z.object({
+  HOST: z.string().min(1).default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  DATA_DIR: z.string().min(1).default('./data'),
+  WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  LOG_LEVEL: logLevelSchema.default('info'),
+  SSE_HEARTBEAT_MS: z.coerce.number().int().min(100).max(300000).default(15000),
+});
+
+export interface Config {
+  host: string;
+  port: number;
+  dataDir: string;
+  webOrigin: string;
+  logLevel: LogLevel;
+  sseHeartbeatMs: number;
+}
+
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+export function parseConfig(env: Record<string, string | undefined>): Config {
+  const result = envSchema.safeParse(env);
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    throw new ConfigError(`Invalid environment configuration: ${issues.join('; ')}`);
+  }
+  const parsed = result.data;
+  return {
+    host: parsed.HOST,
+    port: parsed.PORT,
+    dataDir: parsed.DATA_DIR,
+    webOrigin: parsed.WEB_ORIGIN,
+    logLevel: parsed.LOG_LEVEL,
+    sseHeartbeatMs: parsed.SSE_HEARTBEAT_MS,
+  };
+}
