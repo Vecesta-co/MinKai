@@ -5,11 +5,16 @@ import {
   assetSchema,
   bootstrapSchema,
   capabilitySchema,
+  configureKeyBodySchema,
   createProjectBodySchema,
   healthSchema,
   jobSchema,
   jobStatusSchema,
+  maskedKeySchema,
+  modelInfoSchema,
   projectSchema,
+  providerInfoSchema,
+  providerTestResultSchema,
 } from '../src/index.js';
 
 const now = '2026-11-12T08:30:00.000Z';
@@ -224,5 +229,67 @@ describe('bootstrapSchema', () => {
 
   it('rejects an empty token', () => {
     expect(bootstrapSchema.safeParse({ token: '' }).success).toBe(false);
+  });
+});
+
+describe('providerInfoSchema', () => {
+  it('round-trips a keyed provider with a masked key', () => {
+    roundTrip(providerInfoSchema, {
+      id: 'mock-hosted',
+      displayName: 'Mock Hosted API',
+      kind: 'hosted',
+      requiresKey: true,
+      capabilities: ['text-to-image'],
+      models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
+      key: { providerId: 'mock-hosted', last4: '1234', updatedAt: now },
+      status: 'ready',
+    });
+  });
+
+  it('rejects an unknown kind and a non-masked key field', () => {
+    expect(providerInfoSchema.safeParse({ id: 'x', displayName: 'X', kind: 'cloud', requiresKey: false, capabilities: [], models: [], key: null, status: 'ready' }).success).toBe(false);
+  });
+});
+
+describe('maskedKeySchema', () => {
+  it('round-trips and rejects an empty last4', () => {
+    roundTrip(maskedKeySchema, { providerId: 'p', last4: 'abcd', updatedAt: now });
+    expect(maskedKeySchema.safeParse({ providerId: 'p', last4: '', updatedAt: now }).success).toBe(false);
+  });
+});
+
+describe('configureKeyBodySchema', () => {
+  it('accepts a key and rejects an empty or oversized one', () => {
+    expect(configureKeyBodySchema.parse({ apiKey: 'mock-abcd1234' }).apiKey).toBe('mock-abcd1234');
+    expect(configureKeyBodySchema.safeParse({ apiKey: '' }).success).toBe(false);
+    expect(configureKeyBodySchema.safeParse({ apiKey: 'x'.repeat(513) }).success).toBe(false);
+  });
+});
+
+describe('providerTestResultSchema', () => {
+  it('round-trips success and failure results', () => {
+    roundTrip(providerTestResultSchema, { ok: true });
+    roundTrip(providerTestResultSchema, { ok: false, code: 'auth', message: 'No API key configured.' });
+  });
+});
+
+describe('modelInfoSchema', () => {
+  it('round-trips a model with JSON-schema params and a requirement', () => {
+    roundTrip(modelInfoSchema, {
+      id: 'sd-1.5',
+      name: 'Stable Diffusion 1.5',
+      provider: 'mock-local',
+      capabilities: ['text-to-image'],
+      params: { type: 'object', properties: { width: { type: 'integer' } } },
+      defaults: { width: 512, height: 512 },
+      requirement: { minVramGb: 4, recommendedVramGb: 6, minRamGb: 8, diskGb: 5 },
+    });
+  });
+
+  it('accepts a null requirement', () => {
+    const parsed = modelInfoSchema.parse({
+      id: 'm', name: 'M', provider: 'p', capabilities: ['text'], params: {}, defaults: {}, requirement: null,
+    });
+    expect(parsed.requirement).toBeNull();
   });
 });

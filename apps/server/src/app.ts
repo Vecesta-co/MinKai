@@ -7,20 +7,33 @@ import type { Client } from '@libsql/client';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 import type { Health } from '@minkai/shared';
+import { AssetStore } from './assets/store.js';
 import type { Config } from './config.js';
 import { openDb, type Db } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
+import { JobEngine } from './jobs/engine.js';
+import { ProviderRegistry } from './providers/registry.js';
+import { registerAssetRoutes } from './routes/assets.js';
+import { registerJobRoutes } from './routes/jobs.js';
+import { registerModelRoutes } from './routes/models.js';
 import { registerProjectRoutes } from './routes/projects.js';
+import { registerProviderRoutes } from './routes/providers.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { createSessionToken, registerSecurity } from './security.js';
 import { SseManager } from './sse.js';
+import { MASTER_KEY_ENV, resolveMasterKey } from './vault/master-key.js';
+import { KeyVault } from './vault/store.js';
 
 export interface AppDeps {
   config: Config;
   logger: Logger;
   hardware?: HardwareSystem;
+  registry?: ProviderRegistry;
+  // Asset storage is always on disk; tests keep the DB in :memory: but point
+  // assets at a real temp dir. Defaults to config.dataDir in production.
+  assetDir?: string;
 }
 
 export interface BuiltApp {
@@ -29,6 +42,7 @@ export interface BuiltApp {
   client: Client;
   sse: SseManager;
   sessionToken: string;
+  engine: JobEngine;
 }
 
 const packageJsonSchema = z.object({ version: z.string().min(1) });
@@ -65,6 +79,13 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const sse = new SseManager(config.sseHeartbeatMs);
   sse.start();
 
+  const { key } = resolveMasterKey(config.dataDir, process.env[MASTER_KEY_ENV]);
+  const vault = new KeyVault(db, key);
+  const registry = deps.registry ?? new ProviderRegistry();
+  const assets = new AssetStore(deps.assetDir ?? config.dataDir, db);
+  const engine = new JobEngine({ db, registry, vault, assets, sse });
+  await engine.start();
+
   app.get('/api/health', async (): Promise<Health> => {
     return { status: 'ok', version, uptimeSeconds: Math.round(process.uptime()) };
   });
@@ -78,11 +99,16 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 
   registerProjectRoutes(app, db);
   registerSystemRoutes(app, db, deps.hardware ?? createHardwareSystem(config.dataDir, db));
+  registerProviderRoutes(app, registry, vault);
+  registerModelRoutes(app);
+  registerJobRoutes(app, engine, db);
+  registerAssetRoutes(app, assets);
 
   app.addHook('onClose', async () => {
+    engine.stop();
     sse.close();
     client.close();
   });
 
-  return { app, db, client, sse, sessionToken };
+  return { app, db, client, sse, sessionToken, engine };
 }

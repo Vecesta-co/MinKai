@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { modelRequirementSchema } from './hardware.js';
 
 export const capabilitySchema = z.enum([
   'text-to-image',
@@ -95,3 +96,71 @@ export const bootstrapSchema = z.object({
   token: z.string().min(1),
 });
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
+
+export const providerKindSchema = z.enum(['hosted', 'local', 'llm']);
+export type ProviderKind = z.infer<typeof providerKindSchema>;
+
+export const providerModelSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  capability: capabilitySchema,
+});
+export type ProviderModelInfo = z.infer<typeof providerModelSchema>;
+
+// The only key shape that ever crosses the API boundary: last 4, never plaintext.
+export const maskedKeySchema = z.object({
+  providerId: z.string().min(1),
+  last4: z.string().min(1),
+  updatedAt: z.iso.datetime(),
+});
+export type MaskedKeyInfo = z.infer<typeof maskedKeySchema>;
+
+export const providerStatusSchema = z.enum(['ready', 'needs-key']);
+export type ProviderStatus = z.infer<typeof providerStatusSchema>;
+
+export const providerInfoSchema = z.object({
+  id: z.string().min(1),
+  displayName: z.string().min(1),
+  kind: providerKindSchema,
+  requiresKey: z.boolean(),
+  capabilities: z.array(capabilitySchema),
+  models: z.array(providerModelSchema),
+  key: maskedKeySchema.nullable(),
+  status: providerStatusSchema,
+});
+export type ProviderInfo = z.infer<typeof providerInfoSchema>;
+
+export const configureKeyBodySchema = z.object({
+  apiKey: z.string().min(1).max(512),
+});
+export type ConfigureKeyBody = z.infer<typeof configureKeyBodySchema>;
+
+export const providerTestResultSchema = z.object({
+  ok: z.boolean(),
+  code: z.string().min(1).optional(),
+  message: z.string().optional(),
+});
+export type ProviderTestResult = z.infer<typeof providerTestResultSchema>;
+
+export const modelInfoSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  provider: z.string().min(1),
+  capabilities: z.array(capabilitySchema),
+  params: z.record(z.string(), z.unknown()),
+  defaults: z.record(z.string(), z.unknown()),
+  requirement: modelRequirementSchema.nullable(),
+});
+export type ModelInfo = z.infer<typeof modelInfoSchema>;
+
+export const jobListQuerySchema = z.object({
+  projectId: z.string().min(1).optional(),
+  status: jobStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+export type JobListQuery = z.infer<typeof jobListQuerySchema>;
+
+export const assetListQuerySchema = z.object({
+  jobId: z.string().min(1).optional(),
+});
+export type AssetListQuery = z.infer<typeof assetListQuerySchema>;
