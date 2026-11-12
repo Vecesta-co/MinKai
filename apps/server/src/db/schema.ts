@@ -16,6 +16,14 @@ export const providers = sqliteTable('providers', {
   updatedAt: text('updated_at').notNull(),
 });
 
+export const providerKeys = sqliteTable('provider_keys', {
+  providerId: text('provider_id').primaryKey(),
+  envelope: text('envelope').notNull(),
+  last4: text('last4').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export const projects = sqliteTable('projects', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
