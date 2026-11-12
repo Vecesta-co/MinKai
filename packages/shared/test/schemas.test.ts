@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import type { ZodType } from 'zod';
+import {
+  apiErrorSchema,
+  assetSchema,
+  bootstrapSchema,
+  capabilitySchema,
+  createProjectBodySchema,
+  healthSchema,
+  jobSchema,
+  jobStatusSchema,
+  projectSchema,
+} from '../src/index.js';
+
+const now = '2026-11-12T08:30:00.000Z';
+
+function roundTrip<T>(schema: ZodType<T>, value: T): void {
+  const encoded: unknown = JSON.parse(JSON.stringify(value));
+  expect(schema.parse(encoded)).toEqual(value);
+}
+
+describe('capabilitySchema', () => {
+  it('accepts every capability', () => {
+    for (const capability of [
+      'text-to-image',
+      'image-to-image',
+      'text-to-video',
+      'image-to-video',
+      'lipsync',
+      'upscale',
+      'audio',
+    ]) {
+      expect(capabilitySchema.parse(capability)).toBe(capability);
+    }
+  });
+
+  it('rejects unknown capabilities', () => {
+    expect(capabilitySchema.safeParse('txt2img').success).toBe(false);
+  });
+});
+
+describe('jobStatusSchema', () => {
+  it('accepts every status', () => {
+    for (const status of ['queued', 'running', 'succeeded', 'failed', 'canceled']) {
+      expect(jobStatusSchema.parse(status)).toBe(status);
+    }
+  });
+
+  it('rejects unknown statuses', () => {
+    expect(jobStatusSchema.safeParse('pending').success).toBe(false);
+  });
+});
+
+describe('apiErrorSchema', () => {
+  it('round-trips the envelope', () => {
+    roundTrip(apiErrorSchema, {
+      error: { code: 'VALIDATION_ERROR', message: 'bad input', details: { field: 'name' } },
+    });
+  });
+
+  it('round-trips without details', () => {
+    roundTrip(apiErrorSchema, { error: { code: 'NOT_FOUND', message: 'missing' } });
+  });
+
+  it('rejects a bare error object', () => {
+    expect(apiErrorSchema.safeParse({ code: 'X', message: 'y' }).success).toBe(false);
+  });
+
+  it('rejects an empty code', () => {
+    expect(apiErrorSchema.safeParse({ error: { code: '', message: 'y' } }).success).toBe(false);
+  });
+});
+
+describe('projectSchema', () => {
+  it('round-trips', () => {
+    roundTrip(projectSchema, { id: 'p1', name: 'Demo', createdAt: now, updatedAt: now });
+  });
+
+  it('rejects empty names', () => {
+    const result = projectSchema.safeParse({
+      id: 'p1',
+      name: '',
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid timestamps', () => {
+    const result = projectSchema.safeParse({
+      id: 'p1',
+      name: 'Demo',
+      createdAt: 'yesterday',
+      updatedAt: now,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('createProjectBodySchema', () => {
+  it('accepts a valid name', () => {
+    expect(createProjectBodySchema.parse({ name: 'Demo' })).toEqual({ name: 'Demo' });
+  });
+
+  it('rejects names over 200 chars', () => {
+    expect(createProjectBodySchema.safeParse({ name: 'x'.repeat(201) }).success).toBe(false);
+  });
+});
+
+describe('jobSchema', () => {
+  it('round-trips', () => {
+    roundTrip(jobSchema, {
+      id: 'j1',
+      projectId: 'p1',
+      capability: 'text-to-image',
+      status: 'queued',
+      input: { prompt: 'a cat' },
+      error: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  it('round-trips a failed job without a project', () => {
+    roundTrip(jobSchema, {
+      id: 'j2',
+      projectId: null,
+      capability: 'upscale',
+      status: 'failed',
+      input: {},
+      error: 'provider unavailable',
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  it('rejects an unknown status', () => {
+    const result = jobSchema.safeParse({
+      id: 'j1',
+      projectId: null,
+      capability: 'audio',
+      status: 'paused',
+      input: {},
+      error: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('assetSchema', () => {
+  it('round-trips', () => {
+    roundTrip(assetSchema, {
+      id: 'a1',
+      projectId: 'p1',
+      jobId: 'j1',
+      kind: 'image',
+      mimeType: 'image/png',
+      path: 'assets/a1.png',
+      bytes: 1024,
+      width: 512,
+      height: 512,
+      durationMs: null,
+      createdAt: now,
+    });
+  });
+
+  it('round-trips a video asset', () => {
+    roundTrip(assetSchema, {
+      id: 'a2',
+      projectId: null,
+      jobId: null,
+      kind: 'video',
+      mimeType: 'video/mp4',
+      path: 'assets/a2.mp4',
+      bytes: null,
+      width: null,
+      height: null,
+      durationMs: 4000,
+      createdAt: now,
+    });
+  });
+
+  it('rejects negative byte counts', () => {
+    const result = assetSchema.safeParse({
+      id: 'a1',
+      projectId: null,
+      jobId: null,
+      kind: 'audio',
+      mimeType: 'audio/wav',
+      path: 'assets/a1.wav',
+      bytes: -1,
+      width: null,
+      height: null,
+      durationMs: null,
+      createdAt: now,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('healthSchema', () => {
+  it('round-trips', () => {
+    roundTrip(healthSchema, { status: 'ok', version: '0.0.0', uptimeSeconds: 12.5 });
+  });
+
+  it('rejects a non-ok status', () => {
+    expect(
+      healthSchema.safeParse({ status: 'down', version: '0.0.0', uptimeSeconds: 1 }).success,
+    ).toBe(false);
+  });
+});
+
+describe('bootstrapSchema', () => {
+  it('round-trips', () => {
+    roundTrip(bootstrapSchema, { token: 'abc123' });
+  });
+
+  it('rejects an empty token', () => {
+    expect(bootstrapSchema.safeParse({ token: '' }).success).toBe(false);
+  });
+});
