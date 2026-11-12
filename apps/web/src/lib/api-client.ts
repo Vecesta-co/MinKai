@@ -1,20 +1,36 @@
 import {
   apiErrorSchema,
+  assetSchema,
   bootstrapSchema,
+  configureKeyBodySchema,
+  createJobBodySchema,
   createProjectBodySchema,
   hardwareOverrideSchema,
   hardwareProfileSchema,
   healthSchema,
+  jobSchema,
+  maskedKeySchema,
+  modelInfoSchema,
   projectSchema,
+  providerInfoSchema,
+  providerTestResultSchema,
+  type Asset,
   type Bootstrap,
+  type CreateJobBody,
   type HardwareOverride,
   type HardwareProfile,
   type Health,
+  type Job,
+  type MaskedKeyInfo,
+  type ModelInfo,
   type Project,
+  type ProviderInfo,
+  type ProviderTestResult,
 } from '@minkai/shared';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 
 export const SYSTEM_LIVE_PATH = '/api/system/live';
+export const EVENTS_PATH = '/api/events';
 
 export class ApiClientError extends Error {
   constructor(
@@ -46,7 +62,9 @@ async function request<T>(
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  const json: unknown = await res.json();
+  // 204 responses (e.g. DELETE key) have no body; treat empty text as undefined.
+  const text = await res.text();
+  const json: unknown = text.length === 0 ? undefined : JSON.parse(text);
   if (!res.ok) {
     const parsed = apiErrorSchema.safeParse(json);
     throw new ApiClientError(
@@ -70,6 +88,14 @@ export interface ApiClient {
   refreshSystem(): Promise<HardwareProfile>;
   hardwareOverride(): Promise<HardwareOverride>;
   saveHardwareOverride(override: HardwareOverride): Promise<HardwareOverride>;
+  providers(): Promise<ProviderInfo[]>;
+  configureKey(providerId: string, apiKey: string): Promise<MaskedKeyInfo>;
+  deleteKey(providerId: string): Promise<void>;
+  testProvider(providerId: string): Promise<ProviderTestResult>;
+  models(): Promise<ModelInfo[]>;
+  createJob(body: CreateJobBody): Promise<Job>;
+  cancelJob(id: string): Promise<Job>;
+  assets(jobId?: string): Promise<Asset[]>;
 }
 
 export function createApiClient(): ApiClient {
@@ -107,6 +133,56 @@ export function createApiClient(): ApiClient {
         body: hardwareOverrideSchema.parse(override),
         token,
       });
+    },
+    providers() {
+      return request('/api/providers', z.array(providerInfoSchema));
+    },
+    async configureKey(providerId: string, apiKey: string) {
+      const body = configureKeyBodySchema.parse({ apiKey });
+      await this.bootstrap();
+      return request(`/api/providers/${encodeURIComponent(providerId)}/key`, maskedKeySchema, {
+        method: 'POST',
+        body,
+        token,
+      });
+    },
+    async deleteKey(providerId: string) {
+      await this.bootstrap();
+      await request(`/api/providers/${encodeURIComponent(providerId)}/key`, z.undefined(), {
+        method: 'DELETE',
+        token,
+      });
+    },
+    async testProvider(providerId: string) {
+      await this.bootstrap();
+      return request(
+        `/api/providers/${encodeURIComponent(providerId)}/test`,
+        providerTestResultSchema,
+        { method: 'POST', token },
+      );
+    },
+    models() {
+      return request('/api/models', z.array(modelInfoSchema));
+    },
+    async createJob(body: CreateJobBody) {
+      const parsed = createJobBodySchema.parse(body);
+      await this.bootstrap();
+      return request('/api/jobs', jobSchema, {
+        method: 'POST',
+        body: parsed,
+        token,
+      });
+    },
+    async cancelJob(id: string) {
+      await this.bootstrap();
+      return request(`/api/jobs/${encodeURIComponent(id)}/cancel`, jobSchema, {
+        method: 'POST',
+        token,
+      });
+    },
+    assets(jobId?: string) {
+      const path = jobId ? `/api/assets?jobId=${encodeURIComponent(jobId)}` : '/api/assets';
+      return request(path, z.array(assetSchema));
     },
   };
 }

@@ -1,15 +1,15 @@
-import { Sparkles } from 'lucide-react';
-import { useNavigate } from 'react-router';
-import { Button, EmptyState } from '@minkai/ui';
+import { DemoPanel } from '@/components/studio/demo-panel';
 
 export function StudioPage() {
-  const navigate = useNavigate();
   return (
-    <EmptyState
-      icon={Sparkles}
-      title="Create your first image"
-      description="Studio is the guided creation surface: pick a model, describe what you want, and generate. Connect a hosted provider or a local ComfyUI instance to begin."
-      action={<Button onClick={() => navigate('/providers')}>Connect a provider</Button>}
-    />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">Studio</h2>
+        <p className="text-sm text-muted-foreground">
+          Pick a model, describe what you want, and generate. Demo mode works with zero keys.
+        </p>
+      </div>
+      <DemoPanel />
+    </div>
   );
 }

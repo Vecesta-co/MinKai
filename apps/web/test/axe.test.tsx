@@ -6,10 +6,71 @@ import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@minkai/ui';
 import App from '../src/App';
 import { DevComponentsPage } from '../src/pages/dev-components';
+import { ProvidersPage } from '../src/pages/providers';
+import { StudioPage } from '../src/pages/studio';
 import { SystemPage } from '../src/pages/system';
 import { stubDomApis } from './dom-setup';
 
 stubDomApis();
+
+const PROFILE = {
+  cpu: { model: 'Test CPU', vendor: 'TestVendor', physicalCores: 8, threads: 16, arch: 'x64' },
+  memory: { totalGb: 16, freeGb: 8 },
+  gpus: [],
+  disk: { modelsDirFreeGb: 100 },
+  os: { platform: 'win32', release: '10.0.26300' },
+  tier: 'mid',
+  warnings: [],
+};
+const MODELS = [
+  {
+    id: 'sd-1.5',
+    name: 'Stable Diffusion 1.5',
+    provider: 'mock-local',
+    capabilities: ['text-to-image'],
+    params: {},
+    defaults: { width: 512, height: 512, steps: 20, guidance: 7.5 },
+    requirement: null,
+  },
+];
+const PROVIDERS = [
+  {
+    id: 'mock-hosted',
+    displayName: 'Mock Hosted API',
+    kind: 'hosted',
+    requiresKey: true,
+    capabilities: ['text-to-image'],
+    models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
+    key: null,
+    status: 'needs-key',
+  },
+  {
+    id: 'mock-local',
+    displayName: 'Mock Local (ComfyUI-style)',
+    kind: 'local',
+    requiresKey: false,
+    capabilities: ['text-to-image'],
+    models: [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' }],
+    key: null,
+    status: 'ready',
+  },
+];
+
+function stubPages(): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const json = (data: unknown): Response =>
+        new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
+      if (url === '/api/system/profile') return json(PROFILE);
+      if (url === '/api/models') return json(MODELS);
+      if (url === '/api/providers') return json(PROVIDERS);
+      if (url === '/api/bootstrap') return json({ token: 'test-token' });
+      return json({});
+    }),
+  );
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,6 +98,7 @@ describe('axe accessibility', () => {
   }, 60_000);
 
   it('app shell has no violations', async () => {
+    stubPages();
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
@@ -44,11 +106,13 @@ describe('axe accessibility', () => {
         </ThemeProvider>
       </MemoryRouter>,
     );
+    await screen.findByLabelText('Prompt');
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   }, 30_000);
 
   it('open command palette has no violations', async () => {
+    stubPages();
     render(
       <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
@@ -99,6 +163,31 @@ describe('axe accessibility', () => {
     );
     await screen.findByRole('heading', { name: 'This machine' });
     await screen.findByLabelText('Total RAM (GB)');
+    const results = await axe.run(container);
+    expect(results.violations).toEqual([]);
+  }, 30_000);
+
+  it('providers page has no violations', async () => {
+    stubPages();
+    const { container } = render(
+      <ThemeProvider>
+        <ProvidersPage />
+      </ThemeProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Providers' });
+    await screen.findByLabelText('API key');
+    const results = await axe.run(container);
+    expect(results.violations).toEqual([]);
+  }, 30_000);
+
+  it('studio page has no violations', async () => {
+    stubPages();
+    const { container } = render(
+      <ThemeProvider>
+        <StudioPage />
+      </ThemeProvider>,
+    );
+    await screen.findByLabelText('Prompt');
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   }, 30_000);
