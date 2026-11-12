@@ -1,0 +1,30 @@
+{
+  "cpu": {
+    "manufacturer": "AMD",
+    "brand": "Ryzen 9 7950X",
+    "cores": 32,
+    "physicalCores": 16
+  },
+  "mem": { "total": 34359738368, "free": 17179869184 },
+  "graphics": {
+    "controllers": [
+      {
+        "vendor": "NVIDIA Corporation",
+        "model": "GeForce RTX 3060",
+        "vram": 12288,
+        "vramDynamic": false
+      },
+      {
+        "vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+        "model": "Raphael",
+        "vram": 512,
+        "vramDynamic": true
+      }
+    ]
+  },
+  "osInfo": { "platform": "linux", "release": "6.8.0-generic", "arch": "x64" },
+  "fsSize": [
+    { "mount": "/", "available": 53687091200 },
+    { "mount": "/mnt/models", "available": 429496729600 }
+  ]
+}

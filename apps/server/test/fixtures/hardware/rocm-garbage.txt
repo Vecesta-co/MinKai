@@ -1,0 +1,2 @@
+WARNING: rocm-smi encountered an error
+{this is not valid JSON

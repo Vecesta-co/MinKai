@@ -1,0 +1,11 @@
+{
+  "SPDisplaysDataType": [
+    {
+      "_name": "kHW_AppleM2Item",
+      "spdisplays_chipset_model": "Apple M2",
+      "spdisplays_vram_shared": "16 GB",
+      "spdisplays_metal": "spdisplays_metalfeatureset_family4_v1",
+      "spdisplays_vendor": "sppci_vendor_Apple"
+    }
+  ]
+}

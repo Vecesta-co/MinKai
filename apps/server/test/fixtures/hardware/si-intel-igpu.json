@@ -1,0 +1,21 @@
+{
+  "cpu": {
+    "manufacturer": "Intel",
+    "brand": "Core i7-12700",
+    "cores": 20,
+    "physicalCores": 12
+  },
+  "mem": { "total": 17179869184, "free": 8589934592 },
+  "graphics": {
+    "controllers": [
+      {
+        "vendor": "Intel Corporation",
+        "model": "AlderLake-S GT1 [UHD Graphics 770]",
+        "vram": 1024,
+        "vramDynamic": true
+      }
+    ]
+  },
+  "osInfo": { "platform": "win32", "release": "10.0.26300", "arch": "x64" },
+  "fsSize": [{ "mount": "C:", "available": 214748364800 }]
+}

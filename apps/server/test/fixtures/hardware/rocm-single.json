@@ -1,0 +1,10 @@
+{
+  "card0": {
+    "Card series": "Radeon RX 7900 XTX",
+    "Card model": "0x744c",
+    "Card vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+    "Card SKU": "0x0e3b",
+    "VRAM Total Memory (B)": "25769803776",
+    "VRAM Total Used Memory (B)": "2147483648"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "cpu": {
+    "manufacturer": "Intel",
+    "brand": "Xeon E5-2680 v4",
+    "cores": 28,
+    "physicalCores": 14
+  },
+  "mem": { "total": 8589934592, "free": 4294967296 },
+  "graphics": { "controllers": [] },
+  "osInfo": { "platform": "linux", "release": "6.8.0-generic", "arch": "x64" },
+  "fsSize": [{ "mount": "/", "available": 107374182400 }]
+}

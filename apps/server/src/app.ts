@@ -11,13 +11,16 @@ import type { Config } from './config.js';
 import { openDb, type Db } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { errorHandler, notFoundHandler } from './errors.js';
+import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
 import { registerProjectRoutes } from './routes/projects.js';
+import { registerSystemRoutes } from './routes/system.js';
 import { createSessionToken, registerSecurity } from './security.js';
 import { SseManager } from './sse.js';
 
 export interface AppDeps {
   config: Config;
   logger: Logger;
+  hardware?: HardwareSystem;
 }
 
 export interface BuiltApp {
@@ -74,6 +77,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   });
 
   registerProjectRoutes(app, db);
+  registerSystemRoutes(app, db, deps.hardware ?? createHardwareSystem(config.dataDir, db));
 
   app.addHook('onClose', async () => {
     sse.close();
