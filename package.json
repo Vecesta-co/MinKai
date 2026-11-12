@@ -11,11 +11,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter @minkai/shared build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
+    "dev": "pnpm --filter @minkai/shared --filter @minkai/catalog build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @minkai/shared build && vitest run",
+    "test": "pnpm --filter @minkai/shared --filter @minkai/catalog build && vitest run",
     "lint": "eslint .",
-    "typecheck": "pnpm --filter @minkai/shared build && pnpm -r typecheck",
+    "typecheck": "pnpm --filter @minkai/shared --filter @minkai/catalog build && pnpm -r typecheck",
     "contrast": "pnpm --filter @minkai/ui contrast",
     "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm test",
     "format": "prettier --write .",
