@@ -1,0 +1,110 @@
+/*
+ * MinKai base tokens.
+ * Mode is driven by [data-mode] through color-scheme; every color token is a
+ * light-dark() pair so one declaration serves both modes. Accent tokens live
+ * in one file per theme under ../themes (minkai-green.css also provides the
+ * :root fallback via :where() so it never outranks an explicit accent).
+ */
+
+:root {
+  color-scheme: light dark;
+  --radius: 0.625rem;
+}
+
+/*
+ * Tokens are declared on every mode-carrying element, not just :root: when
+ * Lightning CSS downlevels light-dark() to var() toggles for older browsers,
+ * those vars resolve where the token is declared, so nested mode previews
+ * (the component gallery) need their own declaration to override the root.
+ */
+:root,
+[data-mode] {
+  --background: light-dark(#ffffff, #0a0a0a);
+  --foreground: light-dark(#171717, #fafafa);
+  --card: light-dark(#ffffff, #171717);
+  --card-foreground: light-dark(#171717, #fafafa);
+  --popover: light-dark(#ffffff, #171717);
+  --popover-foreground: light-dark(#171717, #fafafa);
+  --secondary: light-dark(#f5f5f5, #262626);
+  --secondary-foreground: light-dark(#171717, #fafafa);
+  --muted: light-dark(#f5f5f5, #262626);
+  --muted-foreground: light-dark(#525252, #a3a3a3);
+  --destructive: light-dark(#dc2626, #f87171);
+  --destructive-foreground: light-dark(#ffffff, #0a0a0a);
+  --border: light-dark(#e5e5e5, #262626);
+  --input: light-dark(#e5e5e5, #262626);
+
+  --sidebar: light-dark(#fafafa, #171717);
+  --sidebar-foreground: light-dark(#171717, #fafafa);
+  --sidebar-border: light-dark(#e5e5e5, #262626);
+}
+
+[data-mode='light'] {
+  color-scheme: light;
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+[data-mode='system'] {
+  color-scheme: light dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

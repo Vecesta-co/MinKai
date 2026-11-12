@@ -1,0 +1,13 @@
+/* Ocean accent. One file per theme: add a new file here to add a theme. */
+[data-accent='ocean'] {
+  --primary: light-dark(#0e7490, #22d3ee);
+  --primary-foreground: light-dark(#ffffff, #083344);
+  --accent: light-dark(#ecfeff, #083344);
+  --accent-foreground: light-dark(#155e75, #a5f3fc);
+  --ring: light-dark(#0e7490, #22d3ee);
+  --chart-1: light-dark(#0e7490, #22d3ee);
+  --chart-2: light-dark(#6d28d9, #a78bfa);
+  --chart-3: light-dark(#be185d, #f472b6);
+  --chart-4: light-dark(#15803d, #4ade80);
+  --chart-5: light-dark(#a16207, #facc15);
+}

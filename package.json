@@ -16,7 +16,8 @@
     "test": "pnpm --filter @minkai/shared build && vitest run",
     "lint": "eslint .",
     "typecheck": "pnpm --filter @minkai/shared build && pnpm -r typecheck",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "contrast": "pnpm --filter @minkai/ui contrast",
+    "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

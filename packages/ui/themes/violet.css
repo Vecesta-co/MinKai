@@ -1,0 +1,13 @@
+/* Violet accent. One file per theme: add a new file here to add a theme. */
+[data-accent='violet'] {
+  --primary: light-dark(#6d28d9, #a78bfa);
+  --primary-foreground: light-dark(#ffffff, #2e1065);
+  --accent: light-dark(#f5f3ff, #2e1065);
+  --accent-foreground: light-dark(#5b21b6, #ddd6fe);
+  --ring: light-dark(#6d28d9, #a78bfa);
+  --chart-1: light-dark(#6d28d9, #a78bfa);
+  --chart-2: light-dark(#be185d, #f472b6);
+  --chart-3: light-dark(#0e7490, #22d3ee);
+  --chart-4: light-dark(#a16207, #facc15);
+  --chart-5: light-dark(#15803d, #4ade80);
+}
