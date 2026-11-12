@@ -29,11 +29,11 @@ pnpm dev
 
 - Web: http://localhost:5173 (proxies `/api` to the server)
 - Server: http://127.0.0.1:8787 (health at `/api/health`)
-- Checks: `pnpm check` (lint + typecheck + tests)
+- Checks: `pnpm check` (lint + typecheck + WCAG contrast gate + tests)
 
 ## Status
 
-Pre-alpha. The Phase 1 foundation is in place: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token), and green checks. Studio, Canvas, and provider features are not implemented yet.
+Pre-alpha. Phase 2 is in place: a themeable, accessible app shell — six accent themes × light/dark/system with no-flash persistence, a WCAG AA contrast gate in CI, collapsible sidebar, mobile drawer, Ctrl/Cmd+K command palette, toasts, skeletons, and a component gallery at `/dev/components`. Phase 1 foundation: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token). Studio, Canvas, and provider features are not implemented yet.
 
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Decisions (ADRs): [docs/DECISIONS.md](docs/DECISIONS.md)

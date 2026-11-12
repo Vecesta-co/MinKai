@@ -24,6 +24,13 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Canvas node editor (@xyflow/react) and workflow execution (packages/workflows)
 - Studio simple mode over Canvas
 - Apps: workflow + generated simple form
-- Settings: masked key management, theme picker (dark/light; Pink, Gold, MinKai Green, Violet, Ocean, Mono)
-- Playwright e2e (from Phase 9) and axe accessibility checks
+- Settings: masked key management (theme picker shipped in Phase 2)
+- Playwright e2e (from Phase 9); axe accessibility checks shipped in Phase 2
 - Packaging/distribution for desktop-local use
+
+## Parked during Phase 2 (2026-11-12)
+
+- User-defined custom accents (upload/edit a theme file) and theme import/export
+- Command palette: recent items, fuzzy synonyms, provider quick-actions
+- Sidebar: resizable width, per-section collapse memory
+- Toast action buttons (undo) once destructive operations exist

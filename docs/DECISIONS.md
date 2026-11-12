@@ -2,6 +2,37 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-007 — Theme system: CSS-as-data accents with light-dark() and color-scheme
+
+- **Date:** 2026-11-12
+- **Status:** Accepted
+
+**Context.** Phase 2 requires six accent themes × light/dark/system modes, persisted with no flash on reload, and "adding a theme must require only one new file". Duplicating token sets per mode in JS or generating CSS from TS would create drift between what the contrast gate checks and what the app ships.
+
+**Decision.** Tokens are CSS-as-data. `packages/ui/styles/base.css` defines neutral tokens as `light-dark(#light, #dark)` pairs and switches mode purely through `color-scheme` on `[data-mode='light'|'dark'|'system']` (system = `light dark`, so `prefers-color-scheme` applies with no JS). Each accent is one file in `packages/ui/themes/<id>.css` setting the ten required tokens on `[data-accent='<id>']`; `minkai-green.css` also matches `:where(:root)` as a zero-specificity fallback. The registry (`import.meta.glob`) both injects the stylesheets and parses the same raw text for validation, and the node contrast script reads the same files from disk — one source of truth, no codegen. A synchronous inline script in `index.html` applies the saved `{mode, accent}` from localStorage before first paint; it validates accent as a slug rather than a fixed list so new theme files need no script change. React (`ThemeProvider`) re-validates with Zod against the registry.
+
+**Consequences.**
+
+- Adding a theme = one new CSS file; registry, picker, palette, gallery, and contrast gate pick it up automatically.
+- `pnpm contrast` (part of `pnpm check`, hence CI) fails below WCAG AA for any accent × mode: 4.5:1 text/buttons, 3:1 focus ring.
+- The component gallery previews all combinations with wrapper divs carrying `data-mode`/`data-accent`; `light-dark()` resolves at the point of use, so nested previews work.
+- Supersedes the token location in ADR-005: the neutral theme now lives in `packages/ui/styles/base.css`, and `apps/web/src/index.css` only imports it. Styling is tokens-only (no `dark:` utilities).
+
+## ADR-006 — axe-core (MPL-2.0) as a dev-only test dependency
+
+- **Date:** 2026-11-12
+- **Status:** Accepted
+
+**Context.** Phase 2 explicitly requires automated axe accessibility checks on the component gallery and shell. axe-core is MPL-2.0, outside the rule-6 allowlist (MIT/Apache-2.0/BSD/ISC).
+
+**Decision.** Allow axe-core as a devDependency only. It is never imported by shipped application code, never bundled into the web build, and runs exclusively in Vitest. MPL-2.0 copyleft is file-level: it applies to modifications of axe-core's own files, not to separate MinKai source that merely calls it.
+
+**Consequences.**
+
+- The shipped app's dependency graph stays within the allowlist.
+- If axe-core is ever needed at runtime, this exception must be revisited first.
+- Recorded in REFERENCES.md with the license read from the installed LICENSE file.
+
 ## ADR-005 — shadcn base-nova setup: manual deps, documented theme, no bundled font
 
 - **Date:** 2026-11-12

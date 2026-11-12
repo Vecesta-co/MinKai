@@ -60,6 +60,19 @@ Licenses read from each package's npm registry metadata (the `license` field, wh
 | actions/setup-node       | https://github.com/actions/setup-node                  | MIT        | CI Node setup                                               | VERIFIED 2026-11-12 |
 | pnpm/action-setup        | https://github.com/pnpm/action-setup                   | MIT        | CI pnpm setup                                               | VERIFIED 2026-11-12 |
 
+## Phase 2 dependencies (added 2026-11-12)
+
+Licenses read from the LICENSE files shipped in the installed packages on 2026-11-12.
+
+| Source                | URL                                                 | License  | How we use it                                                          | Status              |
+| --------------------- | --------------------------------------------------- | -------- | ---------------------------------------------------------------------- | ------------------- |
+| cmdk                  | https://www.npmjs.com/package/cmdk                  | MIT      | Command palette primitives (bundles MIT Radix dialog primitives)       | VERIFIED 2026-11-12 |
+| sonner                | https://www.npmjs.com/package/sonner                | MIT      | Toast system, themed via MinKai CSS variables                          | VERIFIED 2026-11-12 |
+| react-router          | https://www.npmjs.com/package/react-router          | MIT      | Client routing (BrowserRouter, NavLink, Routes)                        | VERIFIED 2026-11-12 |
+| @testing-library/react| https://www.npmjs.com/package/@testing-library/react| MIT      | Component tests (dev only)                                             | VERIFIED 2026-11-12 |
+| jsdom                 | https://www.npmjs.com/package/jsdom                 | MIT      | DOM environment for component tests (dev only)                         | VERIFIED 2026-11-12 |
+| axe-core              | https://www.npmjs.com/package/axe-core              | MPL-2.0  | Automated accessibility assertions in tests (dev only; ADR-006)        | VERIFIED 2026-11-12 |
+
 ## Notes
 
 - `comfyanonymous/ComfyUI` now redirects to `Comfy-Org/ComfyUI`; the license file reads GPL-3.0 at `LICENSE` on `master`.
@@ -68,3 +81,5 @@ Licenses read from each package's npm registry metadata (the `license` field, wh
 - Related official docs page also consulted: https://docs.comfy.org/development/comfyui-server/api-examples (same docs repo, GPL-3.0).
 - `@fontsource-variable/geist` (the font shadcn init offers) is OFL-1.1, outside the MIT/Apache-2.0/BSD/ISC policy (rule 6), so it was excluded; the web app uses the system font stack. The neutral theme CSS in `apps/web/src/index.css` was transcribed from the official shadcn theming docs (shadcn-ui/ui repo, MIT).
 - `cn`, `tw-animate-css`, and `@base-ui/react` licenses were read from the LICENSE files shipped in the installed packages on 2026-11-12.
+- `axe-core` is MPL-2.0, outside the rule-6 allowlist. It is a dev-only test dependency, never bundled into the shipped app, and MPL-2.0's file-level copyleft does not reach MinKai source files. The Phase 2 spec explicitly requires axe-based gallery checks. Recorded as an exception in ADR-006.
+- Theme tokens use the CSS `light-dark()` function and `color-scheme` (CSS Color 5 / CSS Color Adjust 1, implemented in all evergreen browsers); accent files live in `packages/ui/themes/`, one per theme.
