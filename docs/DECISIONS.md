@@ -2,6 +2,55 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-010 — Job engine: SQLite queue, per-provider concurrency, retryable-only backoff, crash recovery, SSE; content-addressed asset store
+
+- **Date:** 2026-11-12
+- **Status:** Accepted
+
+**Context.** Phase 4 needs a reliable job engine over the provider interface with zero real network calls. Jobs must survive a crash, respect per-provider concurrency, retry only retryable errors with backoff, be cancelable, stream progress, and persist generated assets with dedupe and thumbnails. Everything must be testable (dependency injection, fake timers) and safe (path-traversal guard, size limits) per rules 3, 5, and 8.
+
+**Decision.**
+
+- The SQLite `jobs` table is the single source of truth. `JobEngine` is a polling loop (`tickMs` 200 ms default, injectable `now` clock) guarded by a `ticking` flag so ticks never overlap. States: queued / running / succeeded / failed / canceled.
+- Per-provider concurrency is a data map (`DEFAULT_CONCURRENCY`: mock-hosted 2, mock-local 1, mock-llm 4; unknown providers default 1). `startQueued` counts running jobs per provider and launches FIFO by `createdAt` only up to the limit; `nextRunAt` gates backoff retries so they are not eligible early.
+- Providers are stateful (the mock keeps jobs in memory; real adapters will hold HTTP/WS clients), so the engine caches one instance per `providerId` keyed by its API key and rebuilds it only when credentials change (`providerFor`).
+- Retry is retryable-only: `error.retryable && attempts < maxAttempts` (default 3) re-queues with exponential backoff `baseMs * 2^(attempts-1)` capped at `backoffCapMs` (defaults 500 ms base, 30 s cap); non-retryable or exhausted attempts → failed (`handleFailure`, `backoff.ts`).
+- Cancel: a queued or running job becomes canceled; a running job with a `providerJobId` calls `provider.cancel` first, best-effort (its error is swallowed so cancel always completes).
+- Crash recovery on boot (`recover` → `recoverRunning`): any job left `running` by a previous process is re-queued with `providerJobId` cleared and progress reset, then broadcast — never silently lost. It is idempotent (only `running` rows are touched) and re-submits fresh, so a restart never duplicates a finished job.
+- Every state change goes through `setJob`, which persists then broadcasts the full `Job` over SSE (`event: job`) at `/api/events`. Create, launch, progress, succeed, fail, cancel, and recover all broadcast.
+- Asset store is content-addressed on disk: `data/assets/<hash[:2]>/<sha256>.<ext>`. Identical bytes share one file and one thumbnail, but each save gets its own DB row so job linkage is preserved. Size limit 50 MB (413), empty data rejected (400). Image thumbnails use `sharp` → 256 px WebP q80. Every path is resolved through `resolveSafe` (root = `data/assets`) so no input- or DB-derived path can escape.
+- Dependency injection throughout: `db`, `registry`, `vault`, `assets`, `sse`, `concurrency`, `maxAttempts`, backoff params, `tickMs`, and `now` are all injectable, enabling fake-timer unit tests and an in-process crash-recovery test.
+
+**Consequences.**
+
+- Zero real network in Phase 4: only `MockProvider` runs. The same engine drives Demo mode — `mock-local` requires no key and serves the catalog's text-to-image models, so a full generation flows through the real UI path with zero keys.
+- Crash recovery is proven two ways: an in-process `recover` test and a real kill-mid-job + restart against a file DB (P4.8 gate).
+- Windows libsql holds file handles until process exit (ADR-004), so in-process tests use a `:memory:` DB but a real temp asset dir (`assetDir` DI) — `':memory:'` is not a valid filesystem path on Windows.
+- `sharp` is server-only (Apache-2.0, libvips prebuilds); thumbnails are best-effort per image. Asset retention/GC, video thumbnails, per-provider concurrency config UI, and SSE reconnect/backfill are parked in BACKLOG.md.
+- SSE is fire-and-forget broadcast with no replay; a reconnecting client re-fetches job state over REST. The web `useJobEvents` hook ignores malformed payloads and lets the next event replace them.
+
+## ADR-009 — Key vault: AES-256-GCM envelopes, env/file master key, write-only masked keys, rotate command
+
+- **Date:** 2026-11-12
+- **Status:** Accepted
+
+**Context.** Phase 4 stores user provider keys locally. Rule 5 forbids secrets in git, logs, or API responses: keys are write-only and the UI only sees masked values. We need encryption at rest, a master key that works on a clean machine with zero configuration, owner-only file permissions best-effort on Windows, and a way to rotate the master key without losing keys.
+
+**Decision.**
+
+- AES-256-GCM via `node:crypto` (no dependency). Each secret is a JSON envelope `{ v: 1, iv, tag, data }` (base64 fields) with a fresh 12-byte random IV per encryption. The GCM tag authenticates the ciphertext, so tampering or a wrong master key fails closed (`decrypt-failed`); a malformed envelope fails as `bad-envelope`. Zod validates the envelope shape on read.
+- Master-key resolution (`resolveMasterKey`): `MINKAI_MASTER_KEY` env (64 hex chars = 32 bytes) wins; else a `:memory:` dataDir gets an ephemeral random key (tests); else read `data/master.key`, generating and writing it on first run. The source is tracked as `env` / `file` / `memory`.
+- File permissions: `writeFileSync(..., { mode: 0o600 })` is enforced on POSIX. On Windows, chmod only toggles the read-only flag and the file inherits the user-profile ACLs — documented best effort, not a hard guarantee.
+- Write-only: `KeyVault` is the only component that ever sees plaintext. `setKey` stores the envelope plus `last4`; every external surface (`getMasked`, `listMasked`, all API responses) returns only `{ providerId, last4, updatedAt }`. `getKey` (plaintext) exists for in-process adapter use only and is never serialized.
+- Rotation: `vault.rotate(newKey)` decrypts **all** rows before writing any (a wrong old key fails fast with no partial update), then re-encrypts inside one DB transaction. The `vault:rotate` command (`pnpm --filter @minkai/server vault:rotate`) refuses when the env key is set or dataDir is `:memory:`, stages `master.key.new`, re-encrypts, then renames old → `master.key.bak` and new → `master.key`, keeping the backup until the user verifies startup.
+
+**Consequences.**
+
+- A key never appears in any API response, log line, or error — proven by a grep-style leak test (`apps/server/test/key-leak.test.ts`) plus vault unit tests (round-trip, tamper, wrong key, masking) and a rotate-CLI test.
+- Zero-config local-first: the first run generates a master-key file; power users can pin it via env. The encryption itself is platform-independent.
+- Windows owner-only permissions are best effort (documented in code and here).
+- Rotation keeps a recoverable `.bak` the user must delete after verifying; env-based keys are rotated by replacing the env value, not by the command.
+
 ## ADR-008 — Hardware detection: vendor probes behind a DI interface, tiers as data, settings-backed override
 
 - **Date:** 2026-11-12

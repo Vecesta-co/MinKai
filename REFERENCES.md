@@ -94,6 +94,22 @@ Probe licensing notes:
 
 Model catalog note: `packages/catalog` requirements (min/recommended VRAM, RAM, disk) are **MinKai estimates for typical local inference (fp16/fp8)**, not vendor specifications. They are labeled as estimates in the UI and will be refined with real benchmarks in a later phase (docs/BACKLOG.md).
 
+## Phase 4 dependencies (added 2026-11-12)
+
+Licenses read from the LICENSE files shipped in the installed packages on 2026-11-12 (cross-checked against each package's npm `license` field). The key vault and content hashing use only Node built-ins (`node:crypto`), so they add no dependency.
+
+| Source        | URL                                        | License    | How we use it                                                            | Status              |
+| ------------- | ------------------------------------------ | ---------- | ------------------------------------------------------------------------ | ------------------- |
+| sharp         | https://www.npmjs.com/package/sharp         | Apache-2.0 | Image thumbnails (WebP) for the asset store                              | VERIFIED 2026-11-12 |
+| pngjs         | https://www.npmjs.com/package/pngjs         | MIT        | Deterministic PNG synthesis for the Mock provider (no network/GPU)       | VERIFIED 2026-11-12 |
+| @types/pngjs  | https://www.npmjs.com/package/@types/pngjs  | MIT        | pngjs type definitions (dev only)                                        | VERIFIED 2026-11-12 |
+
+Phase 4 notes:
+
+- `sharp` ships libvips prebuilds; it is used only to resize/rasterize thumbnails on the server. Apache-2.0 is within the rule-6 allowlist.
+- `pngjs` is a pure-JS PNG encoder/decoder (MIT). The Mock provider uses it to synthesize reproducible images from a seed so tests and Demo mode need no network, GPU, or real model weights.
+- No real provider SDK is bundled in Phase 4: hosted/ComfyUI/LLM adapters are still to come (docs/BACKLOG.md). The provider interface and error taxonomy are exercised against the deterministic Mock provider only.
+
 ## Notes
 
 - `comfyanonymous/ComfyUI` now redirects to `Comfy-Org/ComfyUI`; the license file reads GPL-3.0 at `LICENSE` on `master`.
