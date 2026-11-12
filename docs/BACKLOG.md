@@ -1,0 +1,29 @@
+# Backlog (parking lot)
+
+Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints are tentative.
+
+## Phase 1 — Tooling
+
+- Root package.json (author: Vansh Dhawan, Vecesta.co) + pnpm-workspace.yaml; `pnpm check` = lint + typecheck + tests
+- TypeScript strict base config; ESLint; Prettier
+- CI workflow in .github/workflows running pnpm check
+
+## Phase 2+ — Core
+
+- packages/shared: Zod schemas and typed errors
+- Hardware detection (systeminformation) and "what will run" rules in packages/catalog
+- Provider adapter interfaces and mock providers (packages/providers)
+- ComfyUI HTTP/WebSocket client (external process only, ADR-002)
+- OpenAI-compatible LLM adapter
+- Hosted image/video adapters (user keys, write-only storage)
+- SQLite + Drizzle schema and migrations (data/ directory)
+- Server hardening: 127.0.0.1 bind, Host allow-list, session token, pino redaction, upload limits, path-traversal and SSRF guards
+
+## Later — Product surfaces
+
+- Canvas node editor (@xyflow/react) and workflow execution (packages/workflows)
+- Studio simple mode over Canvas
+- Apps: workflow + generated simple form
+- Settings: masked key management, theme picker (dark/light; Pink, Gold, MinKai Green, Violet, Ocean, Mono)
+- Playwright e2e (from Phase 9) and axe accessibility checks
+- Packaging/distribution for desktop-local use
