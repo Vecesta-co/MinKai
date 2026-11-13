@@ -90,9 +90,24 @@ export const assetSchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   durationMs: z.number().nonnegative().nullable(),
+  favorite: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Asset = z.infer<typeof assetSchema>;
+
+// Reference uploads are images only and capped well below the asset-store limit
+// so a drag-and-drop cannot exhaust memory; base64 inflates bytes by ~4/3.
+export const REFERENCE_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
+
+export const uploadAssetBodySchema = z.object({
+  mimeType: z.enum(REFERENCE_IMAGE_MIME_TYPES),
+  dataBase64: z.string().min(1).max(14_000_000),
+});
+export type UploadAssetBody = z.infer<typeof uploadAssetBodySchema>;
+
+export const setFavoriteBodySchema = z.object({ favorite: z.boolean() });
+export type SetFavoriteBody = z.infer<typeof setFavoriteBodySchema>;
 
 export const healthSchema = z.object({
   status: z.literal('ok'),

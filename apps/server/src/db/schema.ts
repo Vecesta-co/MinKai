@@ -61,5 +61,6 @@ export const assets = sqliteTable('assets', {
   width: integer('width'),
   height: integer('height'),
   durationMs: integer('duration_ms'),
+  favorite: integer('favorite', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull(),
 });

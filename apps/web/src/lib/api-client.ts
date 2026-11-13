@@ -14,6 +14,8 @@ import {
   projectSchema,
   providerInfoSchema,
   providerTestResultSchema,
+  setFavoriteBodySchema,
+  uploadAssetBodySchema,
   type Asset,
   type Bootstrap,
   type CreateJobBody,
@@ -21,6 +23,7 @@ import {
   type HardwareProfile,
   type Health,
   type Job,
+  type JobListQuery,
   type MaskedKeyInfo,
   type ModelInfo,
   type Project,
@@ -95,7 +98,12 @@ export interface ApiClient {
   models(): Promise<ModelInfo[]>;
   createJob(body: CreateJobBody): Promise<Job>;
   cancelJob(id: string): Promise<Job>;
+  getJob(id: string): Promise<Job>;
+  jobs(query?: JobListQuery): Promise<Job[]>;
   assets(jobId?: string): Promise<Asset[]>;
+  uploadAsset(mimeType: string, dataBase64: string): Promise<Asset>;
+  setFavorite(id: string, favorite: boolean): Promise<Asset>;
+  deleteAsset(id: string): Promise<void>;
 }
 
 export function createApiClient(): ApiClient {
@@ -180,9 +188,40 @@ export function createApiClient(): ApiClient {
         token,
       });
     },
+    getJob(id: string) {
+      return request(`/api/jobs/${encodeURIComponent(id)}`, jobSchema);
+    },
+    jobs(query?: JobListQuery) {
+      const params = new URLSearchParams();
+      if (query?.projectId !== undefined) params.set('projectId', query.projectId);
+      if (query?.status !== undefined) params.set('status', query.status);
+      if (query?.limit !== undefined) params.set('limit', String(query.limit));
+      const qs = params.toString();
+      return request(`/api/jobs${qs.length > 0 ? `?${qs}` : ''}`, z.array(jobSchema));
+    },
     assets(jobId?: string) {
       const path = jobId ? `/api/assets?jobId=${encodeURIComponent(jobId)}` : '/api/assets';
       return request(path, z.array(assetSchema));
+    },
+    async uploadAsset(mimeType: string, dataBase64: string) {
+      const body = uploadAssetBodySchema.parse({ mimeType, dataBase64 });
+      await this.bootstrap();
+      return request('/api/assets', assetSchema, { method: 'POST', body, token });
+    },
+    async setFavorite(id: string, favorite: boolean) {
+      await this.bootstrap();
+      return request(`/api/assets/${encodeURIComponent(id)}/favorite`, assetSchema, {
+        method: 'PATCH',
+        body: setFavoriteBodySchema.parse({ favorite }),
+        token,
+      });
+    },
+    async deleteAsset(id: string) {
+      await this.bootstrap();
+      await request(`/api/assets/${encodeURIComponent(id)}`, z.undefined(), {
+        method: 'DELETE',
+        token,
+      });
     },
   };
 }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { synthesizePng } from '@minkai/providers';
 import { apiErrorSchema, assetSchema, jobSchema, type Asset } from '@minkai/shared';
 import { authHeaders, fastRegistry, hostHeader, jobBody, waitForJob } from './fixtures/api-helpers.js';
 import { createTestApp, type TestContext } from './helpers.js';
@@ -68,5 +69,91 @@ describe('GET /api/assets', () => {
     expect(file.statusCode).toBe(404);
     const thumb = await ctx.app.inject({ method: 'GET', url: '/api/assets/missing/thumbnail', headers: hostHeader });
     expect(thumb.statusCode).toBe(404);
+  });
+});
+
+function referencePayload(mimeType: string, data: Uint8Array): { mimeType: string; dataBase64: string } {
+  return { mimeType, dataBase64: Buffer.from(data).toString('base64') };
+}
+
+describe('POST /api/assets (reference upload)', () => {
+  it('stores a valid reference image with its real dimensions', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const data = synthesizePng({ width: 64, height: 48, seed: 1, prompt: 'ref' });
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: authHeaders(ctx), payload: referencePayload('image/png', data),
+    });
+    expect(res.statusCode).toBe(201);
+    const asset = assetSchema.parse(res.json());
+    expect(asset.kind).toBe('image');
+    expect(asset.jobId).toBeNull();
+    expect(asset.width).toBe(64);
+    expect(asset.height).toBe(48);
+    expect(asset.favorite).toBe(false);
+  });
+
+  it('rejects an unsupported mime type at the schema boundary', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: authHeaders(ctx),
+      payload: { mimeType: 'image/gif', dataBase64: 'AAAA' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(res.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects bytes that are not a readable image', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: authHeaders(ctx),
+      payload: referencePayload('image/png', Buffer.from('not an image')),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(res.json()).error.code).toBe('INVALID_IMAGE');
+  });
+
+  it('rejects a mislabeled image whose content does not match the mime', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const data = synthesizePng({ width: 32, height: 32, seed: 2, prompt: 'ref' });
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: authHeaders(ctx), payload: referencePayload('image/webp', data),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(res.json()).error.code).toBe('INVALID_IMAGE');
+  });
+
+  it('requires a session token', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: hostHeader,
+      payload: { mimeType: 'image/png', dataBase64: 'AAAA' },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('PATCH and DELETE /api/assets', () => {
+  it('favorites then deletes an asset', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const asset = await seedAsset(ctx);
+    const fav = await ctx.app.inject({
+      method: 'PATCH', url: `/api/assets/${asset.id}/favorite`, headers: authHeaders(ctx), payload: { favorite: true },
+    });
+    expect(fav.statusCode).toBe(200);
+    expect(assetSchema.parse(fav.json()).favorite).toBe(true);
+
+    const del = await ctx.app.inject({ method: 'DELETE', url: `/api/assets/${asset.id}`, headers: authHeaders(ctx) });
+    expect(del.statusCode).toBe(204);
+    const gone = await ctx.app.inject({ method: 'GET', url: `/api/assets/${asset.id}`, headers: hostHeader });
+    expect(gone.statusCode).toBe(404);
+  });
+
+  it('404s favoriting an unknown asset', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const res = await ctx.app.inject({
+      method: 'PATCH', url: '/api/assets/missing/favorite', headers: authHeaders(ctx), payload: { favorite: true },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(apiErrorSchema.parse(res.json()).error.code).toBe('ASSET_NOT_FOUND');
   });
 });

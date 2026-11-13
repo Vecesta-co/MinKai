@@ -114,4 +114,50 @@ describe('AssetStore', () => {
     expect(() => store.readBytes(malicious)).toThrow(AppError);
     expect(() => store.readThumbnail(malicious)).toThrow(AppError);
   });
+
+  it('marks and unmarks an asset favorite', async () => {
+    const { store } = await makeStore();
+    const asset = await store.save({ kind: 'image', mimeType: 'image/png', data: png(6) });
+    expect(asset.favorite).toBe(false);
+    expect((await store.setFavorite(asset.id, true)).favorite).toBe(true);
+    expect((await store.get(asset.id))?.favorite).toBe(true);
+    expect((await store.setFavorite(asset.id, false)).favorite).toBe(false);
+  });
+
+  it('rejects favoriting an unknown asset', async () => {
+    const { store } = await makeStore();
+    await expect(store.setFavorite('missing', true)).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' });
+  });
+
+  it('deletes the row and unlinks the file and thumbnail', async () => {
+    const { store, root } = await makeStore();
+    const asset = await store.save({ kind: 'image', mimeType: 'image/png', data: png(7) });
+    expect(countFiles(root, '.png')).toBe(1);
+    expect(countFiles(root, '.thumb.webp')).toBe(1);
+    await store.delete(asset.id);
+    expect(await store.get(asset.id)).toBeNull();
+    expect(countFiles(root, '.png')).toBe(0);
+    expect(countFiles(root, '.thumb.webp')).toBe(0);
+  });
+
+  it('keeps a shared file until the last row referencing it is deleted', async () => {
+    const { store, root, db } = await makeStore();
+    await seedJob(db, 'j1');
+    await seedJob(db, 'j2');
+    const data = png(8);
+    const a = await store.save({ kind: 'image', mimeType: 'image/png', data, jobId: 'j1' });
+    const b = await store.save({ kind: 'image', mimeType: 'image/png', data, jobId: 'j2' });
+    await store.delete(a.id);
+    expect(countFiles(root, '.png')).toBe(1);
+    expect(countFiles(root, '.thumb.webp')).toBe(1);
+    expect(await store.get(b.id)).not.toBeNull();
+    await store.delete(b.id);
+    expect(countFiles(root, '.png')).toBe(0);
+    expect(countFiles(root, '.thumb.webp')).toBe(0);
+  });
+
+  it('rejects deleting an unknown asset', async () => {
+    const { store } = await makeStore();
+    await expect(store.delete('missing')).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' });
+  });
 });

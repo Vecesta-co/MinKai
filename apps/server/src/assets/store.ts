@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { Asset, AssetKind } from '@minkai/shared';
@@ -43,6 +43,7 @@ function toAsset(row: typeof assets.$inferSelect): Asset {
     width: row.width,
     height: row.height,
     durationMs: row.durationMs,
+    favorite: row.favorite,
     createdAt: row.createdAt,
   };
 }
@@ -95,9 +96,10 @@ export class AssetStore {
       width,
       height,
       durationMs,
+      favorite: false,
       createdAt,
     });
-    return { id, projectId, jobId, kind: input.kind, mimeType: input.mimeType, path: relative, bytes, width, height, durationMs, createdAt };
+    return { id, projectId, jobId, kind: input.kind, mimeType: input.mimeType, path: relative, bytes, width, height, durationMs, favorite: false, createdAt };
   }
 
   async get(id: string): Promise<Asset | null> {
@@ -116,6 +118,30 @@ export class AssetStore {
     return rows.map(toAsset);
   }
 
+  async setFavorite(id: string, favorite: boolean): Promise<Asset> {
+    const existing = await this.get(id);
+    if (!existing) throw new AppError(404, 'ASSET_NOT_FOUND', `Unknown asset: ${id}`);
+    await this.db.update(assets).set({ favorite }).where(eq(assets.id, id));
+    return { ...existing, favorite };
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.get(id);
+    if (!existing) throw new AppError(404, 'ASSET_NOT_FOUND', `Unknown asset: ${id}`);
+    await this.db.delete(assets).where(eq(assets.id, id));
+    // Content-addressed files are shared across rows; unlink only once the last
+    // row referencing this path is gone, so dedup never strands a live asset.
+    const stillReferenced = await this.db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(eq(assets.path, existing.path))
+      .limit(1);
+    if (stillReferenced.length > 0) return;
+    this.unlinkIfPresent(this.resolveSafe(existing.path));
+    const thumb = this.thumbnailPath(existing);
+    if (thumb !== null) this.unlinkIfPresent(this.resolveSafe(thumb));
+  }
+
   readBytes(asset: Asset): Buffer {
     return readFileSync(this.resolveSafe(asset.path));
   }
@@ -130,6 +156,10 @@ export class AssetStore {
     if (relative === null) return null;
     const target = this.resolveSafe(relative);
     return existsSync(target) ? readFileSync(target) : null;
+  }
+
+  private unlinkIfPresent(target: string): void {
+    if (existsSync(target)) unlinkSync(target);
   }
 
   // Every path is derived from input or the DB; guard against traversal even

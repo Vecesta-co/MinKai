@@ -137,6 +137,7 @@ const assetBody = {
   width: 512,
   height: 512,
   durationMs: null,
+  favorite: false,
   createdAt: now,
 };
 
@@ -219,5 +220,53 @@ describe('api client phase 4', () => {
     const fetchMock = stubFetch([{ body: [assetBody] }]);
     expect(await createApiClient().assets('j1')).toEqual([assetBody]);
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/assets?jobId=j1', expect.anything());
+  });
+});
+
+describe('api client phase 5', () => {
+  it('uploads a reference asset with a session token', async () => {
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { status: 201, body: { ...assetBody, jobId: null } }]);
+    const asset = await createApiClient().uploadAsset('image/png', 'AAAA');
+    expect(asset.jobId).toBeNull();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/assets',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-session-token': 't' }),
+        body: JSON.stringify({ mimeType: 'image/png', dataBase64: 'AAAA' }),
+      }),
+    );
+  });
+
+  it('rejects an unsupported upload mime before calling fetch', async () => {
+    const fetchMock = stubFetch([]);
+    await expect(createApiClient().uploadAsset('image/gif', 'AAAA')).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sets favorite via PATCH', async () => {
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: { ...assetBody, favorite: true } }]);
+    const asset = await createApiClient().setFavorite('a1', true);
+    expect(asset.favorite).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/assets/a1/favorite',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ favorite: true }) }),
+    );
+  });
+
+  it('deletes an asset and tolerates a 204', async () => {
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { status: 204, body: undefined }]);
+    await expect(createApiClient().deleteAsset('a1')).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/assets/a1', expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('gets a single job and lists jobs with a limit', async () => {
+    stubFetch([{ body: jobBody }]);
+    expect(await createApiClient().getJob('j1')).toEqual(jobBody);
+    const fetchMock = stubFetch([{ body: [jobBody] }]);
+    expect(await createApiClient().jobs({ limit: 20 })).toEqual([jobBody]);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/jobs?limit=20', expect.anything());
   });
 });

@@ -49,6 +49,7 @@ const ASSET: Asset = {
   width: 512,
   height: 512,
   durationMs: null,
+  favorite: false,
   createdAt: now,
 };
 

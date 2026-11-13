@@ -174,6 +174,7 @@ describe('assetSchema', () => {
       width: 512,
       height: 512,
       durationMs: null,
+      favorite: false,
       createdAt: now,
     });
   });
@@ -190,6 +191,7 @@ describe('assetSchema', () => {
       width: null,
       height: null,
       durationMs: 4000,
+      favorite: true,
       createdAt: now,
     });
   });
@@ -206,6 +208,7 @@ describe('assetSchema', () => {
       width: null,
       height: null,
       durationMs: null,
+      favorite: false,
       createdAt: now,
     });
     expect(result.success).toBe(false);
