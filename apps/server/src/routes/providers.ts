@@ -34,6 +34,7 @@ export function registerProviderRoutes(app: FastifyInstance, registry: ProviderR
         models: def.models,
         key,
         status: def.requiresKey && key === null ? 'needs-key' : 'ready',
+        verification: def.verification ?? 'mock',
       };
       return providerInfoSchema.parse(info);
     });

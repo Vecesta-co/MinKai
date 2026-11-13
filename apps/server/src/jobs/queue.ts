@@ -18,6 +18,7 @@ export function toJob(row: JobRow): Job {
     attempts: row.attempts,
     input: JSON.parse(row.input) as Record<string, unknown>,
     error: row.error,
+    cost: row.costAmount !== null && row.costCurrency !== null ? { amount: row.costAmount, currency: row.costCurrency } : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

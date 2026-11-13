@@ -1,13 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../src/errors.js';
-import { mockProviderDefinitions, ProviderRegistry } from '../src/providers/registry.js';
+import { hostedProviderDefinitions, mockProviderDefinitions, ProviderRegistry } from '../src/providers/registry.js';
 
 describe('ProviderRegistry', () => {
   it('registers the three mock providers with distinct kinds', () => {
-    const registry = new ProviderRegistry();
+    const registry = new ProviderRegistry(mockProviderDefinitions());
     const ids = registry.list().map((def) => def.id);
     expect(ids).toEqual(['mock-hosted', 'mock-local', 'mock-llm']);
     expect(registry.list().map((def) => def.kind)).toEqual(['hosted', 'local', 'llm']);
+  });
+
+  it('the default registry adds the hosted adapters, all key-required and contract-verified', () => {
+    const registry = new ProviderRegistry();
+    expect(registry.list().map((def) => def.id)).toEqual([
+      'mock-hosted',
+      'mock-local',
+      'mock-llm',
+      'fal',
+      'replicate',
+      'higgsfield',
+    ]);
+    for (const def of hostedProviderDefinitions()) {
+      expect(def.requiresKey).toBe(true);
+      expect(def.kind).toBe('hosted');
+      expect(def.verification).toBe('contract');
+      expect(def.models.length).toBeGreaterThan(0);
+    }
+    expect(registry.servesModel('fal', 'fal-ai/flux/schnell')).toBe(true);
+    expect(registry.servesModel('replicate', 'bytedance/seedance-1-pro')).toBe(true);
+    expect(registry.servesModel('higgsfield', 'soul-styles')).toBe(true);
   });
 
   it('flags which providers require a key', () => {

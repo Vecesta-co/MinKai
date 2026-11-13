@@ -31,6 +31,7 @@ const BASE: Omit<ProviderInfo, 'key' | 'status'>[] = [
     requiresKey: true,
     capabilities: ['text-to-image', 'image-to-image'],
     models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
+    verification: 'mock',
   },
   {
     id: 'mock-local',
@@ -39,6 +40,7 @@ const BASE: Omit<ProviderInfo, 'key' | 'status'>[] = [
     requiresKey: false,
     capabilities: ['text-to-image'],
     models: [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' }],
+    verification: 'mock',
   },
 ];
 

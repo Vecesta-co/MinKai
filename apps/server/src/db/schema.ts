@@ -44,6 +44,8 @@ export const jobs = sqliteTable('jobs', {
   nextRunAt: text('next_run_at'),
   input: text('input').notNull().default('{}'),
   error: text('error'),
+  costAmount: real('cost_amount'),
+  costCurrency: text('cost_currency'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });

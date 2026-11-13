@@ -33,6 +33,7 @@ const QUEUED: Job = {
   attempts: 0,
   input: {},
   error: null,
+  cost: null,
   createdAt: now,
   updatedAt: now,
 };

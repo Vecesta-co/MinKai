@@ -47,6 +47,9 @@ const DEFAULT_CONCURRENCY: Record<string, number> = {
   'mock-hosted': 2,
   'mock-local': 1,
   'mock-llm': 4,
+  fal: 2,
+  replicate: 2,
+  higgsfield: 2,
 };
 
 interface StoredInput {
@@ -139,6 +142,8 @@ export class JobEngine {
       nextRunAt: null,
       input: JSON.stringify(input),
       error: null,
+      costAmount: null,
+      costCurrency: null,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -234,7 +239,14 @@ export class JobEngine {
         durationMs: asset.durationMs,
       });
     }
-    await this.setJob(row.id, { status: 'succeeded', progress: 1, error: null, providerJobId: null });
+    await this.setJob(row.id, {
+      status: 'succeeded',
+      progress: 1,
+      error: null,
+      providerJobId: null,
+      costAmount: result.cost?.amount ?? null,
+      costCurrency: result.cost?.currency ?? null,
+    });
   }
 
   private async handleFailure(id: string, attempts: number, error: ProviderError): Promise<void> {

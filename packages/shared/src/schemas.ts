@@ -25,6 +25,14 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 export const jobStatusSchema = z.enum(['queued', 'running', 'succeeded', 'failed', 'canceled']);
 export type JobStatus = z.infer<typeof jobStatusSchema>;
 
+// A provider-reported cost hint (e.g. Higgsfield credits). Null when the provider
+// returns none; never a billing guarantee.
+export const generationCostSchema = z.object({
+  amount: z.number().nonnegative(),
+  currency: z.string().min(1),
+});
+export type GenerationCost = z.infer<typeof generationCostSchema>;
+
 export const projectSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(200),
@@ -49,6 +57,7 @@ export const jobSchema = z.object({
   attempts: z.number().int().nonnegative(),
   input: z.record(z.string(), z.unknown()),
   error: z.string().nullable(),
+  cost: generationCostSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -118,6 +127,12 @@ export type MaskedKeyInfo = z.infer<typeof maskedKeySchema>;
 export const providerStatusSchema = z.enum(['ready', 'needs-key']);
 export type ProviderStatus = z.infer<typeof providerStatusSchema>;
 
+// How far a provider has been verified: mock (deterministic demo), contract
+// (passed the mocked HTTP contract suite, not yet run live), live (confirmed
+// against the real API via the opt-in live suite).
+export const providerVerificationSchema = z.enum(['mock', 'contract', 'live']);
+export type ProviderVerification = z.infer<typeof providerVerificationSchema>;
+
 export const providerInfoSchema = z.object({
   id: z.string().min(1),
   displayName: z.string().min(1),
@@ -127,6 +142,7 @@ export const providerInfoSchema = z.object({
   models: z.array(providerModelSchema),
   key: maskedKeySchema.nullable(),
   status: providerStatusSchema,
+  verification: providerVerificationSchema,
 });
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 

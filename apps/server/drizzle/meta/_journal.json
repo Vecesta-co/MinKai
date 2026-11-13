@@ -22,6 +22,13 @@
       "when": 1794496335470,
       "tag": "0002_harsh_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1794594609315,
+      "tag": "0003_nifty_tiger_shark",
+      "breakpoints": true
     }
   ]
 }

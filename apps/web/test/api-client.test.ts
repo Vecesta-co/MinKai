@@ -99,6 +99,7 @@ const providerInfo = {
   models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
   key: null,
   status: 'needs-key',
+  verification: 'mock',
 };
 const maskedKey = { providerId: 'mock-hosted', last4: 'abcd', updatedAt: now };
 const modelInfo = {
@@ -121,6 +122,7 @@ const jobBody = {
   attempts: 0,
   input: {},
   error: null,
+  cost: null,
   createdAt: now,
   updatedAt: now,
 };

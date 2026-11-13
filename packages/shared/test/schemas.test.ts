@@ -118,6 +118,7 @@ describe('jobSchema', () => {
       attempts: 0,
       input: { prompt: 'a cat' },
       error: null,
+      cost: { amount: 2, currency: 'credits' },
       createdAt: now,
       updatedAt: now,
     });
@@ -135,6 +136,7 @@ describe('jobSchema', () => {
       attempts: 3,
       input: {},
       error: 'provider unavailable',
+      cost: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -243,6 +245,7 @@ describe('providerInfoSchema', () => {
       models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
       key: { providerId: 'mock-hosted', last4: '1234', updatedAt: now },
       status: 'ready',
+      verification: 'contract',
     });
   });
 

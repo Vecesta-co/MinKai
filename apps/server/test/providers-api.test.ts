@@ -25,11 +25,15 @@ describe('GET /api/providers', () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
     expect(res.statusCode).toBe(200);
     const providers = (res.json() as unknown[]).map((p) => providerInfoSchema.parse(p));
-    expect(providers.map((p) => p.id)).toEqual(['mock-hosted', 'mock-local', 'mock-llm']);
+    expect(providers.map((p) => p.id)).toEqual(['mock-hosted', 'mock-local', 'mock-llm', 'fal', 'replicate', 'higgsfield']);
     const hosted = providers.find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('needs-key');
     expect(hosted?.key).toBeNull();
     expect(providers.find((p) => p.id === 'mock-local')?.status).toBe('ready');
+    const fal = providers.find((p) => p.id === 'fal');
+    expect(fal?.status).toBe('needs-key');
+    expect(fal?.verification).toBe('contract');
+    expect(providers.find((p) => p.id === 'mock-local')?.verification).toBe('mock');
   });
 });
 

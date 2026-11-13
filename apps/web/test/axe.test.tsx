@@ -43,6 +43,7 @@ const PROVIDERS = [
     models: [{ id: 'mock-image', name: 'Mock Image 1.0', capability: 'text-to-image' }],
     key: null,
     status: 'needs-key',
+    verification: 'mock',
   },
   {
     id: 'mock-local',
@@ -53,6 +54,7 @@ const PROVIDERS = [
     models: [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' }],
     key: null,
     status: 'ready',
+    verification: 'mock',
   },
 ];
 
