@@ -69,6 +69,8 @@ function stubPages(): void {
       if (url === '/api/models') return json(MODELS);
       if (url === '/api/providers') return json(PROVIDERS);
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
+      if (url.startsWith('/api/jobs')) return json([]);
+      if (url.startsWith('/api/assets')) return json([]);
       return json({});
     }),
   );
@@ -186,7 +188,9 @@ describe('axe accessibility', () => {
     stubPages();
     const { container } = render(
       <ThemeProvider>
-        <StudioPage />
+        <MemoryRouter>
+          <StudioPage />
+        </MemoryRouter>
       </ThemeProvider>,
     );
     await screen.findByLabelText('Prompt');

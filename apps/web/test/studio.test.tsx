@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Asset, Job, ModelInfo } from '@minkai/shared';
+import { MemoryRouter } from 'react-router';
+import type { Asset, HardwareProfile, Job, ModelInfo, ProviderInfo } from '@minkai/shared';
 import { ThemeProvider } from '@minkai/ui';
 import { StudioPage } from '../src/pages/studio';
 import { EVENTS_PATH } from '../src/lib/api-client';
@@ -17,9 +18,39 @@ const MODEL: ModelInfo = {
   name: 'Stable Diffusion 1.5',
   provider: 'mock-local',
   capabilities: ['text-to-image'],
-  params: { type: 'object' },
+  params: {
+    type: 'object',
+    properties: {
+      width: { type: 'integer', minimum: 64, maximum: 2048 },
+      height: { type: 'integer', minimum: 64, maximum: 2048 },
+      steps: { type: 'integer', minimum: 1, maximum: 150 },
+      guidance: { type: 'number', minimum: 0, maximum: 30 },
+    },
+  },
   defaults: { width: 512, height: 512, steps: 20, guidance: 7.5 },
   requirement: null,
+};
+
+const PROVIDER: ProviderInfo = {
+  id: 'mock-local',
+  displayName: 'Mock Local (ComfyUI-style)',
+  kind: 'local',
+  requiresKey: false,
+  capabilities: ['text-to-image'],
+  models: [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' }],
+  key: null,
+  status: 'ready',
+  verification: 'mock',
+};
+
+const PROFILE: HardwareProfile = {
+  cpu: { model: 'Test CPU', vendor: 'GenuineTest', physicalCores: 8, threads: 16, arch: 'x64' },
+  memory: { totalGb: 32, freeGb: 16 },
+  gpus: [],
+  disk: { modelsDirFreeGb: 100 },
+  os: { platform: 'win32', release: '10.0' },
+  tier: 'mid',
+  warnings: [],
 };
 
 const QUEUED: Job = {
@@ -31,8 +62,9 @@ const QUEUED: Job = {
   status: 'queued',
   progress: 0,
   attempts: 0,
-  input: {},
+  input: { prompt: 'a serene mountain lake' },
   error: null,
+  errorCode: null,
   cost: null,
   createdAt: now,
   updatedAt: now,
@@ -72,7 +104,11 @@ function stubApi() {
       const json = (data: unknown, status = 200): Response =>
         new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
       if (url === '/api/models') return json([MODEL]);
+      if (url === '/api/providers') return json([PROVIDER]);
+      if (url === '/api/system/profile') return json(PROFILE);
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
+      if (url === '/api/jobs?limit=100') return json([]);
+      if (url === '/api/assets') return json([]);
       if (url === '/api/jobs' && method === 'POST') return json(QUEUED, 201);
       if (url === '/api/jobs/j1/cancel' && method === 'POST') return json({ ...QUEUED, status: 'canceled' });
       if (url === '/api/assets?jobId=j1') return json(state.assets);
@@ -85,9 +121,22 @@ function stubApi() {
 function renderPage() {
   return render(
     <ThemeProvider>
-      <StudioPage />
+      <MemoryRouter>
+        <StudioPage />
+      </MemoryRouter>
     </ThemeProvider>,
   );
+}
+
+// Generate stays disabled until the catalog reconcile effect auto-selects a
+// model. Wait for that real precondition rather than racing the effect, which
+// otherwise makes the click a no-op under load (no POST, waitFor times out).
+async function generateWith(prompt: string): Promise<void> {
+  fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: prompt } });
+  await waitFor(() => {
+    expect((screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
 }
 
 beforeEach(() => {
@@ -104,10 +153,9 @@ describe('StudioPage demo generation', () => {
   it('runs a full generation through the real UI path with the Mock provider', async () => {
     const state = stubApi();
     renderPage();
-    const prompt = await screen.findByLabelText('Prompt');
+    await screen.findByLabelText('Prompt');
     expect(FakeEventSource.latest().url).toBe(EVENTS_PATH);
-    fireEvent.change(prompt, { target: { value: 'a serene mountain lake' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await generateWith('a serene mountain lake');
 
     await waitFor(() => {
       const post = state.calls.find((c) => c.url === '/api/jobs' && c.method === 'POST');
@@ -131,7 +179,8 @@ describe('StudioPage demo generation', () => {
     act(() => {
       FakeEventSource.latest().emit('job', { ...QUEUED, status: 'succeeded', progress: 1 });
     });
-    const img = await screen.findByRole('img', { name: 'a serene mountain lake' });
+    const region = screen.getByRole('region', { name: 'Active generations' });
+    const img = await within(region).findByRole('img', { name: 'a serene mountain lake' });
     expect(img.getAttribute('src')).toBe('/api/assets/a1/file');
     expect(state.calls.some((c) => c.url === '/api/assets?jobId=j1')).toBe(true);
   });
@@ -148,24 +197,38 @@ describe('StudioPage demo generation', () => {
   it('cancels an active job', async () => {
     const state = stubApi();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'a cat' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await generateWith('a cat');
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(state.calls.some((c) => c.url === '/api/jobs/j1/cancel' && c.method === 'POST')).toBe(true);
     });
   });
 
-  it('surfaces a failed job error', async () => {
+  it('surfaces a failed job as a plain-language alert with a retry action', async () => {
     stubApi();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'a cat' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await generateWith('a cat');
     await screen.findByText('Queued');
     act(() => {
-      FakeEventSource.latest().emit('job', { ...QUEUED, status: 'failed', error: 'Mock run failure (provider-down).' });
+      FakeEventSource.latest().emit('job', {
+        ...QUEUED,
+        status: 'failed',
+        error: 'Mock run failure (provider-down).',
+        errorCode: 'provider-down',
+      });
     });
     const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Provider unavailable');
     expect(alert.textContent).toContain('Mock run failure');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
+  it('generates the parameter form from the catalog schema', async () => {
+    stubApi();
+    renderPage();
+    // steps/guidance are generated controls; width/height are managed (aspect).
+    expect(await screen.findByLabelText('Steps')).toBeDefined();
+    expect(screen.getByLabelText('Guidance')).toBeDefined();
+    expect(screen.queryByLabelText('Width')).toBeNull();
   });
 });

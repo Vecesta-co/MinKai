@@ -101,6 +101,7 @@ export interface ApiClient {
   getJob(id: string): Promise<Job>;
   jobs(query?: JobListQuery): Promise<Job[]>;
   assets(jobId?: string): Promise<Asset[]>;
+  getAsset(id: string): Promise<Asset>;
   uploadAsset(mimeType: string, dataBase64: string): Promise<Asset>;
   setFavorite(id: string, favorite: boolean): Promise<Asset>;
   deleteAsset(id: string): Promise<void>;
@@ -202,6 +203,9 @@ export function createApiClient(): ApiClient {
     assets(jobId?: string) {
       const path = jobId ? `/api/assets?jobId=${encodeURIComponent(jobId)}` : '/api/assets';
       return request(path, z.array(assetSchema));
+    },
+    getAsset(id: string) {
+      return request(`/api/assets/${encodeURIComponent(id)}`, assetSchema);
     },
     async uploadAsset(mimeType: string, dataBase64: string) {
       const body = uploadAssetBodySchema.parse({ mimeType, dataBase64 });

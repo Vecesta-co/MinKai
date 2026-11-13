@@ -122,6 +122,7 @@ const jobBody = {
   attempts: 0,
   input: {},
   error: null,
+  errorCode: null,
   cost: null,
   createdAt: now,
   updatedAt: now,
