@@ -118,6 +118,7 @@ describe('jobSchema', () => {
       attempts: 0,
       input: { prompt: 'a cat' },
       error: null,
+      errorCode: null,
       cost: { amount: 2, currency: 'credits' },
       createdAt: now,
       updatedAt: now,
@@ -136,6 +137,7 @@ describe('jobSchema', () => {
       attempts: 3,
       input: {},
       error: 'provider unavailable',
+      errorCode: 'provider-down',
       cost: null,
       createdAt: now,
       updatedAt: now,
@@ -154,6 +156,7 @@ describe('jobSchema', () => {
       attempts: 0,
       input: {},
       error: null,
+      errorCode: null,
       createdAt: now,
       updatedAt: now,
     });

@@ -57,6 +57,7 @@ export const jobSchema = z.object({
   attempts: z.number().int().nonnegative(),
   input: z.record(z.string(), z.unknown()),
   error: z.string().nullable(),
+  errorCode: z.string().nullable(),
   cost: generationCostSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

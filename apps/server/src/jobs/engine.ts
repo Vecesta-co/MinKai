@@ -142,6 +142,7 @@ export class JobEngine {
       nextRunAt: null,
       input: JSON.stringify(input),
       error: null,
+      errorCode: null,
       costAmount: null,
       costCurrency: null,
       createdAt: nowIso,
@@ -243,6 +244,7 @@ export class JobEngine {
       status: 'succeeded',
       progress: 1,
       error: null,
+      errorCode: null,
       providerJobId: null,
       costAmount: result.cost?.amount ?? null,
       costCurrency: result.cost?.currency ?? null,
@@ -252,9 +254,9 @@ export class JobEngine {
   private async handleFailure(id: string, attempts: number, error: ProviderError): Promise<void> {
     if (error.retryable && attempts < this.maxAttempts) {
       const nextRunAt = new Date(this.now() + backoffDelay(attempts, this.backoffBaseMs, this.backoffCapMs)).toISOString();
-      await this.setJob(id, { status: 'queued', providerJobId: null, nextRunAt, error: error.message });
+      await this.setJob(id, { status: 'queued', providerJobId: null, nextRunAt, error: error.message, errorCode: error.code });
     } else {
-      await this.setJob(id, { status: 'failed', providerJobId: null, nextRunAt: null, error: error.message });
+      await this.setJob(id, { status: 'failed', providerJobId: null, nextRunAt: null, error: error.message, errorCode: error.code });
     }
   }
 
