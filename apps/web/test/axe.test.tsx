@@ -9,6 +9,7 @@ import { DevComponentsPage } from '../src/pages/dev-components';
 import { ProvidersPage } from '../src/pages/providers';
 import { StudioPage } from '../src/pages/studio';
 import { SystemPage } from '../src/pages/system';
+import { markOnboarded } from '../src/lib/onboarding';
 import { stubDomApis } from './dom-setup';
 
 stubDomApis();
@@ -78,6 +79,8 @@ function stubPages(): void {
 
 beforeEach(() => {
   localStorage.clear();
+  // Scan the returning-user shell; the welcome wizard is scanned in its own case.
+  markOnboarded();
 });
 
 afterEach(() => {

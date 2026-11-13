@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@minkai/ui';
 import App from '../src/App';
+import { markOnboarded } from '../src/lib/onboarding';
 import { stubDomApis } from './dom-setup';
 
 stubDomApis();
@@ -25,6 +26,9 @@ function openPalette(): HTMLElement {
 
 beforeEach(() => {
   localStorage.clear();
+  // These cases exercise the returning-user shell; the first-run wizard is
+  // covered separately, so skip it here to keep the palette/drawer assertions clean.
+  markOnboarded();
   document.documentElement.removeAttribute('data-mode');
   document.documentElement.removeAttribute('data-accent');
 });

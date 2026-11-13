@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { AccentPicker, Button, Kbd, ModeToggle, Toaster, cn, useTheme } from '@minkai/ui';
 import { pageTitle } from '@/lib/navigation';
+import { isOnboarded, markOnboarded, REPLAY_ONBOARDING_EVENT } from '@/lib/onboarding';
 import { CommandMenu } from './command-menu';
 import { HardwareChip } from './hardware-chip';
+import { WelcomeWizard } from './onboarding/welcome-wizard';
 import { SidebarNav } from './sidebar-nav';
 
 const SIDEBAR_KEY = 'minkai.sidebar';
@@ -19,6 +21,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -50,6 +53,17 @@ export function AppShell() {
   const closeDrawer = useCallback((): void => {
     setDrawerOpen(false);
     menuButtonRef.current?.focus();
+  }, []);
+
+  const finishWelcome = useCallback((): void => {
+    markOnboarded();
+    setShowWelcome(false);
+  }, []);
+
+  useEffect(() => {
+    const onReplay = (): void => setShowWelcome(true);
+    window.addEventListener(REPLAY_ONBOARDING_EVENT, onReplay);
+    return () => window.removeEventListener(REPLAY_ONBOARDING_EVENT, onReplay);
   }, []);
 
   useEffect(() => {
@@ -164,6 +178,7 @@ export function AppShell() {
         </main>
       </div>
 
+      {showWelcome && <WelcomeWizard onFinish={finishWelcome} />}
       <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
       <Toaster theme={mode} />
     </div>
