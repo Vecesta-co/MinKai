@@ -108,7 +108,34 @@ Phase 4 notes:
 
 - `sharp` ships libvips prebuilds; it is used only to resize/rasterize thumbnails on the server. Apache-2.0 is within the rule-6 allowlist.
 - `pngjs` is a pure-JS PNG encoder/decoder (MIT). The Mock provider uses it to synthesize reproducible images from a seed so tests and Demo mode need no network, GPU, or real model weights.
-- No real provider SDK is bundled in Phase 4: hosted/ComfyUI/LLM adapters are still to come (docs/BACKLOG.md). The provider interface and error taxonomy are exercised against the deterministic Mock provider only.
+- No real provider SDK is bundled in Phase 4: hosted/ComfyUI/LLM adapters are still to come (hosted REST adapters shipped in Phase 5 below; ComfyUI and LLM remain in docs/BACKLOG.md). The provider interface and error taxonomy are exercised against the deterministic Mock provider only.
+
+## Phase 5 hosted providers (added 2026-11-13)
+
+Phase 5 adds real hosted REST adapters (Higgsfield, fal.ai, Replicate). **No provider SDK is bundled.** The official `higgsfield-js` SDK ships no LICENSE (UNVERIFIED above), so it was read for reference only and the adapter is our own REST implementation; fal.ai and Replicate are small enough to call over REST directly. Every adapter passes a shared contract suite against mocked HTTP and is surfaced in the UI as "Contract-tested" — not live.
+
+### Dependency
+
+| Source | URL                                     | License | How we use it                                                                                              | Status                                                          |
+| ------ | --------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| undici | https://www.npmjs.com/package/undici    | MIT     | `MockAgent` replaces Node's global fetch dispatcher in the adapter contract suite so no real network is possible (dev only) | VERIFIED 2026-11-13 (LICENSE read from the installed package)   |
+
+### Provider API contracts
+
+Each contract was re-verified against the official source on 2026-11-13. "VERIFIED" means the documented endpoints/auth/statuses match the adapter; it does **not** mean the adapter was run against the live API (no keys in CI — see the opt-in live suite below).
+
+| Provider   | Verified against                                                                                              | What was confirmed                                                                                                                                                          | Status                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Replicate  | https://replicate.com/docs/reference/http                                                                     | `Authorization: Bearer <token>`; `POST /v1/models/{owner}/{name}/predictions`; `GET /v1/predictions/{id}`; `POST /v1/predictions/{id}/cancel`; statuses starting/processing/succeeded/failed/canceled | VERIFIED 2026-11-13 — matches the adapter                                                                                                                    |
+| fal.ai     | https://fal.ai/docs/model-endpoints/queue (308 redirect from docs.fal.ai)                                      | `Authorization: Key <key>`; `POST https://queue.fal.run/{model_id}`; `GET .../requests/{id}/status`; `GET .../requests/{id}`; `PUT .../requests/{id}/cancel`; statuses IN_QUEUE/IN_PROGRESS/COMPLETED | VERIFIED 2026-11-13 — matches the adapter                                                                                                                    |
+| Higgsfield | https://docs.higgsfield.ai + higgsfield-js SDK README (https://github.com/higgsfield-ai/higgsfield-js, read-only) | `Authorization: Key id:secret`; poll `GET /requests/{id}/status`; per-request `status_url`/`cancel_url`; `completed` status; submit paths `/v1/text2image/soul` and `/v1/image2video/dop` (SDK `generate()` examples) | PARTIAL — auth/poll/cancel/status VERIFIED and submit paths aligned to the SDK; the request-body schema and signed reference-upload flow are UNVERIFIED (not documented on the pages reached; never run live) |
+
+Phase 5 notes:
+
+- Higgsfield submit endpoints were corrected from the earlier `/v1/text2image/soul-styles` and `/v1/motions` guesses to the SDK-documented `/v1/text2image/soul` and `/v1/image2video/dop`. The exact request body (e.g. the SDK's `width_and_height`/`quality` vs our `aspect_ratio`) and the `/files/generate-upload-url` signed-upload mechanism remain **UNVERIFIED**; the adapter is contract-tested only and the UI badge states it has not been run against the live API.
+- `higgsfield-ai/higgsfield-js` has no LICENSE (default copyright): we may read it to confirm the API contract but copy no code. The adapter is an independent REST implementation (rule 7).
+- Live verification is opt-in: `pnpm test:live` runs `packages/providers/test/live/hosted.live.ts` only when `FAL_KEY`, `REPLICATE_API_TOKEN`, or `HIGGSFIELD_API_KEY` is present; each suite skips otherwise and never runs in CI.
+- The contract suite uses undici `MockAgent` with `disableNetConnect()`, so any unmocked request throws — no real network in CI (rule 8 and the Phase 5 spec).
 
 ## Notes
 

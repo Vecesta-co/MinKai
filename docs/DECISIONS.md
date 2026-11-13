@@ -2,6 +2,48 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-012 — Studio and first-run: schema-driven params, deferred-delete undo, ≤3-click demo, plain-language error UX
+
+- **Date:** 2026-11-13
+- **Status:** Accepted
+
+**Context.** Phase 5 needs a real creation surface (Studio) and a first-run flow that reaches a first generation in three clicks or fewer, with every provider failure rendered as a human message plus an action — never a raw stack. The UI kit has no Dialog/Slider/Select/Tabs primitives, the theme has no `--warning` token, and destructive gallery actions must be reversible without re-uploading bytes.
+
+**Decision.**
+
+- **Studio** (`apps/web/src/pages/studio.tsx` + `components/studio/`, `lib/use-studio*.ts`) has Image/Video modes, a prompt dock, a model picker, and a param form generated from each catalog model's Zod/JSON-schema params (`param-schema.ts` strips managed keys; `controls.tsx` provides Field/TextArea/Select/Segmented/Stepper/Slider). Aspect/duration/seed/batch, reference drag-drop, a credit/cost hint, and hardware-fit badges sit alongside live progress cards fed by SSE. Ctrl/Cmd+Enter submits. Settings persist to `localStorage` (`minkai.studio.v1`).
+- **Gallery + history** (`gallery.tsx`, `lightbox.tsx`, `use-studio-history.ts`): search/favorites/sort, two-up compare, a keyboard-navigable lightbox, favorite/download/reuse/delete. Delete is **deferred**: the asset hides immediately and the server delete commits only after a 5 s undo window; Undo clears the timer and restores the row with no re-upload. A refresh inside the window filters pending deletes so they cannot resurrect, and compare selections prune when an asset disappears. Favorite is optimistic with rollback on failure.
+- **First-run wizard** (`components/onboarding/`, `lib/onboarding.ts`, `lib/use-demo-generation.ts`): an auto hardware scan (no click) → "Try a demo" (click 1) → "Generate" (click 2, a real Mock job) → "Open Studio" (click 3). Hosted/local paths route to Providers/System and finish; Skip/Escape dismiss. The flag persists (`minkai:onboarding:v1`) and Settings can replay the tour. The demo uses the zero-key `mock-local` provider through the real engine, so the result also lands in the Studio gallery.
+- **Error UX** (`lib/provider-error.ts`): one `describeError(code, detail)` mapper turns the typed taxonomy (and server `VALIDATION_ERROR`) into `{title, message, action, actionLabel, detail}` — fix-key / retry / switch-model / none. Detail is reduced to the first non-empty line and bounded to 240 chars, so no stack or credential echo reaches the UI. Progress cards and the wizard demo share it.
+
+**Consequences.**
+
+- The ≤3-click gate is proven by a component test (`onboarding.test.tsx`) and in the browser; the demo needs no keys, GPU, or network.
+- Files stay under 300 lines by splitting hooks (`use-studio`, `use-studio-models`, `use-studio-history`, `use-demo-generation`) from presentational components.
+- Warnings use the existing `accent` tokens (`border-accent/40 bg-accent/10`, `text-accent-foreground`) rather than inventing a `--warning` token, so the contrast gate is untouched.
+- The local ComfyUI path only routes to System setup; the ComfyUI client itself is still parked (ADR-002, BACKLOG). Hosted adapters are contract-tested, not live-verified (ADR-011).
+
+## ADR-011 — Hosted providers: independent REST adapters over a shared HTTP taxonomy, contract-tested with undici MockAgent, opt-in live suite
+
+- **Date:** 2026-11-13
+- **Status:** Accepted
+
+**Context.** Phase 5 adds Higgsfield, fal.ai, and Replicate adapters. Rule 4 forbids inventing endpoints; rule 6 allows only MIT/Apache-2.0/BSD/ISC dependencies; the Phase 5 spec forbids real network in CI and requires an opt-in live suite. The official `higgsfield-js` SDK has no LICENSE, so it cannot be bundled or copied.
+
+**Decision.**
+
+- Each adapter is our own REST implementation extending a shared `HostedProvider` base (`packages/providers/src/hosted/`): credential guard, auth header, timeouts, and turning result URLs into stored bytes. No provider SDK is bundled — `higgsfield-js` was read for reference only (no license, no code copied); fal.ai and Replicate are called over REST directly.
+- One HTTP module (`http.ts`) maps transport failures to the typed taxonomy in a single place: 401/403→auth, 429→rate-limit, 400/404/422→invalid-input, other→provider-down; an aborted-by-timeout controller→timeout, an external abort→canceled; malformed/schema-invalid bodies→provider-down. Every adapter therefore retries and cancels identically.
+- A shared contract suite (`test/contract-suite.ts`) runs every adapter against **undici `MockAgent`** with `disableNetConnect()`, covering success (submit→poll→download real bytes), 401, 429, malformed JSON, timeout, and cancel. undici (MIT, dev-only) replaces the same global dispatcher Node's `fetch` reads, so no unmocked request can escape.
+- Live verification is opt-in (`test/live/hosted.live.ts`, `pnpm test:live`): each suite `describe.skipIf` unless its key (`FAL_KEY` / `REPLICATE_API_TOKEN` / `HIGGSFIELD_API_KEY`) is present; never in CI.
+- The registry surfaces a `verification` field per provider — `mock` (Demo), `contract` (Contract-tested), `live` (Live) — rendered as a badge whose title states "not yet run against the live API" for contract providers.
+
+**Consequences.**
+
+- Replicate and fal.ai contracts were re-verified against their official docs on 2026-11-13 and match the adapters verbatim (REFERENCES.md, Phase 5).
+- Higgsfield is **partially verified**: auth header, `/requests/{id}/status` polling, `status_url`/`cancel_url`, and `completed` status are confirmed against the SDK README; submit paths were corrected to the SDK's `/v1/text2image/soul` and `/v1/image2video/dop`. The request-body schema and signed reference-upload flow remain UNVERIFIED and are flagged in REFERENCES.md and the Phase Report; the adapter is contract-tested only.
+- Adding a hosted provider = one subclass + one contract spec + one registry definition; the error mapping, retry, cancel, and verification badge come for free.
+
 ## ADR-010 — Job engine: SQLite queue, per-provider concurrency, retryable-only backoff, crash recovery, SSE; content-addressed asset store
 
 - **Date:** 2026-11-12

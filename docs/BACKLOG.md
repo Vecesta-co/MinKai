@@ -15,7 +15,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - ~~Provider adapter interfaces and mock providers (packages/providers)~~ — shipped in Phase 4 (Provider interface, error taxonomy, deterministic Mock, key vault, catalog, job engine, asset store)
 - ComfyUI HTTP/WebSocket client (external process only, ADR-002)
 - OpenAI-compatible LLM adapter
-- Hosted image/video adapters (user keys, write-only storage)
+- ~~Hosted image/video adapters (user keys, write-only storage)~~ — shipped in Phase 5 (Higgsfield, fal.ai, Replicate REST adapters; contract-tested, opt-in live suite)
 - SQLite + Drizzle schema and migrations (data/ directory)
 - Server hardening: 127.0.0.1 bind, Host allow-list, session token, pino redaction, upload limits, path-traversal and SSRF guards
 
@@ -46,7 +46,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 ## Parked during Phase 4 (2026-11-12)
 
-- Real provider adapters: hosted image/video APIs (user keys), ComfyUI HTTP/WebSocket client (ADR-002), OpenAI-compatible LLM — Phase 4 ships the deterministic Mock only, zero real network
+- ~~Real provider adapters: hosted image/video APIs (user keys)~~ — hosted REST adapters shipped in Phase 5; ComfyUI HTTP/WebSocket client (ADR-002) and OpenAI-compatible LLM still parked
 - Video generation end-to-end (catalog has a wan-2.1 t2v entry and the asset store accepts video MIME types, but no video adapter or player yet)
 - Asset retention/GC: prune orphaned content-addressed files and thumbnails when jobs/assets are deleted; per-project storage quotas
 - Video/audio thumbnails and richer asset previews (images get a sharp WebP thumbnail today)
@@ -55,3 +55,15 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Broader error-message redaction: provider errors are surfaced verbatim to the job record; scrub any upstream echo of credentials before real adapters land
 - Image-to-image / inpainting UI over the existing `inputs` asset refs (the engine already resolves input assets, but Studio only does text-to-image)
 - Master-key rotation UX in Settings (the `vault:rotate` CLI exists; no in-app flow or `.bak` cleanup reminder yet)
+
+## Parked during Phase 5 (2026-11-13)
+
+- Live provider verification: run `pnpm test:live` with real `FAL_KEY` / `REPLICATE_API_TOKEN` / `HIGGSFIELD_API_KEY` and promote adapters from `contract` to `live` once confirmed end to end
+- Higgsfield request-body schema and signed reference-upload flow: confirm the exact `generate()` body (e.g. `width_and_height`/`quality` vs `aspect_ratio`) and `/files/generate-upload-url` against the full API reference, then mark VERIFIED (currently UNVERIFIED, REFERENCES.md)
+- ComfyUI HTTP/WebSocket client (ADR-002): the wizard's "local" path routes to System setup, but no real local execution adapter exists yet
+- OpenAI-compatible LLM adapter (the `mock-llm` provider and `text` capability exist; no real adapter or chat surface)
+- Video end-to-end in Studio: hosted video models (Replicate Seedance, Higgsfield motions) are wired through the param form, but no live video generation has been verified and the gallery player is basic
+- Reference-image / image-to-image and inpainting UX beyond the current drag-drop input (capability routing exists; richer editing controls do not)
+- Gallery at scale: virtualization/pagination beyond the 100-job history limit, bulk delete/export, and saved filter views
+- Cost tracking: surface real per-provider credit/spend totals (Higgsfield credits are parsed; no aggregation or budget UI)
+- Provider error redaction: scrub any upstream echo of credentials from `error` text before it is persisted (the UI already shows only one bounded line)
