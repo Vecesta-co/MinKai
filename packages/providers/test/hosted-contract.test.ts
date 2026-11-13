@@ -52,7 +52,7 @@ const higgsfield: ContractSpec = {
   create: (options) => new HiggsfieldProvider({ apiKey: 'key-id:key-secret' }, options),
   request: request('soul-styles', 'text-to-image'),
   origin: 'https://api.higgsfield.ai',
-  submitPath: '/v1/text2image/soul-styles',
+  submitPath: '/v1/text2image/soul',
   submitMethod: 'POST',
   submitBody: { request_id: 'hf-1', status: 'queued', cancel_url: 'https://api.higgsfield.ai/requests/hf-1/cancel' },
   jobId: 'hf-1',

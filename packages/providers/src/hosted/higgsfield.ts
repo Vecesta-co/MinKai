@@ -7,13 +7,16 @@ import { HostedProvider, type HostedOptions } from './base.js';
 
 const BASE = 'https://api.higgsfield.ai';
 
-// Verified against docs.higgsfield.ai + the official higgsfield-js SDK (v2):
-// credential is a key pair "id:secret", header "Authorization: Key id:secret",
-// poll GET /requests/{id}/status, results embedded as images/video, and
-// reference uploads go through a signed storage URL (/files/generate-upload-url).
+// Auth, polling, and cancel verified against the official higgsfield-js SDK
+// README (read-only; that repo ships no LICENSE, so no code is copied) on
+// 2026-11-13: header "Authorization: Key id:secret", poll GET /requests/{id}/status,
+// per-request status_url/cancel_url, and "completed" status. Submit paths follow
+// the SDK generate() examples. UNVERIFIED: the exact request-body schema and the
+// signed reference-upload flow are not documented on the pages reached and have
+// never been run against the live API (contract-tested only).
 const MODELS: (ProviderModel & { endpoint: string })[] = [
-  { id: 'soul-styles', name: 'Higgsfield Soul', capability: 'text-to-image', endpoint: '/v1/text2image/soul-styles' },
-  { id: 'motions', name: 'Higgsfield Motion', capability: 'image-to-video', endpoint: '/v1/motions' },
+  { id: 'soul-styles', name: 'Higgsfield Soul', capability: 'text-to-image', endpoint: '/v1/text2image/soul' },
+  { id: 'motions', name: 'Higgsfield Motion', capability: 'image-to-video', endpoint: '/v1/image2video/dop' },
 ];
 
 const urlOrObject = z.union([z.string().min(1), z.object({ url: z.string().min(1) })]);
