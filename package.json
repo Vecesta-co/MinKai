@@ -14,6 +14,7 @@
     "dev": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
     "build": "pnpm -r build",
     "test": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && vitest run",
+    "test:live": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm --filter @minkai/providers test:live",
     "lint": "eslint .",
     "typecheck": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm -r typecheck",
     "contrast": "pnpm --filter @minkai/ui contrast",
