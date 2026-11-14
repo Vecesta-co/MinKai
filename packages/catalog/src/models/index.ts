@@ -2,6 +2,10 @@
 import type { CatalogModel } from '../types.js';
 import { model as black_forest_labs_flux_schnell } from './replicate-flux-schnell.js';
 import { model as bytedance_seedance_1_pro } from './replicate-seedance-1-pro.js';
+import { model as comfyui_sd15_i2i } from './comfyui-sd15-i2i.js';
+import { model as comfyui_sd15_t2i } from './comfyui-sd15-t2i.js';
+import { model as comfyui_wan22_i2v } from './comfyui-wan22-i2v.js';
+import { model as comfyui_wan22_t2v } from './comfyui-wan22-t2v.js';
 import { model as fal_ai_flux_dev } from './fal-flux-dev.js';
 import { model as fal_ai_flux_schnell } from './fal-flux-schnell.js';
 import { model as flux_1_dev } from './flux-1-dev.js';
@@ -15,6 +19,10 @@ import { model as wan_2_1_t2v_1_3b } from './wan-2.1-t2v-1.3b.js';
 export const CATALOG: readonly CatalogModel[] = [
   black_forest_labs_flux_schnell,
   bytedance_seedance_1_pro,
+  comfyui_sd15_i2i,
+  comfyui_sd15_t2i,
+  comfyui_wan22_i2v,
+  comfyui_wan22_t2v,
   fal_ai_flux_dev,
   fal_ai_flux_schnell,
   flux_1_dev,

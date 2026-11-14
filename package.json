@@ -11,12 +11,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
+    "dev": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/catalog --filter @minkai/providers build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && vitest run",
-    "test:live": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm --filter @minkai/providers test:live",
+    "test": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/catalog --filter @minkai/providers build && vitest run",
+    "test:live": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/catalog --filter @minkai/providers build && pnpm --filter @minkai/providers test:live",
     "lint": "eslint .",
-    "typecheck": "pnpm --filter @minkai/shared --filter @minkai/catalog --filter @minkai/providers build && pnpm -r typecheck",
+    "typecheck": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/catalog --filter @minkai/providers build && pnpm -r typecheck",
     "contrast": "pnpm --filter @minkai/ui contrast",
     "catalog:generate": "pnpm --filter @minkai/catalog generate",
     "catalog:check": "pnpm --filter @minkai/catalog check",
