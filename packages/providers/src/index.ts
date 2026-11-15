@@ -21,6 +21,13 @@ export { defaultSocketFactory, type SocketFactory, type SocketLike } from './com
 export { progressOf, reduce, initialState, type PromptState } from './comfyui/tracker.js';
 export { comboOptions, parseWsEvent, type ComfyEvent, type ObjectInfo } from './comfyui/schemas.js';
 export {
+  DEFAULT_LLM_BASE_URL,
+  OpenAICompatibleClient,
+  OpenAICompatibleProvider,
+  type ChatMessage,
+  type LlmOptions,
+} from './llm/openai-compatible.js';
+export {
   DEFAULT_TIMEOUT_MS,
   httpError,
   requestBytes,
