@@ -53,6 +53,12 @@ Phase 5, captured in the in-app browser (fixed 851×651 viewport):
 | --- | --- | --- |
 | ![Studio image mode with param form](docs/screenshots/p5-studio-desktop.png) | ![Studio gallery result](docs/screenshots/p5-studio-result.png) | ![Lightbox compare view](docs/screenshots/p5-compare.png) |
 
+Phase 6, captured in the in-app browser against the fake ComfyUI replay server (deterministic stand-in outputs, not real inference):
+
+| Local generation via ComfyUI | Missing-model guidance |
+| --- | --- |
+| ![Studio result produced by the local ComfyUI bridge](docs/screenshots/p6-studio-comfyui-result.png) | ![ComfyUI panel naming each missing model file and where to put it](docs/screenshots/p6-comfy-missing-models-detail.png) |
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
