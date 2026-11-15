@@ -82,6 +82,8 @@ export interface Provider {
   poll(ref: ProviderJobRef): Promise<ProviderPollResult>;
   cancel(ref: ProviderJobRef): Promise<void>;
   stream?(ref: ProviderJobRef): AsyncIterable<ProviderStreamEvent>;
+  // Releases long-lived resources (sockets) when the instance is replaced.
+  dispose?(): void;
 }
 
 export type { ProviderErrorCode, ProviderErrorInfo };

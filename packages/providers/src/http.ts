@@ -6,8 +6,21 @@ export interface HttpRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   body?: unknown;
+  // Multipart bodies let fetch set the boundary header itself.
+  form?: FormData;
+  // User-configured local servers use 'error' so a redirect cannot bounce a
+  // request (and its auth header) to a host the SSRF guard never checked.
+  redirect?: 'follow' | 'error' | 'manual';
   timeoutMs?: number;
   signal?: AbortSignal;
+  // Lets an adapter turn a provider-specific error body into a richer error.
+  onErrorBody?: (status: number, json: unknown) => ProviderError | undefined;
+}
+
+function requestBody(opts: HttpRequestOptions): { headers?: Record<string, string>; body?: string | FormData } {
+  if (opts.form !== undefined) return { headers: opts.headers, body: opts.form };
+  if (opts.body === undefined) return { headers: opts.headers };
+  return { headers: { 'content-type': 'application/json', ...opts.headers }, body: JSON.stringify(opts.body) };
 }
 
 interface RawResponse {
@@ -35,8 +48,8 @@ async function requestRaw(url: string, opts: HttpRequestOptions): Promise<RawRes
   try {
     const res = await fetch(url, {
       method: opts.method ?? 'GET',
-      headers: opts.body === undefined ? opts.headers : { 'content-type': 'application/json', ...opts.headers },
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      ...requestBody(opts),
+      redirect: opts.redirect,
       signal: controller.signal,
     });
     return { status: res.status, ok: res.ok, text: await res.text() };
@@ -91,7 +104,7 @@ export async function requestJson<T>(
 ): Promise<T> {
   const raw = await requestRaw(url, opts);
   const json = safeJson(raw.text);
-  if (!raw.ok) throw httpError(raw.status, json);
+  if (!raw.ok) throw opts.onErrorBody?.(raw.status, json) ?? httpError(raw.status, json);
   if (json === undefined) {
     throw new ProviderError('provider-down', `Provider returned malformed JSON (HTTP ${raw.status}).`);
   }
@@ -150,7 +163,12 @@ export async function requestBytes(url: string, opts: HttpRequestOptions = {}): 
     controller.abort();
   }, timeoutMs);
   try {
-    const res = await fetch(url, { method: opts.method ?? 'GET', headers: opts.headers, signal: controller.signal });
+    const res = await fetch(url, {
+      method: opts.method ?? 'GET',
+      headers: opts.headers,
+      redirect: opts.redirect,
+      signal: controller.signal,
+    });
     if (!res.ok) throw httpError(res.status, safeJson(await res.text()));
     return new Uint8Array(await res.arrayBuffer());
   } catch (cause) {
