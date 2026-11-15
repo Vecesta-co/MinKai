@@ -196,3 +196,91 @@ export const assetListQuerySchema = z.object({
   jobId: z.string().min(1).optional(),
 });
 export type AssetListQuery = z.infer<typeof assetListQuerySchema>;
+
+// Per-provider connection settings. Secrets (the API key, the ComfyUI auth
+// header VALUE) live in the vault, never here; authHeaderName is just a label.
+export const providerSettingsSchema = z.object({
+  baseUrl: z.string().min(1).max(2048).optional(),
+  model: z.string().min(1).max(200).optional(),
+  authHeaderName: z.string().min(1).max(100).optional(),
+});
+export type ProviderSettings = z.infer<typeof providerSettingsSchema>;
+
+export const comfyDeviceSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  vramTotalBytes: z.number().nullable(),
+});
+export type ComfyDeviceInfo = z.infer<typeof comfyDeviceSchema>;
+
+export const missingModelSchema = z.object({
+  filename: z.string(),
+  folder: z.string(),
+  path: z.string(),
+  nodeId: z.string(),
+  classType: z.string(),
+  input: z.string(),
+  source: z.string().optional(),
+});
+export type MissingModelInfo = z.infer<typeof missingModelSchema>;
+
+export const templateReadinessSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  ready: z.boolean(),
+  missingNodes: z.array(z.string()),
+  missingModels: z.array(missingModelSchema),
+  message: z.string().nullable(),
+});
+export type TemplateReadinessInfo = z.infer<typeof templateReadinessSchema>;
+
+// Discovery result for the ComfyUI settings panel. When unreachable, the
+// install guide and error are populated and the discovery fields are empty.
+export const comfyStatusSchema = z.object({
+  reachable: z.boolean(),
+  baseUrl: z.string(),
+  version: z.string().nullable(),
+  devices: z.array(comfyDeviceSchema),
+  nodeCount: z.number().int().nonnegative(),
+  models: z.record(z.string(), z.array(z.string())),
+  templates: z.array(templateReadinessSchema),
+  installGuide: z.string().nullable(),
+  error: z.string().nullable(),
+});
+export type ComfyStatus = z.infer<typeof comfyStatusSchema>;
+
+export const resolvedModelSchema = z.object({
+  nodeId: z.string(),
+  input: z.string(),
+  value: z.string(),
+});
+
+export const preflightResultSchema = z.object({
+  ok: z.boolean(),
+  missingNodes: z.array(z.string()),
+  missingModels: z.array(missingModelSchema),
+  resolved: z.array(resolvedModelSchema),
+  message: z.string().nullable(),
+});
+export type PreflightResultInfo = z.infer<typeof preflightResultSchema>;
+
+export const comfyPreflightBodySchema = z.object({
+  modelId: z.string().min(1),
+});
+export type ComfyPreflightBody = z.infer<typeof comfyPreflightBodySchema>;
+
+export const enhanceModeSchema = z.enum(['image', 'video']);
+export type EnhanceMode = z.infer<typeof enhanceModeSchema>;
+
+export const enhanceBodySchema = z.object({
+  prompt: z.string().min(1).max(8000),
+  mode: enhanceModeSchema.default('image'),
+});
+export type EnhanceBody = z.infer<typeof enhanceBodySchema>;
+
+export const enhanceResultSchema = z.object({
+  original: z.string(),
+  enhanced: z.string(),
+  model: z.string(),
+});
+export type EnhanceResult = z.infer<typeof enhanceResultSchema>;
