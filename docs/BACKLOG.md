@@ -13,8 +13,8 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - packages/shared: Zod schemas and typed errors
 - ~~Hardware detection (systeminformation) and "what will run" rules in packages/catalog~~ — shipped in Phase 3 (vendor probes + fit engine)
 - ~~Provider adapter interfaces and mock providers (packages/providers)~~ — shipped in Phase 4 (Provider interface, error taxonomy, deterministic Mock, key vault, catalog, job engine, asset store)
-- ComfyUI HTTP/WebSocket client (external process only, ADR-002)
-- OpenAI-compatible LLM adapter
+- ~~ComfyUI HTTP/WebSocket client (external process only, ADR-002)~~ — shipped in Phase 6 (typed client, templates + injection, preflight, fake-server tests; real-GPU pass pending)
+- ~~OpenAI-compatible LLM adapter~~ — shipped in Phase 6 (kind `llm`, Enhance prompt with editable system prompts)
 - ~~Hosted image/video adapters (user keys, write-only storage)~~ — shipped in Phase 5 (Higgsfield, fal.ai, Replicate REST adapters; contract-tested, opt-in live suite)
 - SQLite + Drizzle schema and migrations (data/ directory)
 - Server hardening: 127.0.0.1 bind, Host allow-list, session token, pino redaction, upload limits, path-traversal and SSRF guards
@@ -46,7 +46,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 ## Parked during Phase 4 (2026-11-12)
 
-- ~~Real provider adapters: hosted image/video APIs (user keys)~~ — hosted REST adapters shipped in Phase 5; ComfyUI HTTP/WebSocket client (ADR-002) and OpenAI-compatible LLM still parked
+- ~~Real provider adapters: hosted image/video APIs (user keys)~~ — hosted REST adapters shipped in Phase 5; ComfyUI HTTP/WebSocket client (ADR-002) and OpenAI-compatible LLM shipped in Phase 6
 - Video generation end-to-end (catalog has a wan-2.1 t2v entry and the asset store accepts video MIME types, but no video adapter or player yet)
 - Asset retention/GC: prune orphaned content-addressed files and thumbnails when jobs/assets are deleted; per-project storage quotas
 - Video/audio thumbnails and richer asset previews (images get a sharp WebP thumbnail today)
@@ -60,10 +60,21 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 - Live provider verification: run `pnpm test:live` with real `FAL_KEY` / `REPLICATE_API_TOKEN` / `HIGGSFIELD_API_KEY` and promote adapters from `contract` to `live` once confirmed end to end
 - Higgsfield request-body schema and signed reference-upload flow: confirm the exact `generate()` body (e.g. `width_and_height`/`quality` vs `aspect_ratio`) and `/files/generate-upload-url` against the full API reference, then mark VERIFIED (currently UNVERIFIED, REFERENCES.md)
-- ComfyUI HTTP/WebSocket client (ADR-002): the wizard's "local" path routes to System setup, but no real local execution adapter exists yet
-- OpenAI-compatible LLM adapter (the `mock-llm` provider and `text` capability exist; no real adapter or chat surface)
+- ~~ComfyUI HTTP/WebSocket client (ADR-002): the wizard's "local" path routes to System setup, but no real local execution adapter exists yet~~ — shipped in Phase 6 (local ComfyUI panel + execution bridge)
+- ~~OpenAI-compatible LLM adapter (the `mock-llm` provider and `text` capability exist; no real adapter or chat surface)~~ — shipped in Phase 6 (Enhance prompt before/after in Studio)
 - Video end-to-end in Studio: hosted video models (Replicate Seedance, Higgsfield motions) are wired through the param form, but no live video generation has been verified and the gallery player is basic
 - Reference-image / image-to-image and inpainting UX beyond the current drag-drop input (capability routing exists; richer editing controls do not)
 - Gallery at scale: virtualization/pagination beyond the 100-job history limit, bulk delete/export, and saved filter views
 - Cost tracking: surface real per-provider credit/spend totals (Higgsfield credits are parsed; no aggregation or budget UI)
 - Provider error redaction: scrub any upstream echo of credentials from `error` text before it is persisted (the UI already shows only one bounded line)
+
+## Parked during Phase 6 (2026-11-15)
+
+- Real-GPU verification: run `docs/TESTING-LOCAL.md` on real hardware and promote the four starter templates from `unverified` to verified; record GPU/driver/ComfyUI version and per-template timing
+- DNS-rebinding pinning: the SSRF guard validates resolved addresses at configuration time and clients refuse redirects, but the connection itself is not pinned to the validated IP — pin at connect time for full protection
+- ComfyUI model auto-detection beyond combo options: surface installed checkpoints/UNETs/VAEs in the model picker and let users choose a file other than the template default
+- Custom workflow import: let users bring their own ComfyUI API-format JSON with a generated params map (today only the four bundled starters)
+- Wan 2.2 VRAM/RAM estimates: refine the MinKai estimates with real benchmarks per quantization; the 8 GB "fits" figure is from the ComfyUI docs, RAM/recommended VRAM are ours
+- LLM helper surface beyond Enhance prompt: negative-prompt enhancement, prompt translation, and a model picker fed by `/models` (today the model id is a settings field)
+- ComfyUI auth header UX: the header name is a settings field and its value is the write-only provider key; a clearer "connected behind a proxy" indicator would help
+- Video output previews: the asset store accepts video/webm and the gallery plays it, but there is no video thumbnail or frame scrubber yet

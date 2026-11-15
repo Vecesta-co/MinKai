@@ -2,6 +2,31 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-013 — Local ComfyUI bridge and LLM helper: HTTP/WS-only client, JSON templates + strict injection, preflight, fake-server tests
+
+- **Date:** 2026-11-15
+- **Status:** Accepted
+
+**Context.** Phase 6 must run workflows on the user's own ComfyUI (GPL-3.0, Python) with clear guidance when something is missing, plus an LLM prompt enhancer for any OpenAI-compatible endpoint. ADR-002 forbids bundling/copying/linking ComfyUI code. There is no real GPU in CI, so the bridge must be fully testable without one, and every claim about real generation must be honest about what was actually exercised.
+
+**Decision.**
+
+- **Transport only.** `packages/providers/src/comfyui/` is a thin typed client (`ComfyClient` over Node `fetch`, `ComfySocket` over `ws`) plus `discover`, `preflight`, `outputs`, `tracker`, and Zod `schemas`. Every response is validated; schemas are non-strict so additive server changes do not break parsing. Unknown WebSocket event types and malformed frames are ignored and never change job state. The only third-party imports are `ws` and `zod`. A workspace-scanning test (`no-comfyui-code.test.ts`) fails CI on any Python file, ComfyUI module import, or ComfyUI dependency.
+- **Templates + injection.** `packages/workflows` stores ComfyUI API-format JSON templates, each paired with a params map (node id, input name, type, constraints). The injection engine validates strictly — an unknown node or field is a hard error — randomizes seeds, and uploads reference images through `/upload/image`. Four starters (SD 1.5 t2i/i2i, Wan 2.2 t2v/i2v) use widely available core nodes and declare VRAM/RAM requirements for the Phase 3 fit engine. They are marked `unverified` until the real-GPU pass in `docs/TESTING-LOCAL.md`.
+- **Preflight, never download.** Before queueing, preflight resolves a template's required nodes and model files against `/object_info` and reports exactly which are missing and where to put them, with official download-page links. MinKai never downloads weights and bundles none.
+- **Execution.** Submit `/prompt`, follow `progress`/`executing`/`executed`/`execution_*` over the WebSocket, fetch outputs via `/history` + `/view`, and map them to Assets. Cancel uses `/interrupt` (running) and `/queue` delete (queued); the socket reconnects. The job engine caches one provider instance per id and rebuilds it when key/settings change, disposing the old socket.
+- **LLM helper.** Provider kind `llm` (`OpenAICompatibleProvider`) targets any OpenAI-compatible `/chat/completions` + `/models` endpoint (Ollama, LM Studio, vLLM, hosted). Enhancement is a synchronous chat call, so `submit`/`poll`/`cancel` are unsupported by design. System prompts are editable files (`apps/server/prompts/enhance-{image,video}.md`). Studio's "Enhance prompt" shows a before/after view and only overwrites the prompt on accept.
+- **Settings vs secrets.** Per-provider connection settings (`baseUrl`, `model`, `authHeaderName`) live in a settings store; secret values (API key, ComfyUI auth header value) stay write-only in the vault. Every user-supplied base URL passes the SSRF guard; clients set `redirect: 'error'`.
+- **Fake server.** `@minkai/fake-comfyui` replays recorded HTTP/WebSocket sequences (configurable models, missing nodes, latency, auth, failures). The full run, disconnect/reconnect, cancel, preflight, and LLM tests run against it and mocked HTTP.
+
+**Consequences.**
+
+- No GPL code enters the repo; the coupling is provably HTTP/WebSocket only.
+- All ComfyUI runtime behavior is proven **only against the fake server**, not real hardware. The Phase Report and REFERENCES.md state this explicitly; templates stay `unverified` until `docs/TESTING-LOCAL.md` is completed on a real GPU.
+- VRAM/RAM numbers are MinKai estimates (the Wan 2.2 5B "fits on 8 GB" figure is from the ComfyUI docs; RAM/recommended VRAM are ours), labeled as estimates and refined later (BACKLOG).
+- DNS-rebinding pinning at connection time is parked; the SSRF guard validates resolved addresses at configuration time and clients refuse redirects.
+- Files stay under 300 lines by splitting the client, socket, discovery, preflight, outputs, tracker, and schemas.
+
 ## ADR-012 — Studio and first-run: schema-driven params, deferred-delete undo, ≤3-click demo, plain-language error UX
 
 - **Date:** 2026-11-13

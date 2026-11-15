@@ -137,6 +137,67 @@ Phase 5 notes:
 - Live verification is opt-in: `pnpm test:live` runs `packages/providers/test/live/hosted.live.ts` only when `FAL_KEY`, `REPLICATE_API_TOKEN`, or `HIGGSFIELD_API_KEY` is present; each suite skips otherwise and never runs in CI.
 - The contract suite uses undici `MockAgent` with `disableNetConnect()`, so any unmocked request throws — no real network in CI (rule 8 and the Phase 5 spec).
 
+## Phase 6 local ComfyUI bridge and LLM helper (added 2026-11-15)
+
+Phase 6 adds the local ComfyUI bridge (`packages/providers/src/comfyui/`, `packages/workflows/`) and an OpenAI-compatible LLM helper (`packages/providers/src/llm/`). **No ComfyUI code is bundled, copied, or linked** — ComfyUI is GPL-3.0 and Python; the only coupling is its HTTP/WebSocket server API (ADR-002, ADR-013). A workspace-scanning test (`packages/providers/test/no-comfyui-code.test.ts`) fails CI if any Python file, ComfyUI module import, or ComfyUI dependency appears, and asserts the client's only third-party imports are `ws` and `zod`.
+
+> **Runtime caveat:** every ComfyUI behavior below is proven only against `@minkai/fake-comfyui` (a recorded HTTP/WebSocket replay server) and mocked HTTP — **not** a real ComfyUI on a real GPU. The four starter templates are marked `unverified` until the manual pass in `docs/TESTING-LOCAL.md` is completed.
+
+### Dependencies
+
+| Source    | URL                                     | License | How we use it                                                              | Status                                                        |
+| --------- | --------------------------------------- | ------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| ws        | https://www.npmjs.com/package/ws        | MIT     | WebSocket client for ComfyUI progress/executing/executed/error messages    | VERIFIED 2026-11-15 (LICENSE read from the installed package) |
+| @types/ws | https://www.npmjs.com/package/@types/ws | MIT     | ws type definitions (dev only)                                             | VERIFIED 2026-11-15                                           |
+
+`undici` (MIT, Phase 5 above) is reused for the LLM adapter's mocked-HTTP tests. The HTTP transport uses Node's global `fetch`; no HTTP SDK is bundled.
+
+### ComfyUI server HTTP routes
+
+Verified against the official server docs (https://docs.comfy.org/development/comfyui-server/comms_routes and https://docs.comfy.org/development/comfyui-server/api-examples, read-only; GPL-3.0 docs repo). "Contract verified" means the documented route/shape matches the client; it does not mean a real ComfyUI was run.
+
+| Route | Method | What was confirmed | Client use |
+| --- | --- | --- | --- |
+| `/system_stats` | GET | `system.comfyui_version`, `devices[].name/type/vram_total/vram_free` | health, version, device discovery |
+| `/object_info` and `/object_info/{class}` | GET | node catalog; `input.required/optional`; combo inputs as `[[...options],{...}]` or V3 `["COMBO",{options:[...]}]` | node + model discovery, preflight |
+| `/upload/image` | POST | multipart `image`, `type=input`, `overwrite=true` → `{name, subfolder, type}` | reference-image upload |
+| `/prompt` | POST | body `{prompt, client_id, prompt_id}` → `{prompt_id, number, node_errors}`; 400 body `{error, node_errors}` | submit workflow |
+| `/history/{prompt_id}` | GET | `{outputs:{node:{images/gifs:[{filename,subfolder,type}]}}, status:{status_str, completed, messages}}` | fetch outputs + status |
+| `/view?filename&subfolder&type` | GET | raw output bytes | download outputs → Assets |
+| `/interrupt` | POST | body `{prompt_id}` | cancel running prompt |
+| `/queue` | POST | body `{delete:[prompt_ids]}` | drop queued prompts |
+| `/ws?clientId={id}` | WS | text frames `{type, data}` | progress + execution events |
+
+### ComfyUI WebSocket messages
+
+Verified against https://docs.comfy.org/development/comfyui-server/comms_messages (read-only). Each `data` shape is Zod-validated; unknown event types (`status`, `progress_state`, custom-node events) and malformed frames are ignored and never change job state.
+
+| Message type | `data` fields used | Meaning |
+| --- | --- | --- |
+| `execution_start` | `prompt_id` | run began |
+| `execution_cached` | `prompt_id`, `nodes[]` | cached nodes skipped |
+| `executing` | `prompt_id`, `node` (nullable) | current node (`null` = finished) |
+| `progress` | `prompt_id`, `value`, `max`, `node?` | sampler progress → job progress |
+| `executed` | `prompt_id`, `node` | node produced output |
+| `execution_success` | `prompt_id` | run completed |
+| `execution_interrupted` | `prompt_id`, `node_id?` | run canceled |
+| `execution_error` | `prompt_id`, `node_id?`, `node_type?`, `exception_message?`, `exception_type?` | run failed |
+
+### OpenAI-compatible LLM contract
+
+Verified against Ollama (https://docs.ollama.com/openai) and LM Studio (https://lmstudio.ai/docs) OpenAI-compatibility docs; vLLM and hosted services expose the same surface. Default base URL `http://localhost:11434/v1` (Ollama). Bearer auth is optional for local servers.
+
+| Route | Method | What was confirmed | Client use |
+| --- | --- | --- | --- |
+| `{base}/models` | GET | `{data:[{id}]}` | list models, validate credentials |
+| `{base}/chat/completions` | POST | body `{model, messages:[{role,content}], temperature?}` → `{choices:[{message:{content}}]}` | Enhance prompt (system + user messages) |
+
+Phase 6 notes:
+
+- The LLM helper is provider kind `llm`: enhancement is a synchronous chat call, so `submit`/`poll`/`cancel` are unsupported by design. System prompts are editable files (`apps/server/prompts/enhance-image.md`, `enhance-video.md`).
+- ComfyUI combo/model option lists are read from `/object_info`; preflight resolves a template's required model files against the discovered options and reports exactly which files are missing and where to put them. MinKai never downloads weights.
+- All user-supplied provider base URLs pass the server SSRF guard (`apps/server/src/ssrf.ts`) before use; clients set `redirect: 'error'` so a redirect cannot bypass it. DNS-rebinding pinning at connection time is parked (BACKLOG).
+
 ## Notes
 
 - `comfyanonymous/ComfyUI` now redirects to `Comfy-Org/ComfyUI`; the license file reads GPL-3.0 at `LICENSE` on `master`.
