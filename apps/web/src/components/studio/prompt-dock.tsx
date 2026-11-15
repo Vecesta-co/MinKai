@@ -1,11 +1,14 @@
 import type { KeyboardEvent } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
+import type { EnhanceMode } from '@minkai/shared';
 import { Button, Kbd } from '@minkai/ui';
 import { Field, TextArea } from './controls';
+import { PromptEnhancer } from './prompt-enhancer';
 
 export function PromptDock({
   prompt,
   negativePrompt,
+  mode,
   generating,
   canGenerate,
   batchCount,
@@ -15,6 +18,7 @@ export function PromptDock({
 }: {
   prompt: string;
   negativePrompt: string;
+  mode: EnhanceMode;
   generating: boolean;
   canGenerate: boolean;
   batchCount: number;
@@ -40,6 +44,7 @@ export function PromptDock({
           onKeyDown={handleKeyDown}
         />
       </Field>
+      <PromptEnhancer prompt={prompt} mode={mode} onAccept={onPrompt} />
       <Field label="Negative prompt" htmlFor="studio-negative" hint="Optional — what to avoid.">
         <TextArea
           id="studio-negative"

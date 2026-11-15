@@ -110,6 +110,7 @@ export function StudioPage() {
               <PromptDock
                 prompt={settings.prompt}
                 negativePrompt={settings.negativePrompt}
+                mode={settings.mode}
                 generating={studio.generating}
                 canGenerate={studio.canGenerate}
                 batchCount={settings.batchCount}

@@ -2,23 +2,32 @@ import {
   apiErrorSchema,
   assetSchema,
   bootstrapSchema,
+  comfyPreflightBodySchema,
+  comfyStatusSchema,
   configureKeyBodySchema,
   createJobBodySchema,
   createProjectBodySchema,
+  enhanceBodySchema,
+  enhanceResultSchema,
   hardwareOverrideSchema,
   hardwareProfileSchema,
   healthSchema,
   jobSchema,
   maskedKeySchema,
   modelInfoSchema,
+  preflightResultSchema,
   projectSchema,
   providerInfoSchema,
+  providerSettingsSchema,
   providerTestResultSchema,
   setFavoriteBodySchema,
   uploadAssetBodySchema,
   type Asset,
   type Bootstrap,
+  type ComfyStatus,
   type CreateJobBody,
+  type EnhanceMode,
+  type EnhanceResult,
   type HardwareOverride,
   type HardwareProfile,
   type Health,
@@ -26,8 +35,10 @@ import {
   type JobListQuery,
   type MaskedKeyInfo,
   type ModelInfo,
+  type PreflightResultInfo,
   type Project,
   type ProviderInfo,
+  type ProviderSettings,
   type ProviderTestResult,
 } from '@minkai/shared';
 import { z, type ZodType } from 'zod';
@@ -95,6 +106,11 @@ export interface ApiClient {
   configureKey(providerId: string, apiKey: string): Promise<MaskedKeyInfo>;
   deleteKey(providerId: string): Promise<void>;
   testProvider(providerId: string): Promise<ProviderTestResult>;
+  providerSettings(providerId: string): Promise<ProviderSettings>;
+  saveProviderSettings(providerId: string, settings: ProviderSettings): Promise<ProviderSettings>;
+  comfyStatus(): Promise<ComfyStatus>;
+  comfyPreflight(modelId: string): Promise<PreflightResultInfo>;
+  enhancePrompt(prompt: string, mode: EnhanceMode): Promise<EnhanceResult>;
   models(): Promise<ModelInfo[]>;
   createJob(body: CreateJobBody): Promise<Job>;
   cancelJob(id: string): Promise<Job>;
@@ -169,6 +185,38 @@ export function createApiClient(): ApiClient {
         providerTestResultSchema,
         { method: 'POST', token },
       );
+    },
+    providerSettings(providerId: string) {
+      return request(
+        `/api/providers/${encodeURIComponent(providerId)}/settings`,
+        providerSettingsSchema,
+      );
+    },
+    async saveProviderSettings(providerId: string, settings: ProviderSettings) {
+      const body = providerSettingsSchema.parse(settings);
+      await this.bootstrap();
+      return request(
+        `/api/providers/${encodeURIComponent(providerId)}/settings`,
+        providerSettingsSchema,
+        { method: 'PUT', body, token },
+      );
+    },
+    comfyStatus() {
+      return request('/api/comfyui/status', comfyStatusSchema);
+    },
+    async comfyPreflight(modelId: string) {
+      const body = comfyPreflightBodySchema.parse({ modelId });
+      await this.bootstrap();
+      return request('/api/comfyui/preflight', preflightResultSchema, {
+        method: 'POST',
+        body,
+        token,
+      });
+    },
+    async enhancePrompt(prompt: string, mode: EnhanceMode) {
+      const body = enhanceBodySchema.parse({ prompt, mode });
+      await this.bootstrap();
+      return request('/api/llm/enhance', enhanceResultSchema, { method: 'POST', body, token });
     },
     models() {
       return request('/api/models', z.array(modelInfoSchema));

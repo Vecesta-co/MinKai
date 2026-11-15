@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Skeleton } from '@minkai/ui';
 import { useProviders } from '@/lib/use-providers';
+import { ComfyPanel } from '@/components/providers/comfy-panel';
 import { ProviderCard } from '@/components/providers/provider-card';
 
 export function ProvidersPage() {
@@ -52,6 +53,7 @@ export function ProvidersPage() {
           <ProviderCard key={provider.id} provider={provider} onChanged={reload} />
         ))}
       </div>
+      <ComfyPanel />
     </div>
   );
 }

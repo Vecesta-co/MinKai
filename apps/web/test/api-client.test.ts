@@ -271,3 +271,72 @@ describe('api client phase 5', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/jobs?limit=20', expect.anything());
   });
 });
+
+const comfyStatusBody = {
+  reachable: true,
+  baseUrl: 'http://127.0.0.1:8188',
+  version: '0.3.60',
+  devices: [],
+  nodeCount: 5,
+  models: {},
+  templates: [],
+  installGuide: null,
+  error: null,
+};
+const preflightBody = { ok: true, missingNodes: [], missingModels: [], resolved: [], message: null };
+const enhanceResultBody = { original: 'a cat', enhanced: 'a majestic cat', model: 'llama3' };
+
+describe('api client phase 6', () => {
+  it('fetches ComfyUI discovery status', async () => {
+    const fetchMock = stubFetch([{ body: comfyStatusBody }]);
+    expect(await createApiClient().comfyStatus()).toEqual(comfyStatusBody);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/comfyui/status', expect.anything());
+  });
+
+  it('reads and saves provider settings with a session token', async () => {
+    stubFetch([{ body: { baseUrl: 'http://127.0.0.1:8188' } }]);
+    expect(await createApiClient().providerSettings('comfyui')).toEqual({ baseUrl: 'http://127.0.0.1:8188' });
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: { baseUrl: 'http://127.0.0.1:9000' } }]);
+    const saved = await createApiClient().saveProviderSettings('comfyui', { baseUrl: 'http://127.0.0.1:9000' });
+    expect(saved).toEqual({ baseUrl: 'http://127.0.0.1:9000' });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/providers/comfyui/settings',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: expect.objectContaining({ 'x-session-token': 't' }),
+        body: JSON.stringify({ baseUrl: 'http://127.0.0.1:9000' }),
+      }),
+    );
+  });
+
+  it('runs a ComfyUI preflight with a session token', async () => {
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: preflightBody }]);
+    expect(await createApiClient().comfyPreflight('comfyui-sd15-t2i')).toEqual(preflightBody);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/comfyui/preflight',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ modelId: 'comfyui-sd15-t2i' }) }),
+    );
+  });
+
+  it('enhances a prompt with the selected mode and a session token', async () => {
+    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: enhanceResultBody }]);
+    expect(await createApiClient().enhancePrompt('a cat', 'image')).toEqual(enhanceResultBody);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/llm/enhance',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'x-session-token': 't' }),
+        body: JSON.stringify({ prompt: 'a cat', mode: 'image' }),
+      }),
+    );
+  });
+
+  it('rejects an empty enhance prompt before calling fetch', async () => {
+    const fetchMock = stubFetch([]);
+    await expect(createApiClient().enhancePrompt('', 'image')).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
