@@ -1,0 +1,27 @@
+{
+  "id": "error-oom",
+  "description": "SD 1.5 text-to-image that dies in KSampler with a CUDA out-of-memory error.",
+  "steps": [
+    { "type": "execution_start", "data": {} },
+    { "type": "executing", "data": { "node": "1" } },
+    { "type": "executing", "data": { "node": "2" } },
+    { "type": "executing", "data": { "node": "3" } },
+    { "type": "executing", "data": { "node": "4" } },
+    { "type": "executing", "data": { "node": "5" } },
+    { "type": "progress", "data": { "value": 3, "max": 20, "node": "5" } },
+    {
+      "type": "execution_error",
+      "data": {
+        "node_id": "5",
+        "node_type": "KSampler",
+        "executed": ["1", "2", "3", "4"],
+        "exception_message": "CUDA out of memory. Tried to allocate 2.00 GiB.",
+        "exception_type": "torch.OutOfMemoryError",
+        "traceback": [],
+        "current_inputs": {},
+        "current_outputs": []
+      }
+    }
+  ],
+  "outputs": {}
+}

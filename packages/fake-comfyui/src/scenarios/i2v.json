@@ -1,0 +1,37 @@
+{
+  "id": "i2v",
+  "description": "Wan 2.2 image-to-video: 11 nodes, LoadImage start frame, SaveWEBM output.",
+  "steps": [
+    { "type": "execution_start", "data": {} },
+    { "type": "executing", "data": { "node": "1" } },
+    { "type": "executing", "data": { "node": "2" } },
+    { "type": "executing", "data": { "node": "3" } },
+    { "type": "executing", "data": { "node": "4" } },
+    { "type": "executing", "data": { "node": "5" } },
+    { "type": "executing", "data": { "node": "6" } },
+    { "type": "executing", "data": { "node": "7" } },
+    { "type": "executing", "data": { "node": "8" } },
+    { "type": "executing", "data": { "node": "9" } },
+    { "type": "progress", "data": { "value": 10, "max": 20, "node": "9" } },
+    { "type": "progress", "data": { "value": 20, "max": 20, "node": "9" } },
+    { "type": "executing", "data": { "node": "10" } },
+    { "type": "executing", "data": { "node": "11" } },
+    {
+      "type": "executed",
+      "data": {
+        "node": "11",
+        "output": {
+          "images": [{ "filename": "minkai_i2v_00001_.webm", "subfolder": "", "type": "output" }],
+          "animated": [true]
+        }
+      }
+    },
+    { "type": "execution_success", "data": {} }
+  ],
+  "outputs": {
+    "11": {
+      "images": [{ "filename": "minkai_i2v_00001_.webm", "subfolder": "", "type": "output" }],
+      "animated": [true]
+    }
+  }
+}

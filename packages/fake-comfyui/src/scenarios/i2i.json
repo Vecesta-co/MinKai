@@ -1,0 +1,28 @@
+{
+  "id": "i2i",
+  "description": "SD 1.5 image-to-image: 8 nodes, cached checkpoint, SaveImage output.",
+  "steps": [
+    { "type": "execution_start", "data": {} },
+    { "type": "execution_cached", "data": { "nodes": ["1"] } },
+    { "type": "executing", "data": { "node": "2" } },
+    { "type": "executing", "data": { "node": "3" } },
+    { "type": "executing", "data": { "node": "4" } },
+    { "type": "executing", "data": { "node": "5" } },
+    { "type": "executing", "data": { "node": "6" } },
+    { "type": "progress", "data": { "value": 10, "max": 20, "node": "6" } },
+    { "type": "progress", "data": { "value": 20, "max": 20, "node": "6" } },
+    { "type": "executing", "data": { "node": "7" } },
+    { "type": "executing", "data": { "node": "8" } },
+    {
+      "type": "executed",
+      "data": {
+        "node": "8",
+        "output": { "images": [{ "filename": "minkai_i2i_00001_.png", "subfolder": "", "type": "output" }] }
+      }
+    },
+    { "type": "execution_success", "data": {} }
+  ],
+  "outputs": {
+    "8": { "images": [{ "filename": "minkai_i2i_00001_.png", "subfolder": "", "type": "output" }] }
+  }
+}
