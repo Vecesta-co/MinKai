@@ -3,6 +3,7 @@ import {
   apiErrorSchema,
   maskedKeySchema,
   providerInfoSchema,
+  providerSettingsSchema,
   providerTestResultSchema,
 } from '@minkai/shared';
 import { createTestApp, type TestContext } from './helpers.js';
@@ -25,7 +26,7 @@ describe('GET /api/providers', () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
     expect(res.statusCode).toBe(200);
     const providers = (res.json() as unknown[]).map((p) => providerInfoSchema.parse(p));
-    expect(providers.map((p) => p.id)).toEqual(['mock-hosted', 'mock-local', 'mock-llm', 'fal', 'replicate', 'higgsfield']);
+    expect(providers.map((p) => p.id)).toEqual(['mock-hosted', 'mock-local', 'mock-llm', 'fal', 'replicate', 'higgsfield', 'comfyui', 'openai-compatible']);
     const hosted = providers.find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('needs-key');
     expect(hosted?.key).toBeNull();
@@ -122,5 +123,79 @@ describe('DELETE /api/providers/:id/key', () => {
     const hosted = (list.json() as unknown[]).map((p) => providerInfoSchema.parse(p)).find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('needs-key');
     expect(hosted?.key).toBeNull();
+  });
+});
+
+describe('provider settings routes', () => {
+  it('defaults to empty settings and round-trips a ComfyUI base URL + auth header name', async () => {
+    ctx = await createTestApp();
+    const initial = await ctx.app.inject({ method: 'GET', url: '/api/providers/comfyui/settings', headers: host });
+    expect(providerSettingsSchema.parse(initial.json())).toEqual({});
+
+    const put = await ctx.app.inject({
+      method: 'PUT',
+      url: '/api/providers/comfyui/settings',
+      headers: auth(),
+      payload: { baseUrl: 'http://127.0.0.1:8188', authHeaderName: 'Authorization' },
+    });
+    expect(put.statusCode).toBe(200);
+    expect(providerSettingsSchema.parse(put.json())).toEqual({
+      baseUrl: 'http://127.0.0.1:8188',
+      authHeaderName: 'Authorization',
+    });
+
+    const again = await ctx.app.inject({ method: 'GET', url: '/api/providers/comfyui/settings', headers: host });
+    expect(providerSettingsSchema.parse(again.json()).baseUrl).toBe('http://127.0.0.1:8188');
+  });
+
+  it('stores LLM base URL and model', async () => {
+    ctx = await createTestApp();
+    const put = await ctx.app.inject({
+      method: 'PUT',
+      url: '/api/providers/openai-compatible/settings',
+      headers: auth(),
+      payload: { baseUrl: 'http://localhost:11434/v1', model: 'llama3.2' },
+    });
+    expect(put.statusCode).toBe(200);
+    expect(providerSettingsSchema.parse(put.json())).toEqual({ baseUrl: 'http://localhost:11434/v1', model: 'llama3.2' });
+  });
+
+  it('rejects SSRF-risky and malformed base URLs', async () => {
+    ctx = await createTestApp();
+    for (const baseUrl of ['http://169.254.169.254/latest', 'file:///etc/passwd', 'http://user:pass@127.0.0.1']) {
+      const res = await ctx.app.inject({
+        method: 'PUT',
+        url: '/api/providers/comfyui/settings',
+        headers: auth(),
+        payload: { baseUrl },
+      });
+      expect(res.statusCode, baseUrl).toBe(400);
+      expect(apiErrorSchema.parse(res.json()).error.code).not.toBe('INTERNAL');
+    }
+  });
+
+  it('rejects an unknown provider and a missing session token', async () => {
+    ctx = await createTestApp();
+    const unknown = await ctx.app.inject({
+      method: 'PUT', url: '/api/providers/nope/settings', headers: auth(), payload: { baseUrl: 'http://127.0.0.1:8188' },
+    });
+    expect(unknown.statusCode).toBe(404);
+    const noToken = await ctx.app.inject({
+      method: 'PUT', url: '/api/providers/comfyui/settings', headers: host, payload: { baseUrl: 'http://127.0.0.1:8188' },
+    });
+    expect(noToken.statusCode).toBe(401);
+  });
+
+  it('surfaces ComfyUI and the LLM as ready, contract-verified providers', async () => {
+    ctx = await createTestApp();
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
+    const providers = (res.json() as unknown[]).map((p) => providerInfoSchema.parse(p));
+    const comfy = providers.find((p) => p.id === 'comfyui');
+    expect(comfy?.kind).toBe('local');
+    expect(comfy?.status).toBe('ready');
+    expect(comfy?.verification).toBe('contract');
+    const llm = providers.find((p) => p.id === 'openai-compatible');
+    expect(llm?.kind).toBe('llm');
+    expect(llm?.status).toBe('ready');
   });
 });

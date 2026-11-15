@@ -16,7 +16,9 @@ import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
 import { JobEngine } from './jobs/engine.js';
 import { ProviderRegistry } from './providers/registry.js';
 import { registerAssetRoutes } from './routes/assets.js';
+import { registerComfyRoutes } from './routes/comfy.js';
 import { registerJobRoutes } from './routes/jobs.js';
+import { registerLlmRoutes } from './routes/llm.js';
 import { registerModelRoutes } from './routes/models.js';
 import { registerProjectRoutes } from './routes/projects.js';
 import { registerProviderRoutes } from './routes/providers.js';
@@ -99,7 +101,9 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 
   registerProjectRoutes(app, db);
   registerSystemRoutes(app, db, deps.hardware ?? createHardwareSystem(config.dataDir, db));
-  registerProviderRoutes(app, registry, vault);
+  registerProviderRoutes(app, registry, vault, db);
+  registerComfyRoutes(app, registry, vault, db);
+  registerLlmRoutes(app, registry, vault, db);
   registerModelRoutes(app);
   registerJobRoutes(app, engine, db);
   registerAssetRoutes(app, assets);

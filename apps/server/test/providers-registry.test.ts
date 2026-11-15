@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { ComfyUIProvider, OpenAICompatibleProvider } from '@minkai/providers';
 import { AppError } from '../src/errors.js';
-import { hostedProviderDefinitions, mockProviderDefinitions, ProviderRegistry } from '../src/providers/registry.js';
+import {
+  hostedProviderDefinitions,
+  llmProviderDefinitions,
+  localProviderDefinitions,
+  mockProviderDefinitions,
+  ProviderRegistry,
+} from '../src/providers/registry.js';
 
 describe('ProviderRegistry', () => {
   it('registers the three mock providers with distinct kinds', () => {
@@ -19,6 +26,8 @@ describe('ProviderRegistry', () => {
       'fal',
       'replicate',
       'higgsfield',
+      'comfyui',
+      'openai-compatible',
     ]);
     for (const def of hostedProviderDefinitions()) {
       expect(def.requiresKey).toBe(true);
@@ -63,5 +72,53 @@ describe('ProviderRegistry', () => {
   it('accepts custom definitions for tests', () => {
     const registry = new ProviderRegistry(mockProviderDefinitions().slice(0, 1));
     expect(registry.list()).toHaveLength(1);
+  });
+});
+
+describe('local and LLM provider definitions', () => {
+  it('registers ComfyUI as a keyless local provider serving the catalog templates', () => {
+    const [comfy] = localProviderDefinitions();
+    expect(comfy?.id).toBe('comfyui');
+    expect(comfy?.kind).toBe('local');
+    expect(comfy?.requiresKey).toBe(false);
+    expect(comfy?.verification).toBe('contract');
+    const registry = new ProviderRegistry();
+    for (const modelId of ['comfyui-sd15-t2i', 'comfyui-sd15-i2i', 'comfyui-wan22-t2v', 'comfyui-wan22-i2v']) {
+      expect(registry.servesModel('comfyui', modelId)).toBe(true);
+    }
+    expect(comfy?.capabilities).toEqual(
+      expect.arrayContaining(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video']),
+    );
+  });
+
+  it('builds ComfyUI with the stored base URL and optional auth header', () => {
+    const registry = new ProviderRegistry();
+    const plain = registry.create('comfyui', {});
+    expect(plain.id).toBe('comfyui');
+    const configured = registry.create('comfyui', { apiKey: 'header-secret' }, {
+      baseUrl: 'http://127.0.0.1:9999',
+      authHeaderName: 'Authorization',
+    });
+    expect(configured).toBeInstanceOf(ComfyUIProvider);
+    const comfy = configured as ComfyUIProvider;
+    expect(comfy.client.baseUrl).toBe('http://127.0.0.1:9999');
+    expect(comfy.client.headers()).toEqual({ authorization: 'header-secret' });
+    comfy.dispose();
+    plain.dispose?.();
+  });
+
+  it('registers the OpenAI-compatible LLM as a keyless text provider with discovered models', () => {
+    const [llm] = llmProviderDefinitions();
+    expect(llm?.id).toBe('openai-compatible');
+    expect(llm?.kind).toBe('llm');
+    expect(llm?.requiresKey).toBe(false);
+    expect(llm?.capabilities).toEqual(['text']);
+    expect(llm?.models).toEqual([]);
+    const provider = new ProviderRegistry().create('openai-compatible', { apiKey: 'sk-x' }, {
+      baseUrl: 'http://localhost:1234/v1',
+      model: 'llama3.2',
+    });
+    expect(provider).toBeInstanceOf(OpenAICompatibleProvider);
+    expect((provider as OpenAICompatibleProvider).client.baseUrl).toBe('http://localhost:1234/v1');
   });
 });

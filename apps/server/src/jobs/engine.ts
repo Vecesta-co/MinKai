@@ -13,6 +13,7 @@ import type { AssetStore } from '../assets/store.js';
 import type { Db } from '../db/index.js';
 import { AppError } from '../errors.js';
 import type { ProviderRegistry } from '../providers/registry.js';
+import { readProviderSettings } from '../providers/settings.js';
 import type { SseManager } from '../sse.js';
 import type { KeyVault } from '../vault/store.js';
 import { backoffDelay } from './backoff.js';
@@ -50,6 +51,8 @@ const DEFAULT_CONCURRENCY: Record<string, number> = {
   fal: 2,
   replicate: 2,
   higgsfield: 2,
+  comfyui: 1,
+  'openai-compatible': 4,
 };
 
 interface StoredInput {
@@ -76,8 +79,8 @@ export class JobEngine {
   private ticking = false;
   // Providers are stateful (the mock keeps jobs in memory; real adapters hold
   // HTTP/WS clients), so reuse one instance per provider and rebuild it only
-  // when its credentials change.
-  private readonly providers = new Map<string, { apiKey: string | null; provider: Provider }>();
+  // when its credentials or connection settings change.
+  private readonly providers = new Map<string, { cacheKey: string; provider: Provider }>();
 
   constructor(options: JobEngineOptions) {
     this.db = options.db;
@@ -102,6 +105,8 @@ export class JobEngine {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
+    for (const { provider } of this.providers.values()) provider.dispose?.();
+    this.providers.clear();
   }
 
   async recover(): Promise<number> {
@@ -263,14 +268,19 @@ export class JobEngine {
   private async providerFor(providerId: string): Promise<Provider> {
     const def = this.registry.get(providerId);
     if (!def) throw new ProviderError('invalid-input', `Unknown provider: ${providerId}`);
-    const apiKey = def.requiresKey ? await this.vault.getKey(providerId) : null;
+    // Optional-secret providers (ComfyUI auth header, LLM key) also store their
+    // secret in the vault, so always attempt a read; only requiresKey gates it.
+    const apiKey = await this.vault.getKey(providerId);
     if (def.requiresKey && !apiKey) {
       throw new ProviderError('auth', `No API key configured for ${providerId}.`);
     }
+    const settings = await readProviderSettings(this.db, providerId);
+    const cacheKey = JSON.stringify({ apiKey, settings });
     const cached = this.providers.get(providerId);
-    if (cached && cached.apiKey === apiKey) return cached.provider;
-    const provider = this.registry.create(providerId, apiKey ? { apiKey } : {});
-    this.providers.set(providerId, { apiKey, provider });
+    if (cached && cached.cacheKey === cacheKey) return cached.provider;
+    cached?.provider.dispose?.();
+    const provider = this.registry.create(providerId, apiKey ? { apiKey } : {}, settings);
+    this.providers.set(providerId, { cacheKey, provider });
     return provider;
   }
 

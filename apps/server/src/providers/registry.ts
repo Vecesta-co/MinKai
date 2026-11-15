@@ -1,15 +1,19 @@
 import { CATALOG } from '@minkai/catalog';
 import {
+  ComfyUIProvider,
+  DEFAULT_COMFYUI_URL,
+  DEFAULT_LLM_BASE_URL,
   FalProvider,
   HiggsfieldProvider,
   MockProvider,
+  OpenAICompatibleProvider,
   ReplicateProvider,
   type Provider,
   type ProviderCredentials,
   type ProviderKind,
   type ProviderModel,
 } from '@minkai/providers';
-import type { Capability, ProviderVerification } from '@minkai/shared';
+import type { Capability, ProviderSettings, ProviderVerification } from '@minkai/shared';
 import { AppError } from '../errors.js';
 
 export interface ProviderDefinition {
@@ -20,7 +24,7 @@ export interface ProviderDefinition {
   capabilities: Capability[];
   models: ProviderModel[];
   verification?: ProviderVerification;
-  create(credentials: ProviderCredentials): Provider;
+  create(credentials: ProviderCredentials, settings?: ProviderSettings): Provider;
 }
 
 // The catalog is the single source of model ids/params; a provider's served
@@ -123,8 +127,56 @@ export function hostedProviderDefinitions(): ProviderDefinition[] {
   ];
 }
 
+// The user's own ComfyUI over HTTP/WebSocket (ADR-002). Auth is optional: when
+// an auth header name is set, its VALUE is the secret kept in the vault.
+export function localProviderDefinitions(): ProviderDefinition[] {
+  const models = catalogModels('comfyui');
+  return [
+    {
+      id: 'comfyui',
+      displayName: 'ComfyUI (local)',
+      kind: 'local',
+      requiresKey: false,
+      capabilities: [...new Set(models.map((model) => model.capability))],
+      models,
+      verification: 'contract',
+      create: (credentials, settings) =>
+        new ComfyUIProvider({
+          baseUrl: settings?.baseUrl ?? DEFAULT_COMFYUI_URL,
+          authHeader:
+            settings?.authHeaderName && credentials.apiKey
+              ? { name: settings.authHeaderName, value: credentials.apiKey }
+              : undefined,
+        }),
+    },
+  ];
+}
+
+// Any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM, hosted). Models are
+// discovered from the endpoint, so the static list is empty; enhancement is a
+// direct route, never a queued job.
+export function llmProviderDefinitions(): ProviderDefinition[] {
+  return [
+    {
+      id: 'openai-compatible',
+      displayName: 'OpenAI-compatible LLM',
+      kind: 'llm',
+      requiresKey: false,
+      capabilities: ['text'],
+      models: [],
+      verification: 'contract',
+      create: (credentials, settings) =>
+        new OpenAICompatibleProvider({
+          baseUrl: settings?.baseUrl ?? DEFAULT_LLM_BASE_URL,
+          apiKey: credentials.apiKey,
+          model: settings?.model,
+        }),
+    },
+  ];
+}
+
 export function defaultProviderDefinitions(): ProviderDefinition[] {
-  return [...mockProviderDefinitions(), ...hostedProviderDefinitions()];
+  return [...mockProviderDefinitions(), ...hostedProviderDefinitions(), ...localProviderDefinitions(), ...llmProviderDefinitions()];
 }
 
 export class ProviderRegistry {
@@ -146,9 +198,9 @@ export class ProviderRegistry {
     return this.defs.get(providerId)?.models.some((model) => model.id === modelId) ?? false;
   }
 
-  create(id: string, credentials: ProviderCredentials): Provider {
+  create(id: string, credentials: ProviderCredentials, settings?: ProviderSettings): Provider {
     const def = this.defs.get(id);
     if (!def) throw new AppError(404, 'UNKNOWN_PROVIDER', `Unknown provider: ${id}`);
-    return def.create(credentials);
+    return def.create(credentials, settings);
   }
 }
