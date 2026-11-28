@@ -20,17 +20,23 @@
     "contrast": "pnpm --filter @minkai/ui contrast",
     "catalog:generate": "pnpm --filter @minkai/catalog generate",
     "catalog:check": "pnpm --filter @minkai/catalog check",
-    "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm catalog:check && pnpm test",
+    "license:audit": "node scripts/check-licenses.mjs",
+    "test:licenses": "node --test scripts/check-licenses.test.mjs",
+    "audit": "pnpm audit --audit-level moderate",
+    "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm catalog:check && pnpm test:licenses && pnpm license:audit && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.14.0",
     "eslint-config-prettier": "10.1.8",
     "prettier": "3.10.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "zod": "4.6.7"
   }
 }

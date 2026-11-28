@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
 @import '@minkai/ui/styles/base.css';
 
 /* Shared components live in the workspace, outside Tailwind's default scan. */
@@ -41,15 +40,35 @@
 /* Layered hero: two accent-tinted light fields over a primary wash. */
 .studio-hero {
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 55%),
-    radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 50%),
-    linear-gradient(180deg, color-mix(in oklab, var(--primary) 7%, var(--background)), var(--background));
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--primary) 20%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in oklab, var(--accent) 18%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--primary) 7%, var(--background)),
+      var(--background)
+    );
 }
 
 .studio-aurora {
   background:
-    radial-gradient(40% 60% at 20% 30%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(45% 55% at 80% 70%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%);
+    radial-gradient(
+      40% 60% at 20% 30%,
+      color-mix(in oklab, var(--accent) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 55% at 80% 70%,
+      color-mix(in oklab, var(--primary) 20%, transparent),
+      transparent 70%
+    );
   filter: blur(6px);
   opacity: 0.7;
   animation: studio-drift 18s ease-in-out infinite alternate;

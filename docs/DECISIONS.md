@@ -204,7 +204,9 @@ Newest first. Each ADR records context, decision, and consequences.
 
 **Context.** `shadcn init` (style base-nova, neutral base color) wrote `components.json` but its dependency-install step crashed on this Windows machine (the CLI spawned a broken npm-global pnpm path). Two facts verified from the installed packages and official docs: `shadcn/tailwind.css` ships only keyframes/custom variants — the color tokens come from the preset, which the CLI fetches remotely; and the offered font `@fontsource-variable/geist` is OFL-1.1, outside our license policy (rule 6).
 
-**Decision.** Install the runtime deps manually with exact pins (`cn`, `tw-animate-css`, `@base-ui/react`, `shadcn`; all MIT, LICENSE files read). Transcribe the default neutral theme (`:root`, `.dark`, `@theme inline` token map, radius scale) from the official shadcn theming docs into `apps/web/src/index.css`. Use the system font stack instead of Geist. `cn` replaces clsx + tailwind-merge (its documented purpose), so those two are not dependencies.
+**Decision.** Install the runtime deps manually with exact pins (`cn`, `tw-animate-css`, `@base-ui/react`; all MIT, LICENSE files read). Transcribe the default neutral theme (`:root`, `.dark`, `@theme inline` token map, radius scale) from the official shadcn theming docs into `apps/web/src/index.css`. Use the system font stack instead of Geist. `cn` replaces clsx + tailwind-merge (its documented purpose), so those two are not dependencies.
+
+**Phase 9 amendment (2026-11-28).** The `shadcn` runtime CLI and its CSS utility import were removed after confirming that none of their custom variants/utilities are used. Components remain local source; adding future components requires an explicitly reviewed dev dependency rather than shipping the CLI to users.
 
 **Consequences.**
 
@@ -260,9 +262,8 @@ Newest first. Each ADR records context, decision, and consequences.
 | vite                            | 8.3.8   |                                                                   |
 | @vitejs/plugin-react            | 6.3.0   | peers vite ^8                                                     |
 | tailwindcss / @tailwindcss/vite | 4.3.5   |                                                                   |
-| shadcn                          | 4.23.0  | CLI + runtime `shadcn/tailwind.css` (ADR-005)                     |
-| cn                              | 0.5.2   | replaces clsx + tailwind-merge                                    |
 | tw-animate-css                  | 1.4.0   | shadcn animation utilities                                        |
+| cn                              | 0.5.2   | replaces clsx + tailwind-merge                                    |
 | @base-ui/react                  | 1.9.0   | shadcn base-nova primitives                                       |
 | class-variance-authority        | 0.7.1   |                                                                   |
 | lucide-react                    | 1.72.0  |                                                                   |
@@ -274,6 +275,29 @@ Newest first. Each ADR records context, decision, and consequences.
 - `pnpm check` = lint + typecheck + test; CI runs it on ubuntu/macos/windows with Node 24.
 - Upgrade TypeScript to 7 only when typescript-eslint supports it.
 - Local dev machine currently runs Node 26 (works; engines allow >=24); CI pins 24.
+
+## ADR-014 — Fail-closed dependency license audit with narrow existing exceptions
+
+- **Date:** 2026-11-28
+- **Status:** Accepted
+
+**Context.** Phase 9 requires a license audit that fails on non-permissive or unknown packages. The existing dependency graph contains test/build/native transitive packages outside the conservative MIT/Apache-2.0/BSD/ISC policy, including the already accepted dev-only `axe-core` exception (ADR-006).
+
+**Decision.** `pnpm license:audit` validates `pnpm licenses list --recursive --json` with Zod and fails closed. The normal allowlist is MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, and `(MIT OR CC0-1.0)`. Only exact package-name/license pairs may use the existing exceptions below; an exception never applies to another package or a changed license.
+
+| Package                                                     | License                          | Scope/reason                                                                                                              |
+| ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `axe-core`                                                  | MPL-2.0                          | Dev-only accessibility test dependency; ADR-006.                                                                          |
+| `lightningcss`, `lightningcss-win32-x64-msvc`               | MPL-2.0                          | Unmodified Tailwind build/native transitive dependencies; file-level copyleft does not modify MinKai source.              |
+| `@img/sharp-win32-x64`                                      | Apache-2.0 AND LGPL-3.0-or-later | Optional prebuilt native Sharp component selected by platform; no native code is copied or linked into MinKai JavaScript. |
+| `@isaacs/nonrecursive-glob-match`, `lru-cache`, `minimatch` | BlueOak-1.0.0                    | Unmodified glob/cache transitives of patched `minimatch@11.0.1`.                                                          |
+| `tslib`                                                     | 0BSD                             | Unmodified TypeScript runtime helper transitive.                                                                          |
+
+**Consequences.**
+
+- GPL, unknown/unlicensed, new copyleft, and changed-license packages fail `pnpm check`.
+- Exceptions are reviewed again on major dependency upgrades or when their scope changes.
+- The unused runtime `shadcn` CLI was removed in Phase 9, eliminating its production transitive graph.
 
 ## ADR-002 — ComfyUI is integrated only over HTTP/WebSocket, never bundled
 
