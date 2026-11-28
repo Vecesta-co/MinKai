@@ -291,7 +291,9 @@ describe('StudioPage demo generation', () => {
   it('saves the effective prompt model and parameters as a preset', async () => {
     const state = stubApi();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Prompt'), {
+    const model = (await screen.findByLabelText('Model')) as HTMLSelectElement;
+    await waitFor(() => expect(model.value).toBe('sd-1.5'));
+    fireEvent.change(screen.getByLabelText('Prompt'), {
       target: { value: 'A quiet harbor' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

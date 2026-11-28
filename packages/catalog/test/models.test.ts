@@ -2,6 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { capabilitySchema, modelRequirementSchema } from '@minkai/shared';
 import { CATALOG } from '../src/index.js';
+import { barrelMatches } from '../scripts/barrel.js';
+
+describe('catalog barrel validation', () => {
+  it('accepts a CRLF checkout of LF-generated content', () => {
+    const generated = 'export const CATALOG = [\n  model,\n];\n';
+    expect(barrelMatches(generated.replaceAll('\n', '\r\n'), generated)).toBe(true);
+  });
+
+  it('rejects missing or changed generated content', () => {
+    expect(barrelMatches('', 'export const CATALOG = [];\n')).toBe(false);
+    expect(
+      barrelMatches(
+        'export const CATALOG = [old_model];\n',
+        'export const CATALOG = [new_model];\n',
+      ),
+    ).toBe(false);
+  });
+});
 
 describe('CATALOG', () => {
   it('has unique ids and complete metadata', () => {

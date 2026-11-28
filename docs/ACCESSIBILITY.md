@@ -97,8 +97,8 @@ Observed on 2026-11-28:
 
 - Chromium: **4 passed**.
 - Firefox: **4 passed**.
-- Related web regressions (`axe`, app shell, gallery, onboarding): **40 passed** with `pnpm --filter @minkai/web exec vitest run test/axe.test.tsx test/app-shell.test.tsx test/gallery.test.tsx test/onboarding.test.tsx`.
-- Full `pnpm check`: **91 test files and 795 tests passed**; all six accents in both modes passed AA contrast, and the license audit passed.
+- Related web regressions (`axe`, app shell, gallery, onboarding): **41 passed** with `pnpm --filter @minkai/web exec vitest run test/axe.test.tsx test/app-shell.test.tsx test/gallery.test.tsx test/onboarding.test.tsx`.
+- Full `pnpm check`: **92 test files and 799 tests passed**; all six accents in both modes passed AA contrast, and the license audit passed.
 
 The browser tests found and fixed modal focus defects recorded as MK-P9-015.
 

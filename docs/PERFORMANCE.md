@@ -42,10 +42,10 @@ The audit includes every emitted JS/CSS file plus `index.html`, computes gzip by
 Observed runs:
 
 ```text
-Cold start 1: 1305 ms
-Cold start 2: 1343 ms
-Cold start 3: 1231 ms
-Cold-start budget: median <= 5000 ms (actual 1305 ms).
+Cold start 1: 1039 ms
+Cold start 2: 1003 ms
+Cold start 3: 1004 ms
+Cold-start budget: median <= 5000 ms (actual 1004 ms).
 ```
 
 This measures process startup through HTTP readiness, not browser startup, first-generation latency, or an OS reboot with cold filesystem caches.
@@ -75,7 +75,7 @@ The browser test intercepts 5,000 schema-shaped assets and thumbnail requests, v
 Observed result:
 
 ```text
-Canvas validation + compile: 200 nodes, 199 edges, 20 measured runs, median 2.2 ms, max 7.9 ms.
+Canvas validation + compile: 200 nodes, 199 edges, 20 measured runs, median 2.0 ms, max 5.5 ms.
 Canvas compiler budget: median <= 250 ms.
 Interactive Canvas UI: NOT MEASURED — the Phase 7 editor is not implemented (MK-P9-006).
 ```

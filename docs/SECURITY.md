@@ -17,7 +17,7 @@ Verified on 2026-11-28 against the Phase 9 working tree. Every checked item has 
 - [x] **Input-derived asset paths cannot traverse the storage root.** Original and thumbnail reads reject `../../` paths. See [assets-store.test.ts](../apps/server/test/assets-store.test.ts).
 - [x] **Zip-slip is not applicable to the current import surface.** App and preset imports accept size-limited JSON text only; there is no ZIP/archive extraction path. Malformed, oversized, and malicious-looking JSON is rejected without persistence. See [apps-api.test.ts](../apps/server/test/apps-api.test.ts), [presets-api.test.ts](../apps/server/test/presets-api.test.ts), [apps.test.ts](../packages/shared/test/apps.test.ts), and [presets.test.ts](../packages/shared/test/presets.test.ts).
 - [x] **Dependency vulnerability audit passes.** `pnpm audit --audit-level moderate` reports `No known vulnerabilities found`.
-- [x] **License policy is enforced and tested.** The audit accepts only the documented permissive allowlist and exact exceptions; tests prove GPL, unknown, missing, and malformed inventories fail. `pnpm test:licenses` passes 4/4 and `pnpm license:audit` reports 334 packages with 8 approved exceptions. See [check-licenses.test.mjs](../scripts/check-licenses.test.mjs) and [check-licenses.mjs](../scripts/check-licenses.mjs).
+- [x] **License policy is enforced and tested.** The audit accepts only the documented permissive allowlist and exact exceptions; tests prove GPL, unknown, missing, and malformed inventories fail. `pnpm test:licenses` passes 4/4 and `pnpm license:audit` reports 336 packages with 8 approved exceptions. See [check-licenses.test.mjs](../scripts/check-licenses.test.mjs) and [check-licenses.mjs](../scripts/check-licenses.mjs).
 
 ## Evidence
 
@@ -49,12 +49,12 @@ pnpm test:licenses
 tests 4; pass 4; fail 0
 
 pnpm license:audit
-License audit: 334 packages, 8 approved exceptions.
+License audit: 336 packages, 8 approved exceptions.
 
 pnpm check
-Test Files 91 passed (91)
-Tests 789 passed (789)
-License audit: 334 packages, 8 approved exceptions.
+Test Files 92 passed (92)
+Tests 799 passed (799)
+License audit: 336 packages, 8 approved exceptions.
 ```
 
 The combined security-control command encountered a transient OneDrive `EBUSY` while `pnpm audit` and Vitest read `node_modules` concurrently. The affected upload/import suites were rerun sequentially and passed; no test was skipped or retried to hide a failure.

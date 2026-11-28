@@ -97,7 +97,7 @@ export function useStudio(): StudioApi {
       const saved = loadSettings();
       if (saved && models.models.some((model) => model.id === saved.modelId)) return saved;
       const first = models.modeModels(current.mode)[0] ?? models.models[0];
-      return first ? defaultSettings(first, current.mode) : current;
+      return first ? keepAcrossModel(current, defaultSettings(first, current.mode)) : current;
     });
   }, [models.ready, models.models, models.modeModels]);
 
@@ -147,17 +147,22 @@ export function useStudio(): StudioApi {
 
   const resetParams = useCallback((): void => {
     if (!selectedModel) return;
-    setSettings((current) => keepAcrossModel(current, defaultSettings(selectedModel, current.mode)));
+    setSettings((current) =>
+      keepAcrossModel(current, defaultSettings(selectedModel, current.mode)),
+    );
   }, [selectedModel]);
 
   const randomizeSeed = useCallback((): void => {
     update({ seed: Math.floor(Math.random() * 2_147_483_647) });
   }, [update]);
 
-  const track = useCallback((job: Job): void => {
-    history.ingest(job);
-    setSessionIds((prev) => [job.id, ...prev.filter((id) => id !== job.id)]);
-  }, [history]);
+  const track = useCallback(
+    (job: Job): void => {
+      history.ingest(job);
+      setSessionIds((prev) => [job.id, ...prev.filter((id) => id !== job.id)]);
+    },
+    [history],
+  );
 
   const generate = useCallback(async (): Promise<void> => {
     const model = selectedModel;
@@ -174,7 +179,11 @@ export function useStudio(): StudioApi {
     try {
       const bodies = buildJobBodies(settings, model);
       const capability = bodies[0]?.capability;
-      if (capability && capabilityNeedsReference(capability) && settings.referenceAssetId === null) {
+      if (
+        capability &&
+        capabilityNeedsReference(capability) &&
+        settings.referenceAssetId === null
+      ) {
         toast.error('This model needs a reference image — drop one in first.');
         return;
       }
@@ -187,19 +196,24 @@ export function useStudio(): StudioApi {
     }
   }, [selectedModel, generating, settings, models, track]);
 
-  const cancel = useCallback(async (id: string): Promise<void> => {
-    try {
-      track(await createApiClient().cancelJob(id));
-    } catch (error) {
-      toast.error(guidanceFrom(error).message);
-    }
-  }, [track]);
+  const cancel = useCallback(
+    async (id: string): Promise<void> => {
+      try {
+        track(await createApiClient().cancelJob(id));
+      } catch (error) {
+        toast.error(guidanceFrom(error).message);
+      }
+    },
+    [track],
+  );
 
   const retry = useCallback(
     async (job: Job): Promise<void> => {
       const input = job.input;
       const params = typeof input.params === 'object' && input.params !== null ? input.params : {};
-      const inputs = Array.isArray(input.inputs) ? input.inputs.filter((v): v is string => typeof v === 'string') : [];
+      const inputs = Array.isArray(input.inputs)
+        ? input.inputs.filter((v): v is string => typeof v === 'string')
+        : [];
       const body: CreateJobBody = {
         providerId: job.providerId,
         modelId: job.modelId,
@@ -252,7 +266,9 @@ export function useStudio(): StudioApi {
 
   const progressJobs = useMemo(() => {
     const ids = new Set(sessionIds);
-    return history.jobs.filter((job) => ids.has(job.id) || job.status === 'queued' || job.status === 'running');
+    return history.jobs.filter(
+      (job) => ids.has(job.id) || job.status === 'queued' || job.status === 'running',
+    );
   }, [history.jobs, sessionIds]);
 
   const canGenerate =

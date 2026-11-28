@@ -21,6 +21,9 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-015 | P2       | Fixed  | Fix now  | Custom dialogs and the command palette lost or leaked keyboard focus.      |
 | MK-P9-016 | P3       | Open   | Backlog  | The single production JavaScript chunk still triggers Vite's size warning. |
 | MK-P9-017 | P3       | Fixed  | Fix now  | The bundle audit dropped the first path character on Windows.              |
+| MK-P9-018 | P2       | Fixed  | Fix now  | A CRLF checkout made the generated catalog barrel appear stale.            |
+| MK-P9-019 | P2       | Fixed  | Fix now  | Catalog initialization discarded a prompt entered during loading.          |
+| MK-P9-020 | P3       | Open   | Backlog  | Repository-wide Prettier check reports pre-existing formatting drift.      |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -70,7 +73,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Reproduce:** open `/canvas` and attempt to add, connect, or edit nodes.
 - **Expected:** Phase 7's interactive editor supports graph authoring and a measured 200-node workflow.
 - **Actual:** the route renders an empty state; only graph compilation and server execution APIs exist.
-- **Measured subset:** `pnpm perf:canvas` validates and compiles a deterministic chain of 200 nodes and 199 typed text edges in 2.2 ms median and 7.9 ms maximum over 20 measured runs. This proves the graph core only; it does not measure React rendering, pan/zoom, selection, or editor interaction.
+- **Measured subset:** `pnpm perf:canvas` validates and compiles a deterministic chain of 200 nodes and 199 typed text edges in 2.0 ms median and 5.5 ms maximum over 20 measured runs. This proves the graph core only; it does not measure React rendering, pan/zoom, selection, or editor interaction.
 - **Decision:** backlog to the existing Phase 7 carry-over. Phase 9 tests graph execution through APIs/Apps and reports the interactive 200-node UI gate as not met rather than claim it passed.
 - **Evidence:** `apps/web/src/pages/canvas.tsx`, `scripts/benchmark-canvas.mjs`, `docs/ARCHITECTURE.md`, and `docs/PERFORMANCE.md`.
 
@@ -82,7 +85,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Resolution:** run each package from its own root so V8 measures `src` only, excluding built `dist` files and test helpers; enforce line floors in each package config. Add a Playwright worker fixture with fresh temporary data, real built server/Vite processes, and fake ComfyUI; run all eight critical journeys on Chromium and Firefox. CI installs both browsers and enforces `pnpm test:e2e`. The Canvas journey proves API graph compilation/execution, not interactive authoring (MK-P9-006).
 - **Source-only baseline:** server 91.96% (floor 80%), web 83.27% (60%), shared 96.06% (85%), providers 89.71% (85%), catalog 100% (85%), workflows 92.85% (85%).
 - **Risk-first gaps addressed:** provider HTTP transport (63.29% baseline) now covers malformed bodies, 429/auth mapping, external cancellation, truncated downloads, and stalled streams; reference upload/drop handling (24.32%/25% baseline) now covers restore, upload success/failure, MIME rejection, drag/drop, and removal. Higgsfield signed-upload branches and server setup helpers remain the largest line-coverage gaps; branch coverage is reported but is not a Phase 9 floor.
-- **Verified coverage:** server 91.96% (floor 80%), web 85.86% (60%), shared 96.06% (85%), providers 92.98% (85%), catalog 100% (85%), workflows 92.85% (85%). Every source-only line gate passes.
+- **Verified coverage:** server 92.2% (floor 80%), web 85.29% (60%), shared 96.06% (85%), providers 93.38% (85%), catalog 100% (85%), workflows 92.85% (85%). Every source-only line gate passes.
 - **Evidence:** `pnpm test:coverage`, the six package `vitest.config.ts` files, `packages/providers/test/http.test.ts`, `apps/web/test/use-studio-reference.test.tsx`, and `apps/web/test/reference-dropzone.test.tsx`. Browser evidence: `pnpm exec playwright test --project=chromium` (8 passed) and `pnpm exec playwright test --project=firefox` (8 passed); enforcement is in `.github/workflows/ci.yml`.
 
 ## MK-P9-008 — Studio test races model reconciliation
@@ -164,3 +167,27 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Actual:** slicing after `dist.length + 1` removed the separator and the first path character, producing names such as `ssets/...` and `ndex.html`.
 - **Resolution:** slice at `dist.length`; the stored directory URL already ends with a platform separator.
 - **Evidence:** `scripts/check-bundle-size.mjs` and the successful Windows `pnpm perf` run recorded in `docs/PERFORMANCE.md`.
+
+## MK-P9-018 — CRLF checkout fails the catalog freshness gate
+
+- **Reproduce:** clone the repository on Windows with Git's default `core.autocrlf=true`, install with `pnpm install --frozen-lockfile`, then run `pnpm check` from a path containing spaces and Unicode.
+- **Expected:** the generated catalog barrel passes `catalog:check` regardless of checkout line endings.
+- **Actual before fix:** Git checked the LF-generated barrel out as CRLF, the generator emitted LF, and the exact string comparison reported `Catalog barrel is stale` even though no model content differed.
+- **Resolution:** normalize CRLF to LF only for the freshness comparison, keep that comparison pure, and test both CRLF acceptance and rejection of missing/changed content.
+- **Evidence:** `packages/catalog/scripts/catalog.ts`, `packages/catalog/test/models.test.ts`, and a fresh-clone `pnpm check` from `MinKai Phase9 路径`.
+
+## MK-P9-019 — Catalog initialization discards in-progress Studio input
+
+- **Reproduce:** open Studio and enter a prompt after the form appears but before the initial catalog reconciliation selects a model; under instrumentation this occurred during the final Phase 9 `pnpm check` run.
+- **Expected:** choosing the first available model populates model parameters without clearing the prompt or other fields the user already entered.
+- **Actual before fix:** initialization replaced the entire settings object with model defaults, clearing the prompt and disabling Generate/Save; the preset test then could not find the opened form.
+- **Resolution:** initialize through the same field-preserving merge used for model/mode changes, wait for model reconciliation in the preset UI test, and add a deterministic deferred-catalog hook regression.
+- **Evidence:** `apps/web/src/lib/use-studio.ts`, `apps/web/test/use-studio.test.tsx`, and `apps/web/test/studio.test.tsx`.
+
+## MK-P9-020 — Repository-wide Prettier check fails on existing files
+
+- **Reproduce:** run `pnpm format:check` on the Phase 9 Windows working tree.
+- **Expected:** the repository formatting command succeeds, or formatting is enforced as part of the documented quality gate.
+- **Actual:** Prettier reports style drift in 306 files, including untouched source, tests, prompts, and JSON fixtures; a targeted check of every file changed for Phase 9 passes.
+- **Decision:** backlog. Mass-formatting unrelated files would obscure the hardening changes and is not required by `pnpm check`; normalize formatting in a dedicated mechanical change.
+- **Evidence:** `pnpm format:check` and the targeted `pnpm exec prettier --check` over the Phase 9 changed files.
