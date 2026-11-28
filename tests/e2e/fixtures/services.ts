@@ -172,7 +172,7 @@ export class E2EServices {
 export const test = base.extend<object, { services: E2EServices }>({
   services: [
     async ({}, use) => {
-      const dataDir = await mkdtemp(join(tmpdir(), 'minkai-e2e-'));
+      const dataDir = await mkdtemp(join(tmpdir(), 'minkai e2e 路径-'));
       const services = new E2EServices(dataDir);
       try {
         await services.start();

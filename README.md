@@ -54,6 +54,7 @@ Demo generation uses the deterministic Mock provider: no keys, GPU, weights, or 
 - Backlog: [docs/BACKLOG.md](docs/BACKLOG.md)
 - External sources and licenses: [REFERENCES.md](REFERENCES.md)
 - Performance budgets and measurements: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+- Cross-platform and path-portability checklist: [docs/CROSS-PLATFORM.md](docs/CROSS-PLATFORM.md)
 - Contributor/agent rulebook: [AGENTS.md](AGENTS.md)
 
 ## Screenshots
