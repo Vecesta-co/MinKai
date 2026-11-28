@@ -13,9 +13,12 @@ describe('parseConfig', () => {
     });
   });
 
+  it.each(['127.0.0.1', '::1'])('accepts loopback HOST=%s', (host) => {
+    expect(parseConfig({ HOST: host }).host).toBe(host);
+  });
+
   it('accepts valid overrides', () => {
     const config = parseConfig({
-      HOST: 'localhost',
       PORT: '9000',
       DATA_DIR: './tmp-data',
       WEB_ORIGIN: 'http://localhost:3000',
@@ -23,7 +26,7 @@ describe('parseConfig', () => {
       SSE_HEARTBEAT_MS: '500',
     });
     expect(config).toEqual({
-      host: 'localhost',
+      host: '127.0.0.1',
       port: 9000,
       dataDir: './tmp-data',
       webOrigin: 'http://localhost:3000',
@@ -36,9 +39,12 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ PORT: port })).toThrow(ConfigError);
   });
 
-  it('rejects an empty HOST', () => {
-    expect(() => parseConfig({ HOST: '' })).toThrow(ConfigError);
-  });
+  it.each(['', 'localhost', '0.0.0.0', '192.168.1.2', '::', 'example.com'])(
+    'rejects non-loopback HOST=%s',
+    (host) => {
+      expect(() => parseConfig({ HOST: host })).toThrow(/HOST/);
+    },
+  );
 
   it('rejects a non-URL WEB_ORIGIN', () => {
     expect(() => parseConfig({ WEB_ORIGIN: 'not-a-url' })).toThrow(ConfigError);

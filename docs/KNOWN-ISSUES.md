@@ -4,7 +4,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
-| MK-P9-001 | P1       | Open   | Fix now  | `HOST` accepts non-loopback bind addresses.                                |
+| MK-P9-001 | P1       | Fixed  | Fix now  | `HOST` accepted non-loopback bind addresses.                               |
 | MK-P9-002 | P1       | Open   | Fix now  | Remote providers accept loopback/private SSRF targets.                     |
 | MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).             |
 | MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
@@ -19,7 +19,9 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 
 - **Reproduce:** run `HOST=0.0.0.0 pnpm --filter @minkai/server dev`.
 - **Expected:** configuration fails because MinKai must bind only `127.0.0.1`.
-- **Actual:** `parseConfig` accepts the value and Fastify listens on every interface.
+- **Actual before fix:** `parseConfig` accepted the value and Fastify listened on every interface.
+- **Resolution:** `HOST` now accepts only literal `127.0.0.1` or `::1`; hostnames and wildcard/private addresses fail configuration before listening.
+- **Evidence:** `apps/server/test/config.test.ts` covers both loopback literals and rejects empty, hostname, wildcard, private, and unspecified hosts.
 - **Evidence:** `apps/server/src/config.ts`, `apps/server/test/config.test.ts`.
 
 ## MK-P9-002 — Remote-provider SSRF allows internal targets

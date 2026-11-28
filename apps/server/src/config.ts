@@ -4,7 +4,12 @@ const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace
 export type LogLevel = z.infer<typeof logLevelSchema>;
 
 const envSchema = z.object({
-  HOST: z.string().min(1).default('127.0.0.1'),
+  HOST: z
+    .string()
+    .refine((host) => host === '127.0.0.1' || host === '::1', {
+      message: 'HOST must be a literal loopback address (127.0.0.1 or ::1).',
+    })
+    .default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   DATA_DIR: z.string().min(1).default('./data'),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
