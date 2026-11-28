@@ -98,20 +98,21 @@ export const appDefinitionSchema = z.object({ ...appShape, graph: graphV2Schema 
 });
 export type AppDefinition = z.infer<typeof appDefinitionSchema>;
 
-export interface AppFormField {
-  id: string;
-  type: AppFieldType;
-  label: string;
-  defaultValue: unknown;
-  required: boolean;
-  help: string;
-  min?: number;
-  max?: number;
-  step?: number;
-  minLength?: number;
-  maxLength?: number;
-  options?: AppFieldOption[];
-}
+export const appFormFieldSchema = z.object({
+  id: z.string().min(1).max(64),
+  type: appFieldTypeSchema,
+  label: z.string().min(1).max(80),
+  defaultValue: z.unknown(),
+  required: z.boolean(),
+  help: z.string().max(500),
+  min: z.number().finite().optional(),
+  max: z.number().finite().optional(),
+  step: z.number().finite().positive().optional(),
+  minLength: z.number().int().nonnegative().optional(),
+  maxLength: z.number().int().nonnegative().optional(),
+  options: z.array(appFieldOptionSchema).max(50).optional(),
+}).strict();
+export type AppFormField = z.infer<typeof appFormFieldSchema>;
 
 export class AppValidationError extends Error {
   constructor(readonly issues: readonly string[]) {

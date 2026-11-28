@@ -8,6 +8,8 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 import type { Health } from '@minkai/shared';
 import { AssetStore } from './assets/store.js';
+import { AppService } from './apps/service.js';
+import { AppStore } from './apps/store.js';
 import type { CanvasRunner } from './canvas/runner.js';
 import { createCanvasRunner } from './canvas/setup.js';
 import type { Config } from './config.js';
@@ -18,6 +20,7 @@ import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
 import { JobEngine } from './jobs/engine.js';
 import { ProviderRegistry } from './providers/registry.js';
 import { registerAssetRoutes } from './routes/assets.js';
+import { registerAppRoutes } from './routes/apps.js';
 import { registerCanvasRoutes } from './routes/canvas.js';
 import { registerComfyRoutes } from './routes/comfy.js';
 import { registerJobRoutes } from './routes/jobs.js';
@@ -92,6 +95,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const engine = new JobEngine({ db, registry, vault, assets, sse });
   await engine.start();
   const canvas = createCanvasRunner({ engine, assets, registry, vault, db, sse });
+  const appService = new AppService(new AppStore(db), canvas, logger);
 
   app.get('/api/health', async (): Promise<Health> => {
     return { status: 'ok', version, uptimeSeconds: Math.round(process.uptime()) };
@@ -113,6 +117,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   registerJobRoutes(app, engine, db);
   registerAssetRoutes(app, assets);
   registerCanvasRoutes(app, canvas);
+  registerAppRoutes(app, appService);
 
   app.addHook('onClose', async () => {
     engine.stop();

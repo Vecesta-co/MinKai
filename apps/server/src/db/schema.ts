@@ -65,3 +65,11 @@ export const assets = sqliteTable('assets', {
   favorite: integer('favorite', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull(),
 });
+
+export const apps = sqliteTable('apps', {
+  id: text('id').primaryKey(),
+  definition: text('definition').notNull(),
+  source: text('source').notNull().default('imported'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
