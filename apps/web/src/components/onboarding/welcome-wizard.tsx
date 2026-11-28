@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Cloud, Cpu, HardDrive, Sparkles, Wand2, X } 
 import { Badge, Button, Skeleton, cn } from '@minkai/ui';
 import { formatGb, TIER_LABELS } from '@/lib/hardware';
 import { useHardwareProfile } from '@/lib/use-hardware-profile';
+import { trapDialogFocus } from '@/lib/focus-trap';
 import { DemoStep } from './demo-step';
 
 function HardwareSummary() {
@@ -11,7 +12,11 @@ function HardwareSummary() {
 
   if (state.kind === 'loading') {
     return (
-      <div className="flex items-center gap-3 rounded-xl border bg-secondary/40 p-4" role="status" aria-label="Scanning hardware">
+      <div
+        className="flex items-center gap-3 rounded-xl border bg-secondary/40 p-4"
+        role="status"
+        aria-label="Scanning hardware"
+      >
         <Cpu aria-hidden className="size-5 shrink-0 animate-pulse text-primary" />
         <div className="flex flex-1 flex-col gap-2">
           <Skeleton className="h-4 w-40" />
@@ -25,7 +30,9 @@ function HardwareSummary() {
     return (
       <div className="flex items-start gap-3 rounded-xl border bg-secondary/40 p-4 text-sm text-muted-foreground">
         <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-foreground" />
-        <span>Couldn’t read your hardware. You can still try the demo or connect a hosted provider.</span>
+        <span>
+          Couldn’t read your hardware. You can still try the demo or connect a hosted provider.
+        </span>
       </div>
     );
   }
@@ -38,7 +45,9 @@ function HardwareSummary() {
         <Cpu aria-hidden className="size-4 text-primary" />
         <span className="text-sm font-medium">Detected tier</span>
         <Badge>{TIER_LABELS[profile.tier]}</Badge>
-        <span className="ml-auto text-xs text-muted-foreground">{formatGb(profile.memory.totalGb)} RAM</span>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {formatGb(profile.memory.totalGb)} RAM
+        </span>
       </div>
       <p className="text-sm text-muted-foreground">
         {gpu
@@ -95,7 +104,10 @@ function PathButton({
         <span className="text-sm font-semibold">{title}</span>
         <span className="text-xs text-muted-foreground">{description}</span>
       </span>
-      <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      <ArrowRight
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+      />
     </button>
   );
 }
@@ -104,6 +116,15 @@ export function WelcomeWizard({ onFinish }: { onFinish: () => void }) {
   const navigate = useNavigate();
   const [step, setStep] = useState<'welcome' | 'demo'>('welcome');
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const active = document.activeElement;
+    const returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
+    dialogRef.current?.focus();
+    return () => {
+      if (returnFocus?.isConnected) returnFocus.focus();
+    };
+  }, []);
 
   useEffect(() => {
     dialogRef.current?.focus();
@@ -131,6 +152,7 @@ export function WelcomeWizard({ onFinish }: { onFinish: () => void }) {
         aria-modal="true"
         aria-labelledby="welcome-title"
         tabIndex={-1}
+        onKeyDown={trapDialogFocus}
         className="studio-scroll relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-background shadow-2xl focus:outline-none"
       >
         <div className="studio-hero relative overflow-hidden rounded-t-2xl border-b p-6">
@@ -149,7 +171,13 @@ export function WelcomeWizard({ onFinish }: { onFinish: () => void }) {
                   : 'Three clicks from here to a finished image — no account required.'}
               </p>
             </div>
-            <Button variant="ghost" size="icon" className="ml-auto size-8" aria-label="Skip setup" onClick={onFinish}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto size-8"
+              aria-label="Skip setup"
+              onClick={onFinish}
+            >
               <X aria-hidden />
             </Button>
           </div>
@@ -160,7 +188,9 @@ export function WelcomeWizard({ onFinish }: { onFinish: () => void }) {
             <>
               <HardwareSummary />
               <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Choose how to start</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Choose how to start
+                </span>
                 <PathButton
                   primary
                   icon={<Wand2 aria-hidden className="size-5" />}
@@ -186,7 +216,11 @@ export function WelcomeWizard({ onFinish }: { onFinish: () => void }) {
               </Button>
             </>
           ) : (
-            <DemoStep onFinish={onFinish} onBack={() => setStep('welcome')} onFixKey={() => go('/providers')} />
+            <DemoStep
+              onFinish={onFinish}
+              onBack={() => setStep('welcome')}
+              onFixKey={() => go('/providers')}
+            />
           )}
         </div>
       </div>

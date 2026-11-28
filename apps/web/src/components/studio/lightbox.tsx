@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Download, RotateCcw, Star, Trash2, X } from 
 import type { Job } from '@minkai/shared';
 import { Button, buttonVariants, cn } from '@minkai/ui';
 import type { GalleryItem } from '@/lib/use-studio-history';
+import { trapDialogFocus } from '@/lib/focus-trap';
 import { AssetMedia } from './asset-media';
 
 function captionOf(item: GalleryItem): string {
@@ -100,13 +101,19 @@ export function Lightbox({
   const current = items[index] ?? null;
 
   useEffect(() => {
+    const active = document.activeElement;
+    const returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
     closeRef.current?.focus();
+    return () => {
+      if (returnFocus?.isConnected) returnFocus.focus();
+    };
   }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
       if (event.key === 'Escape') onClose();
-      else if (!compare && event.key === 'ArrowRight') onIndex(Math.min(items.length - 1, index + 1));
+      else if (!compare && event.key === 'ArrowRight')
+        onIndex(Math.min(items.length - 1, index + 1));
       else if (!compare && event.key === 'ArrowLeft') onIndex(Math.max(0, index - 1));
     }
     window.addEventListener('keydown', onKey);
@@ -120,15 +127,31 @@ export function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label={compare ? 'Compare images' : 'Image viewer'}
+      onKeyDown={trapDialogFocus}
       className="fixed inset-0 z-50 flex flex-col bg-black/85 backdrop-blur-sm"
     >
       <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-white">
-        <span className="text-sm font-medium">{compare ? 'Compare' : `${index + 1} / ${items.length}`}</span>
+        <span className="text-sm font-medium">
+          {compare ? 'Compare' : `${index + 1} / ${items.length}`}
+        </span>
         <div className="ml-auto flex items-center gap-1">
           {!compare && current ? (
-            <LightboxActions item={current} onFavorite={onFavorite} onRemove={onRemove} onReuse={onReuse} onClose={onClose} />
+            <LightboxActions
+              item={current}
+              onFavorite={onFavorite}
+              onRemove={onRemove}
+              onReuse={onReuse}
+              onClose={onClose}
+            />
           ) : null}
-          <Button ref={closeRef} variant="ghost" size="icon" aria-label="Close" className="text-white hover:bg-white/15 hover:text-white" onClick={onClose}>
+          <Button
+            ref={closeRef}
+            variant="ghost"
+            size="icon"
+            aria-label="Close"
+            className="text-white hover:bg-white/15 hover:text-white"
+            onClick={onClose}
+          >
             <X aria-hidden />
           </Button>
         </div>
@@ -136,7 +159,10 @@ export function Lightbox({
 
       <div className="studio-scroll flex flex-1 items-center justify-center gap-4 overflow-auto p-4">
         {shown.map((item) => (
-          <figure key={item.asset.id} className="flex max-h-full min-w-0 flex-col items-center gap-2">
+          <figure
+            key={item.asset.id}
+            className="flex max-h-full min-w-0 flex-col items-center gap-2"
+          >
             <AssetMedia
               asset={item.asset}
               alt={captionOf(item)}

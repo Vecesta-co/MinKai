@@ -1,5 +1,13 @@
 import { Sparkles } from 'lucide-react';
-import { AccentPicker, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, ModeToggle } from '@minkai/ui';
+import {
+  AccentPicker,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  ModeToggle,
+} from '@minkai/ui';
 import { replayOnboarding } from '@/lib/onboarding';
 
 export function SettingsPage() {
@@ -7,7 +15,7 @@ export function SettingsPage() {
     <div className="flex max-w-xl flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
+          <h2 className="font-semibold leading-none">Appearance</h2>
           <CardDescription>
             Theme preferences are saved on this machine and applied before the app paints.
           </CardDescription>
@@ -26,9 +34,10 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Getting started</CardTitle>
+          <h2 className="font-semibold leading-none">Getting started</h2>
           <CardDescription>
-            Replay the welcome tour to scan your hardware, pick a provider path, or run the demo again.
+            Replay the welcome tour to scan your hardware, pick a provider path, or run the demo
+            again.
           </CardDescription>
         </CardHeader>
         <CardContent>

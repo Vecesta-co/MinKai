@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { AccentPicker, Button, Kbd, ModeToggle, Toaster, cn, useTheme } from '@minkai/ui';
 import { pageTitle } from '@/lib/navigation';
+import { trapDialogFocus } from '@/lib/focus-trap';
 import { isOnboarded, markOnboarded, REPLAY_ONBOARDING_EVENT } from '@/lib/onboarding';
 import { CommandMenu } from './command-menu';
 import { HardwareChip } from './hardware-chip';
@@ -24,6 +25,25 @@ export function AppShell() {
   const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const paletteWasOpenRef = useRef(false);
+
+  const changePalette = useCallback((open: boolean) => {
+    if (open) {
+      paletteReturnFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    setPaletteOpen(open);
+  }, []);
+
+  useEffect(() => {
+    if (paletteWasOpenRef.current && !paletteOpen) {
+      const target = paletteReturnFocusRef.current;
+      paletteReturnFocusRef.current = null;
+      if (target?.isConnected) target.focus();
+    }
+    paletteWasOpenRef.current = paletteOpen;
+  }, [paletteOpen]);
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_KEY, collapsed ? 'collapsed' : 'expanded');
@@ -43,12 +63,12 @@ export function AppShell() {
     function onKeyDown(event: KeyboardEvent): void {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setPaletteOpen((open) => !open);
+        changePalette(!paletteOpen);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [paletteOpen, changePalette]);
 
   const closeDrawer = useCallback((): void => {
     setDrawerOpen(false);
@@ -125,6 +145,7 @@ export function AppShell() {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
+            onKeyDown={trapDialogFocus}
             className="absolute inset-y-0 left-0 flex w-64 flex-col border-r border-sidebar-border bg-sidebar shadow-xl"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-3">
@@ -163,7 +184,7 @@ export function AppShell() {
               variant="outline"
               size="sm"
               aria-label="Open command palette"
-              onClick={() => setPaletteOpen(true)}
+              onClick={() => changePalette(true)}
             >
               <Search aria-hidden />
               <span className="hidden sm:inline">Search</span>
@@ -179,7 +200,7 @@ export function AppShell() {
       </div>
 
       {showWelcome && <WelcomeWizard onFinish={finishWelcome} />}
-      <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandMenu open={paletteOpen} onOpenChange={changePalette} />
       <Toaster theme={mode} />
     </div>
   );

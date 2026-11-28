@@ -17,6 +17,8 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-011 | P1       | Fixed  | Fix now  | Crash/retry after asset insert could duplicate a job's output rows.        |
 | MK-P9-012 | P2       | Fixed  | Fix now  | Windows soak kill path produced invalid SIGKILL evidence.                  |
 | MK-P9-013 | P2       | Fixed  | Fix now  | `pnpm check` redundantly rebuilt outputs and hit OneDrive file locks.      |
+| MK-P9-014 | P2       | Fixed  | Fix now  | Settings card headings skipped from `h1` to `h3`.                          |
+| MK-P9-015 | P2       | Fixed  | Fix now  | Custom dialogs and the command palette lost or leaked keyboard focus.      |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -125,3 +127,19 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Actual:** `typecheck` built the packages, then the `test` script immediately rebuilt the same `dist` files; TypeScript failed with `TS5033: EBUSY: resource busy or locked` for `packages/fake-comfyui/dist/nodes.d.ts`.
 - **Resolution:** keep standalone `pnpm test` self-contained, but have `pnpm check` invoke Vitest directly after its successful typecheck build; the full gate passes without the redundant writes.
 - **Evidence:** `package.json` and the final `pnpm check` result.
+
+## MK-P9-014 — Settings headings skip a level
+
+- **Reproduce:** load `/settings` and run the routed axe check in `apps/web/test/axe.test.tsx`.
+- **Expected:** card headings follow the shell's `h1` with `h2` headings.
+- **Actual:** `CardTitle` rendered `Appearance` and `Getting started` as `h3`, producing axe's moderate `heading-order` violation.
+- **Resolution:** render the two Settings section headings as styled `h2` elements without changing their visual design.
+- **Evidence:** `apps/web/src/pages/settings.tsx` and the `/settings` case in `apps/web/test/axe.test.tsx`.
+
+## MK-P9-015 — Modal keyboard focus escapes or is not restored
+
+- **Reproduce:** use only Tab/Shift+Tab in the welcome wizard, mobile navigation, or image viewer; open the command palette from its header button and press Escape.
+- **Expected:** modal dialogs contain forward/reverse keyboard focus, Escape closes them, and focus returns to the invoking control when one exists.
+- **Actual:** custom dialogs allowed Tab into the page behind them; the image viewer and command palette did not reliably restore focus after closing.
+- **Resolution:** add a shared Tab/Shift+Tab boundary handler to the custom dialogs, capture and restore prior focus for the palette, wizard, and image viewer, and retain the drawer's existing trigger restoration.
+- **Evidence:** `apps/web/src/lib/focus-trap.ts`, `apps/web/src/components/app-shell.tsx`, `apps/web/src/components/onboarding/welcome-wizard.tsx`, `apps/web/src/components/studio/lightbox.tsx`, and `tests/e2e/accessibility.spec.ts` on Chromium and Firefox.
