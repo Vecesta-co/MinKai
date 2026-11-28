@@ -25,7 +25,7 @@
     "license:audit": "node scripts/check-licenses.mjs",
     "test:licenses": "node --test scripts/check-licenses.test.mjs",
     "audit": "pnpm audit --audit-level moderate",
-    "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm catalog:check && pnpm test:licenses && pnpm license:audit && pnpm test",
+    "check": "pnpm lint && pnpm typecheck && pnpm contrast && pnpm catalog:check && pnpm test:licenses && pnpm license:audit && pnpm exec vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

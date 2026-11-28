@@ -31,6 +31,33 @@ describe('JobEngine cancel and recovery', () => {
     expect((await h.engine.cancelJob(job.id)).status).toBe('canceled');
   });
 
+  it('does not duplicate an asset when completion fails after the asset insert', async () => {
+    const h = await makeHarness({ latencyMs: 100 });
+    const job = await h.engine.createJob(body());
+    const insert = h.assets.insert.bind(h.assets);
+    let failAfterInsert = true;
+    h.assets.insert = async (...args) => {
+      await insert(...args);
+      if (failAfterInsert) {
+        failAfterInsert = false;
+        throw new Error('simulated crash after asset insert');
+      }
+    };
+
+    await h.engine.tick();
+    h.advance(100);
+    await h.engine.tick();
+    expect((await status(h.db, job.id)).status).toBe('queued');
+    expect(await h.assets.listByJob(job.id)).toHaveLength(0);
+
+    h.advance(500);
+    await h.engine.tick();
+    h.advance(100);
+    await h.engine.tick();
+    expect(await status(h.db, job.id)).toMatchObject({ status: 'succeeded', error: null });
+    expect(await h.assets.listByJob(job.id)).toHaveLength(1);
+  });
+
   it('re-queues a running job after a crash and completes it exactly once', async () => {
     const h = await makeHarness({ latencyMs: 100 });
     const job = await h.engine.createJob(body());

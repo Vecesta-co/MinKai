@@ -49,6 +49,8 @@ function toAsset(row: typeof assets.$inferSelect): Asset {
   };
 }
 
+type AssetWriter = Pick<Db, 'insert'>;
+
 // Content-addressed disk store: identical bytes share one file (and one
 // thumbnail); each save still gets its own row so job linkage is preserved.
 export class AssetStore {
@@ -59,6 +61,12 @@ export class AssetStore {
   ) {}
 
   async save(input: SaveAssetInput): Promise<Asset> {
+    const asset = await this.prepare(input);
+    await this.insert(asset);
+    return asset;
+  }
+
+  async prepare(input: SaveAssetInput): Promise<Asset> {
     if (input.data.byteLength === 0) {
       throw new AppError(400, 'EMPTY_ASSET', 'Asset data is empty.');
     }
@@ -86,7 +94,7 @@ export class AssetStore {
     const height = input.height ?? null;
     const durationMs = input.durationMs ?? null;
     const createdAt = new Date().toISOString();
-    await this.db.insert(assets).values({
+    return {
       id,
       projectId,
       jobId,
@@ -99,8 +107,11 @@ export class AssetStore {
       durationMs,
       favorite: false,
       createdAt,
-    });
-    return { id, projectId, jobId, kind: input.kind, mimeType: input.mimeType, path: relative, bytes, width, height, durationMs, favorite: false, createdAt };
+    };
+  }
+
+  async insert(asset: Asset, writer: AssetWriter = this.db): Promise<void> {
+    await writer.insert(assets).values(asset);
   }
 
   async get(id: string): Promise<Asset | null> {

@@ -50,7 +50,7 @@ export async function listJobRows(
   return rows;
 }
 
-export async function updateJob(db: Db, id: string, patch: JobPatch, nowIso: string): Promise<void> {
+export async function updateJob(db: Pick<Db, 'update'>, id: string, patch: JobPatch, nowIso: string): Promise<void> {
   await db.update(jobs).set({ ...patch, updatedAt: nowIso }).where(eq(jobs.id, id));
 }
 

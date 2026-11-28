@@ -1,3 +1,4 @@
+import { setTimeout as realSetTimeout } from 'node:timers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { body, cleanupHarness, makeHarness, status } from './fixtures/engine-harness.js';
 
@@ -104,15 +105,19 @@ describe('JobEngine retry and backoff', () => {
     try {
       const h = await makeHarness({ latencyMs: 100, now: () => Date.now(), backoffBaseMs: 500 });
       await h.engine.start();
-      const job = await h.engine.createJob(body());
-      // Step the fake clock in small increments so each interval tick's async
-      // DB work settles before the next firing (the ticking guard skips overlaps).
+      await h.engine.createJob(body());
+      // Observe the post-commit SSE event instead of querying the single-connection
+      // in-memory DB while an interval tick may still hold its transaction.
       for (let i = 0; i < 40; i += 1) {
         await vi.advanceTimersByTimeAsync(10);
-        if ((await status(h.db, job.id)).status === 'succeeded') break;
+        await new Promise<void>((resolve) => realSetTimeout(resolve, 10));
+        if (h.events.some((event) => event.event === 'job' && event.data.status === 'succeeded'))
+          break;
       }
-      expect((await status(h.db, job.id)).status).toBe('succeeded');
       h.engine.stop();
+      expect(
+        h.events.some((event) => event.event === 'job' && event.data.status === 'succeeded'),
+      ).toBe(true);
     } finally {
       vi.useRealTimers();
     }

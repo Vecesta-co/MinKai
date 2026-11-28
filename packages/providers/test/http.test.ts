@@ -94,6 +94,17 @@ describe('requestJson', () => {
     });
   });
 
+  it('surfaces a retryable rate-limit response', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: 'try again later' }, 429));
+    await expect(requestJson('https://provider.test/jobs', (value) => value)).rejects.toMatchObject(
+      {
+        code: 'rate-limit',
+        message: 'try again later',
+        retryable: true,
+      },
+    );
+  });
+
   it('prefers an adapter-specific error when provided', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ message: 'quota exceeded' }, 429));
     await expect(
@@ -232,6 +243,25 @@ describe('requestBytes', () => {
     fetchMock.mockImplementation((_input, init) => {
       const stream = new ReadableStream({
         start(controller) {
+          init?.signal?.addEventListener(
+            'abort',
+            () => controller.error(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
+        },
+      });
+      return Promise.resolve(new Response(stream));
+    });
+    await expect(
+      requestBytes('https://cdn.test/asset.png', { timeoutMs: 10 }),
+    ).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('times out a slow stream after partial bytes instead of returning them', async () => {
+    fetchMock.mockImplementation((_input, init) => {
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2]));
           init?.signal?.addEventListener(
             'abort',
             () => controller.error(new DOMException('Aborted', 'AbortError')),

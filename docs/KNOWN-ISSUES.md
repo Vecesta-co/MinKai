@@ -14,6 +14,9 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-008 | P2       | Fixed  | Fix now  | Studio test raced model reconciliation under coverage.                     |
 | MK-P9-009 | P2       | Fixed  | Fix now  | Hosted uploads/downloads ignored external cancellation signals.            |
 | MK-P9-010 | P2       | Fixed  | Fix now  | Parallel Vitest workers made a spawned CLI test flaky on OneDrive/Windows. |
+| MK-P9-011 | P1       | Fixed  | Fix now  | Crash/retry after asset insert could duplicate a job's output rows.        |
+| MK-P9-012 | P2       | Fixed  | Fix now  | Windows soak kill path produced invalid SIGKILL evidence.                  |
+| MK-P9-013 | P2       | Fixed  | Fix now  | `pnpm check` redundantly rebuilt outputs and hit OneDrive file locks.      |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -96,3 +99,27 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Actual:** one run passed 767/768 tests; `vault-rotate-cli.test.ts` failed while its child Node process read Zod's package manifest with `ERR_INVALID_PACKAGE_CONFIG: resource busy or locked`.
 - **Resolution:** serialize Vitest test files (`maxWorkers: 1`) so spawned CLI tests do not contend with other workers for OneDrive-backed dependency manifests; verify the targeted CLI test and the full gate.
 - **Evidence:** `vitest.config.ts`, `apps/server/test/vault-rotate-cli.test.ts`, and the full `pnpm check` result.
+
+## MK-P9-011 — Non-atomic job completion duplicates assets
+
+- **Reproduce:** let a provider finish, then fail or kill the process after `AssetStore.insert` inserts its row but before the job is marked `succeeded`; restart and let the job retry.
+- **Expected:** asset rows and the terminal job status commit atomically, so recovery produces exactly one output row per job.
+- **Actual before fix:** the asset insert committed independently; recovery re-ran the job and inserted a second row linked to the same job.
+- **Resolution:** prepare content-addressed files and thumbnails before opening a transaction, then insert all result asset rows and update the job to `succeeded` in one short SQLite transaction. Files may remain after a rollback, but they are safely reused and never create duplicate database rows.
+- **Evidence:** `apps/server/src/jobs/engine.ts`, `apps/server/src/assets/store.ts`, the crash-window regression in `apps/server/test/jobs-engine-lifecycle.test.ts`, and the 500-job file-backed SIGKILL soak in `apps/server/test/jobs-soak.test.ts`.
+
+## MK-P9-012 — Windows soak termination had invalid signal evidence
+
+- **Reproduce:** run the 500-job soak on Windows and terminate its child with raw `process.kill(pid, 'SIGKILL')`.
+- **Expected:** the exit event proves `SIGKILL`, and the surrounding test workers remain stable.
+- **Actual:** Windows reported `signalCode: null` and `killed: false`; one full-gate run also had a later SSE worker exit with native code `0xC0000005`.
+- **Resolution:** use `ChildProcess.kill('SIGKILL')`, await the exit event, and assert `signalCode === 'SIGKILL'` on every platform; the targeted soak, complete server suite, and full `pnpm check` then pass.
+- **Evidence:** `apps/server/test/jobs-soak.test.ts` and the exact gate results recorded in the Phase 9 report.
+
+## MK-P9-013 — Full gate rebuilds packages into locked OneDrive files
+
+- **Reproduce:** run `pnpm check` repeatedly from the OneDrive-backed Windows workspace; observed 2026-11-28.
+- **Expected:** the gate builds each package once and proceeds directly to tests after typechecking.
+- **Actual:** `typecheck` built the packages, then the `test` script immediately rebuilt the same `dist` files; TypeScript failed with `TS5033: EBUSY: resource busy or locked` for `packages/fake-comfyui/dist/nodes.d.ts`.
+- **Resolution:** keep standalone `pnpm test` self-contained, but have `pnpm check` invoke Vitest directly after its successful typecheck build; the full gate passes without the redundant writes.
+- **Evidence:** `package.json` and the final `pnpm check` result.

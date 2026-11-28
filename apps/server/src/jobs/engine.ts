@@ -8,7 +8,7 @@ import {
   type GenerationResult,
   type Provider,
 } from '@minkai/providers';
-import type { CreateJobBody, Job } from '@minkai/shared';
+import type { Asset, CreateJobBody, Job } from '@minkai/shared';
 import type { AssetStore } from '../assets/store.js';
 import type { Db } from '../db/index.js';
 import { AppError } from '../errors.js';
@@ -233,19 +233,7 @@ export class JobEngine {
   }
 
   private async succeed(row: JobRow, result: GenerationResult): Promise<void> {
-    for (const asset of result.assets) {
-      await this.assets.save({
-        projectId: row.projectId,
-        jobId: row.id,
-        kind: asset.kind,
-        mimeType: asset.mimeType,
-        data: asset.data,
-        width: asset.width,
-        height: asset.height,
-        durationMs: asset.durationMs,
-      });
-    }
-    await this.setJob(row.id, {
+    const patch: JobPatch = {
       status: 'succeeded',
       progress: 1,
       error: null,
@@ -253,7 +241,29 @@ export class JobEngine {
       providerJobId: null,
       costAmount: result.cost?.amount ?? null,
       costCurrency: result.cost?.currency ?? null,
+    };
+    const prepared: Asset[] = [];
+    for (const asset of result.assets) {
+      prepared.push(
+        await this.assets.prepare({
+          projectId: row.projectId,
+          jobId: row.id,
+          kind: asset.kind,
+          mimeType: asset.mimeType,
+          data: asset.data,
+          width: asset.width,
+          height: asset.height,
+          durationMs: asset.durationMs,
+        }),
+      );
+    }
+    await this.db.transaction(async (tx) => {
+      for (const asset of prepared) await this.assets.insert(asset, tx);
+      await updateJob(tx, row.id, patch, this.nowIso());
     });
+    const updated = await getJobRow(this.db, row.id);
+    if (!updated) throw new AppError(404, 'JOB_NOT_FOUND', `Unknown job: ${row.id}`);
+    this.sse.broadcast('job', toJob(updated));
   }
 
   private async handleFailure(id: string, attempts: number, error: ProviderError): Promise<void> {
