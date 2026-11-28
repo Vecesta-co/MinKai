@@ -205,6 +205,9 @@ importers:
       '@minkai/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@minkai/workflows':
+        specifier: workspace:*
+        version: link:../../packages/workflows
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@libsql/client@0.18.0)

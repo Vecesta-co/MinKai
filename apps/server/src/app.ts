@@ -8,6 +8,8 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 import type { Health } from '@minkai/shared';
 import { AssetStore } from './assets/store.js';
+import type { CanvasRunner } from './canvas/runner.js';
+import { createCanvasRunner } from './canvas/setup.js';
 import type { Config } from './config.js';
 import { openDb, type Db } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
@@ -16,6 +18,7 @@ import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
 import { JobEngine } from './jobs/engine.js';
 import { ProviderRegistry } from './providers/registry.js';
 import { registerAssetRoutes } from './routes/assets.js';
+import { registerCanvasRoutes } from './routes/canvas.js';
 import { registerComfyRoutes } from './routes/comfy.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import { registerLlmRoutes } from './routes/llm.js';
@@ -45,6 +48,7 @@ export interface BuiltApp {
   sse: SseManager;
   sessionToken: string;
   engine: JobEngine;
+  canvas: CanvasRunner;
 }
 
 const packageJsonSchema = z.object({ version: z.string().min(1) });
@@ -87,6 +91,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const assets = new AssetStore(deps.assetDir ?? config.dataDir, db);
   const engine = new JobEngine({ db, registry, vault, assets, sse });
   await engine.start();
+  const canvas = createCanvasRunner({ engine, assets, registry, vault, db, sse });
 
   app.get('/api/health', async (): Promise<Health> => {
     return { status: 'ok', version, uptimeSeconds: Math.round(process.uptime()) };
@@ -107,6 +112,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   registerModelRoutes(app);
   registerJobRoutes(app, engine, db);
   registerAssetRoutes(app, assets);
+  registerCanvasRoutes(app, canvas);
 
   app.addHook('onClose', async () => {
     engine.stop();
@@ -114,5 +120,5 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     client.close();
   });
 
-  return { app, db, client, sse, sessionToken, engine };
+  return { app, db, client, sse, sessionToken, engine, canvas };
 }
