@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cinema prompt compiler > snapshots the flux rule family 1`] = `
+"A lighthouse in a storm
+
+Scene direction: view the scene over a foreground shoulder; use a telephoto lens to flatten the depth; set the focal length to 85mm; photograph at f/1.8; track the subject with smooth motion; bathe the scene in warm golden-hour light; make the scene feel tense"
+`;
+
+exports[`cinema prompt compiler > snapshots the generic rule family 1`] = `
+"A lighthouse in a storm
+
+Cinematic direction: over-the-shoulder shot, telephoto lens, 85mm focal length, f/1.8 aperture, tracking camera movement, golden-hour lighting, tense mood"
+`;
+
+exports[`cinema prompt compiler > snapshots the sd15 rule family 1`] = `
+"A lighthouse in a storm
+
+Cinematic direction: over-the-shoulder viewpoint, compressed telephoto perspective, 85mm lens, f/1.8 aperture, smooth tracking movement, warm golden-hour light, tense atmosphere"
+`;
+
+exports[`cinema prompt compiler > snapshots the sdxl rule family 1`] = `
+"A lighthouse in a storm
+
+Visual direction: over-the-shoulder shot with foreground framing, telephoto lens with compressed background layers, through the 85mm lens, rendered with an f/1.8 aperture, camera tracking alongside the subject, golden-hour sunlight with warm highlights, a tense and suspenseful mood"
+`;
+
+exports[`cinema prompt compiler > snapshots the wan rule family 1`] = `
+"A lighthouse in a storm
+
+Motion and camera direction: over-the-shoulder camera angle, compressed telephoto field of view, 85mm camera lens, f/1.8 camera aperture, lateral tracking movement following the subject, warm golden-hour illumination, tense pacing and atmosphere"
+`;

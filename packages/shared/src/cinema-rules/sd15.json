@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "family": "sd15",
+  "directionLabel": "Cinematic direction",
+  "separator": ", ",
+  "fragments": {
+    "shotType": {
+      "extreme-wide": "extreme-wide establishing view",
+      "wide": "wide cinematic composition",
+      "medium": "medium cinematic framing",
+      "close-up": "tight close-up framing",
+      "extreme-close-up": "extreme close-up detail",
+      "over-the-shoulder": "over-the-shoulder viewpoint",
+      "low-angle": "low-angle hero framing",
+      "high-angle": "high-angle overview",
+      "aerial": "aerial establishing view"
+    },
+    "lens": {
+      "ultra-wide": "ultra-wide lens perspective",
+      "wide-angle": "wide-angle lens perspective",
+      "normal": "natural lens perspective",
+      "telephoto": "compressed telephoto perspective",
+      "macro": "macro lens detail",
+      "fisheye": "curved fisheye perspective"
+    },
+    "focalLength": "{value}mm lens",
+    "aperture": "f/{value} aperture",
+    "cameraMovement": {
+      "static": "locked-off camera",
+      "pan-left": "slow pan to the left",
+      "pan-right": "slow pan to the right",
+      "tilt-up": "upward camera tilt",
+      "tilt-down": "downward camera tilt",
+      "dolly-in": "steady dolly inward",
+      "dolly-out": "steady dolly outward",
+      "tracking": "smooth tracking movement",
+      "handheld": "subtle handheld movement",
+      "orbit": "smooth orbital camera movement"
+    },
+    "lighting": {
+      "soft-daylight": "soft diffused daylight",
+      "golden-hour": "warm golden-hour light",
+      "blue-hour": "cool blue-hour ambience",
+      "studio-softbox": "large softbox lighting",
+      "hard-key": "hard directional key light",
+      "neon": "colored neon rim light",
+      "backlit": "strong backlight",
+      "low-key": "low-key shadows",
+      "high-key": "bright high-key lighting"
+    },
+    "mood": {
+      "serene": "serene atmosphere",
+      "tense": "tense atmosphere",
+      "joyful": "joyful atmosphere",
+      "melancholic": "melancholic atmosphere",
+      "dreamlike": "dreamlike atmosphere",
+      "dramatic": "dramatic atmosphere",
+      "intimate": "intimate atmosphere",
+      "energetic": "energetic atmosphere"
+    }
+  }
+}

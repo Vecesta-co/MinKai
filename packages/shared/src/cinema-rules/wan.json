@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "family": "wan",
+  "directionLabel": "Motion and camera direction",
+  "separator": ", ",
+  "fragments": {
+    "shotType": {
+      "extreme-wide": "extreme-wide camera framing",
+      "wide": "wide camera framing",
+      "medium": "medium camera framing",
+      "close-up": "close camera framing",
+      "extreme-close-up": "extreme close-up camera framing",
+      "over-the-shoulder": "over-the-shoulder camera angle",
+      "low-angle": "low-angle camera position",
+      "high-angle": "high-angle camera position",
+      "aerial": "elevated aerial camera position"
+    },
+    "lens": {
+      "ultra-wide": "ultra-wide lens field of view",
+      "wide-angle": "wide-angle lens field of view",
+      "normal": "natural lens field of view",
+      "telephoto": "compressed telephoto field of view",
+      "macro": "macro lens detail",
+      "fisheye": "curved fisheye field of view"
+    },
+    "focalLength": "{value}mm camera lens",
+    "aperture": "f/{value} camera aperture",
+    "cameraMovement": {
+      "static": "static camera with no movement",
+      "pan-left": "smooth camera pan from right to left",
+      "pan-right": "smooth camera pan from left to right",
+      "tilt-up": "smooth camera tilt upward",
+      "tilt-down": "smooth camera tilt downward",
+      "dolly-in": "steady forward dolly movement",
+      "dolly-out": "steady backward dolly movement",
+      "tracking": "lateral tracking movement following the subject",
+      "handheld": "subtle handheld camera shake",
+      "orbit": "smooth orbital movement around the subject"
+    },
+    "lighting": {
+      "soft-daylight": "soft daylight illumination",
+      "golden-hour": "warm golden-hour illumination",
+      "blue-hour": "cool blue-hour ambience",
+      "studio-softbox": "soft studio illumination",
+      "hard-key": "hard directional key illumination",
+      "neon": "colored neon edge lighting",
+      "backlit": "strong backlighting",
+      "low-key": "low-key illumination with deep shadows",
+      "high-key": "bright high-key illumination"
+    },
+    "mood": {
+      "serene": "serene pacing and atmosphere",
+      "tense": "tense pacing and atmosphere",
+      "joyful": "joyful pacing and atmosphere",
+      "melancholic": "melancholic pacing and atmosphere",
+      "dreamlike": "dreamlike pacing and atmosphere",
+      "dramatic": "dramatic pacing and atmosphere",
+      "intimate": "intimate pacing and atmosphere",
+      "energetic": "energetic pacing and atmosphere"
+    }
+  }
+}

@@ -6,3 +6,4 @@ export * from './apps.js';
 export * from './app-api.js';
 export * from './presets.js';
 export * from './cinema.js';
+export * from './cinema-compiler.js';

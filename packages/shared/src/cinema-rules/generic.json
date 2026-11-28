@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "family": "generic",
+  "directionLabel": "Cinematic direction",
+  "separator": ", ",
+  "fragments": {
+    "shotType": {
+      "extreme-wide": "extreme-wide shot",
+      "wide": "wide shot",
+      "medium": "medium shot",
+      "close-up": "close-up shot",
+      "extreme-close-up": "extreme close-up shot",
+      "over-the-shoulder": "over-the-shoulder shot",
+      "low-angle": "low-angle shot",
+      "high-angle": "high-angle shot",
+      "aerial": "aerial shot"
+    },
+    "lens": {
+      "ultra-wide": "ultra-wide lens",
+      "wide-angle": "wide-angle lens",
+      "normal": "normal lens",
+      "telephoto": "telephoto lens",
+      "macro": "macro lens",
+      "fisheye": "fisheye lens"
+    },
+    "focalLength": "{value}mm focal length",
+    "aperture": "f/{value} aperture",
+    "cameraMovement": {
+      "static": "static camera",
+      "pan-left": "camera panning left",
+      "pan-right": "camera panning right",
+      "tilt-up": "camera tilting up",
+      "tilt-down": "camera tilting down",
+      "dolly-in": "camera dollying in",
+      "dolly-out": "camera dollying out",
+      "tracking": "tracking camera movement",
+      "handheld": "handheld camera movement",
+      "orbit": "orbiting camera movement"
+    },
+    "lighting": {
+      "soft-daylight": "soft daylight",
+      "golden-hour": "golden-hour lighting",
+      "blue-hour": "blue-hour lighting",
+      "studio-softbox": "studio softbox lighting",
+      "hard-key": "hard key lighting",
+      "neon": "neon lighting",
+      "backlit": "backlighting",
+      "low-key": "low-key lighting",
+      "high-key": "high-key lighting"
+    },
+    "mood": {
+      "serene": "serene mood",
+      "tense": "tense mood",
+      "joyful": "joyful mood",
+      "melancholic": "melancholic mood",
+      "dreamlike": "dreamlike mood",
+      "dramatic": "dramatic mood",
+      "intimate": "intimate mood",
+      "energetic": "energetic mood"
+    }
+  }
+}

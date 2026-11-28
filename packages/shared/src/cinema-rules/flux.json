@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "family": "flux",
+  "directionLabel": "Scene direction",
+  "separator": "; ",
+  "fragments": {
+    "shotType": {
+      "extreme-wide": "frame the subject in an extreme-wide shot",
+      "wide": "use a wide shot to establish the environment",
+      "medium": "frame the subject at medium distance",
+      "close-up": "move close enough to reveal fine facial detail",
+      "extreme-close-up": "isolate one small detail in an extreme close-up",
+      "over-the-shoulder": "view the scene over a foreground shoulder",
+      "low-angle": "place the camera low and look upward",
+      "high-angle": "place the camera high and look downward",
+      "aerial": "view the scene from above"
+    },
+    "lens": {
+      "ultra-wide": "use an ultra-wide lens for expansive space",
+      "wide-angle": "use a wide-angle lens for environmental context",
+      "normal": "use a normal lens for natural perspective",
+      "telephoto": "use a telephoto lens to flatten the depth",
+      "macro": "use a macro lens for intimate detail",
+      "fisheye": "use a fisheye lens for curved edges"
+    },
+    "focalLength": "set the focal length to {value}mm",
+    "aperture": "photograph at f/{value}",
+    "cameraMovement": {
+      "static": "keep the camera static",
+      "pan-left": "pan the camera slowly to the left",
+      "pan-right": "pan the camera slowly to the right",
+      "tilt-up": "tilt the camera upward",
+      "tilt-down": "tilt the camera downward",
+      "dolly-in": "dolly the camera inward at a steady pace",
+      "dolly-out": "dolly the camera outward at a steady pace",
+      "tracking": "track the subject with smooth motion",
+      "handheld": "add restrained handheld camera motion",
+      "orbit": "orbit the camera around the subject"
+    },
+    "lighting": {
+      "soft-daylight": "light the scene with soft daylight",
+      "golden-hour": "bathe the scene in warm golden-hour light",
+      "blue-hour": "use cool blue-hour light",
+      "studio-softbox": "light the subject with a large studio softbox",
+      "hard-key": "create hard-edged shadows with a directional key",
+      "neon": "add colored neon light along the edges",
+      "backlit": "place a strong light source behind the subject",
+      "low-key": "keep the lighting low-key with deep shadows",
+      "high-key": "use bright high-key lighting"
+    },
+    "mood": {
+      "serene": "make the scene feel serene",
+      "tense": "make the scene feel tense",
+      "joyful": "make the scene feel joyful",
+      "melancholic": "make the scene feel melancholic",
+      "dreamlike": "give the scene a dreamlike quality",
+      "dramatic": "give the scene dramatic weight",
+      "intimate": "keep the scene intimate",
+      "energetic": "give the scene an energetic rhythm"
+    }
+  }
+}

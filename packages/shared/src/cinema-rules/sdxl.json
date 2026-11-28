@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "family": "sdxl",
+  "directionLabel": "Visual direction",
+  "separator": ", ",
+  "fragments": {
+    "shotType": {
+      "extreme-wide": "extreme wide shot with expansive negative space",
+      "wide": "wide establishing shot with layered depth",
+      "medium": "medium shot with balanced subject placement",
+      "close-up": "close-up with crisp facial detail",
+      "extreme-close-up": "extreme close-up isolating a fine detail",
+      "over-the-shoulder": "over-the-shoulder shot with foreground framing",
+      "low-angle": "low-angle shot emphasizing scale",
+      "high-angle": "high-angle shot revealing the setting",
+      "aerial": "aerial shot with geometric composition"
+    },
+    "lens": {
+      "ultra-wide": "ultra-wide lens with expansive spatial distortion",
+      "wide-angle": "wide-angle lens with strong depth",
+      "normal": "normal lens with natural proportions",
+      "telephoto": "telephoto lens with compressed background layers",
+      "macro": "macro lens with shallow focus",
+      "fisheye": "fisheye lens with pronounced barrel curvature"
+    },
+    "focalLength": "through the {value}mm lens",
+    "aperture": "rendered with an f/{value} aperture",
+    "cameraMovement": {
+      "static": "camera held perfectly static",
+      "pan-left": "camera panning smoothly left",
+      "pan-right": "camera panning smoothly right",
+      "tilt-up": "camera tilting upward",
+      "tilt-down": "camera tilting downward",
+      "dolly-in": "camera dollying steadily inward",
+      "dolly-out": "camera dollying steadily outward",
+      "tracking": "camera tracking alongside the subject",
+      "handheld": "natural handheld camera motion",
+      "orbit": "camera orbiting the subject"
+    },
+    "lighting": {
+      "soft-daylight": "soft daylight with gentle shadow falloff",
+      "golden-hour": "golden-hour sunlight with warm highlights",
+      "blue-hour": "blue-hour light with cool ambient shadows",
+      "studio-softbox": "studio softbox lighting with controlled reflections",
+      "hard-key": "hard key light with defined shadows",
+      "neon": "neon-colored light with luminous edges",
+      "backlit": "dramatic backlighting through the scene",
+      "low-key": "low-key lighting with deep shadow detail",
+      "high-key": "high-key lighting with airy highlights"
+    },
+    "mood": {
+      "serene": "a serene and contemplative mood",
+      "tense": "a tense and suspenseful mood",
+      "joyful": "a joyful and uplifting mood",
+      "melancholic": "a melancholic and reflective mood",
+      "dreamlike": "a dreamlike and ethereal mood",
+      "dramatic": "a dramatic and powerful mood",
+      "intimate": "an intimate and personal mood",
+      "energetic": "an energetic and kinetic mood"
+    }
+  }
+}

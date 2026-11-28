@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "defaultFamily": "generic",
+  "families": [
+    {
+      "id": "sd15",
+      "modelPrefixes": ["sd-1.5", "comfyui-sd15"]
+    },
+    {
+      "id": "sdxl",
+      "modelPrefixes": ["sdxl"]
+    },
+    {
+      "id": "flux",
+      "modelPrefixes": ["flux", "fal-flux", "replicate-flux"]
+    },
+    {
+      "id": "wan",
+      "modelPrefixes": ["wan", "comfyui-wan22"]
+    }
+  ]
+}
