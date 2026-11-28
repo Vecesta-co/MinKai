@@ -47,8 +47,14 @@ function job(id: string, modelId: string, prompt: string): Job {
   };
 }
 
-const ITEM_A: GalleryItem = { asset: asset('a1', false, NEWER), job: job('a1', 'flux', 'koi pond at dusk') };
-const ITEM_B: GalleryItem = { asset: asset('a2', true, OLDER), job: job('a2', 'sdxl', 'mountain lake') };
+const ITEM_A: GalleryItem = {
+  asset: asset('a1', false, NEWER),
+  job: job('a1', 'flux', 'koi pond at dusk'),
+};
+const ITEM_B: GalleryItem = {
+  asset: asset('a2', true, OLDER),
+  job: job('a2', 'sdxl', 'mountain lake'),
+};
 
 function modelName(id: string): string {
   return id === 'flux' ? 'Flux Dev' : id === 'sdxl' ? 'SDXL' : 'Unknown model';
@@ -89,6 +95,19 @@ describe('Gallery', () => {
     expect(screen.getByText(/Flux Dev/)).toBeDefined();
     expect(screen.getByText(/SDXL/)).toBeDefined();
     expect(screen.getByText('2')).toBeDefined();
+  });
+
+  it('mounts only a bounded window for 5,000 assets', () => {
+    const items = Array.from({ length: 5_000 }, (_, index) => {
+      const id = `bulk-${index}`;
+      return { asset: asset(id, false, NEWER), job: job(id, 'flux', `image ${index}`) };
+    });
+    setup({ items });
+    const region = screen.getByRole('region', { name: 'Gallery images' });
+    expect(region.querySelectorAll('figure').length).toBeGreaterThan(0);
+    expect(region.querySelectorAll('figure').length).toBeLessThan(80);
+    expect(region.querySelector('[data-asset-id="bulk-4999"]')).toBeNull();
+    expect(screen.getByText('5000')).toBeDefined();
   });
 
   it('filters by prompt text', () => {

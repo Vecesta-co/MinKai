@@ -53,30 +53,31 @@ Demo generation uses the deterministic Mock provider: no keys, GPU, weights, or 
 - Decisions (ADRs): [docs/DECISIONS.md](docs/DECISIONS.md)
 - Backlog: [docs/BACKLOG.md](docs/BACKLOG.md)
 - External sources and licenses: [REFERENCES.md](REFERENCES.md)
+- Performance budgets and measurements: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
 - Contributor/agent rulebook: [AGENTS.md](AGENTS.md)
 
 ## Screenshots
 
 Phase 5, captured in the in-app browser (fixed 851×651 viewport):
 
-| First-run wizard | First demo generation |
-| --- | --- |
+| First-run wizard                                                             | First demo generation                                                       |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | ![Welcome wizard with hardware scan](docs/screenshots/p5-wizard-welcome.png) | ![Demo result ready to open in Studio](docs/screenshots/p5-wizard-done.png) |
 
-| Studio | Generation result | Two-up compare |
-| --- | --- | --- |
+| Studio                                                                       | Generation result                                               | Two-up compare                                            |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
 | ![Studio image mode with param form](docs/screenshots/p5-studio-desktop.png) | ![Studio gallery result](docs/screenshots/p5-studio-result.png) | ![Lightbox compare view](docs/screenshots/p5-compare.png) |
 
 Phase 6, captured in the in-app browser against the fake ComfyUI replay server (deterministic stand-in outputs, not real inference):
 
-| Local generation via ComfyUI | Missing-model guidance |
-| --- | --- |
+| Local generation via ComfyUI                                                                         | Missing-model guidance                                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | ![Studio result produced by the local ComfyUI bridge](docs/screenshots/p6-studio-comfyui-result.png) | ![ComfyUI panel naming each missing model file and where to put it](docs/screenshots/p6-comfy-missing-models-detail.png) |
 
 Phase 8, captured in the in-app browser with the Mock provider:
 
-| Imported App result | Unified Library search |
-| --- | --- |
+| Imported App result                                                                            | Unified Library search                                                                           |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | ![Imported Cinematic Shot App after a successful Demo run](docs/screenshots/p8-app-result.png) | ![Library filtering Apps, Presets, Projects, and Assets](docs/screenshots/p8-library-search.png) |
 
 ## License

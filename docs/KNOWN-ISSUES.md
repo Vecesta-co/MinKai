@@ -8,7 +8,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-002 | P1       | Fixed  | Fix now  | Remote providers accepted loopback/private SSRF targets.                   |
 | MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).             |
 | MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
-| MK-P9-005 | P2       | Open   | Fix now  | Studio Gallery renders every asset instead of virtualizing 5,000 items.    |
+| MK-P9-005 | P2       | Fixed  | Fix now  | Studio Gallery mounted every asset instead of virtualizing 5,000 items.    |
 | MK-P9-006 | P2       | Open   | Backlog  | Interactive Canvas editor and 200-node UI gate are missing Phase 7 work.   |
 | MK-P9-007 | P2       | Fixed  | Fix now  | Coverage thresholds and CI Playwright enforcement were absent.             |
 | MK-P9-008 | P2       | Fixed  | Fix now  | Studio test raced model reconciliation under coverage.                     |
@@ -19,6 +19,8 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-013 | P2       | Fixed  | Fix now  | `pnpm check` redundantly rebuilt outputs and hit OneDrive file locks.      |
 | MK-P9-014 | P2       | Fixed  | Fix now  | Settings card headings skipped from `h1` to `h3`.                          |
 | MK-P9-015 | P2       | Fixed  | Fix now  | Custom dialogs and the command palette lost or leaked keyboard focus.      |
+| MK-P9-016 | P3       | Open   | Backlog  | The single production JavaScript chunk still triggers Vite's size warning. |
+| MK-P9-017 | P3       | Fixed  | Fix now  | The bundle audit dropped the first path character on Windows.              |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -58,16 +60,19 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 
 - **Reproduce:** load Studio with 5,000 persisted assets.
 - **Expected:** only a viewport-sized window of asset cards is mounted, with stable keyboard access to the full result set.
-- **Actual:** `Gallery` maps every filtered item into the DOM.
-- **Evidence:** `apps/web/src/components/studio/gallery.tsx`.
+- **Actual before fix:** `Gallery` mapped every filtered item into the DOM.
+- **Resolution:** render the responsive grid through `@tanstack/react-virtual`, keep asset IDs as stable keys, dynamically measure card heights, and reset scrolling when filters or sorting change. Home/End move the scroll region to the first/last asset without mounting the full result set.
+- **Evidence:** `apps/web/test/gallery.test.tsx` mounts fewer than 80 figures for 5,000 assets (14 Gallery tests passed). `tests/e2e/gallery-performance.spec.ts` proves fewer than 80 figures, a scroll height above 100,000 px, and working Home/End navigation in Chromium and Firefox (2 passed).
+- **Evidence:** `apps/web/src/components/studio/virtual-gallery-grid.tsx`, `apps/web/src/components/studio/gallery.tsx`, and `docs/PERFORMANCE.md`.
 
 ## MK-P9-006 — Canvas editor/performance gate is absent
 
 - **Reproduce:** open `/canvas` and attempt to add, connect, or edit nodes.
 - **Expected:** Phase 7's interactive editor supports graph authoring and a measured 200-node workflow.
 - **Actual:** the route renders an empty state; only graph compilation and server execution APIs exist.
-- **Decision:** backlog to the existing Phase 7 carry-over. Phase 9 will test graph execution through APIs/Apps and report the UI gate as not met rather than claim it passed.
-- **Evidence:** `apps/web/src/pages/canvas.tsx`, `docs/ARCHITECTURE.md`.
+- **Measured subset:** `pnpm perf:canvas` validates and compiles a deterministic chain of 200 nodes and 199 typed text edges in 2.2 ms median and 7.9 ms maximum over 20 measured runs. This proves the graph core only; it does not measure React rendering, pan/zoom, selection, or editor interaction.
+- **Decision:** backlog to the existing Phase 7 carry-over. Phase 9 tests graph execution through APIs/Apps and reports the interactive 200-node UI gate as not met rather than claim it passed.
+- **Evidence:** `apps/web/src/pages/canvas.tsx`, `scripts/benchmark-canvas.mjs`, `docs/ARCHITECTURE.md`, and `docs/PERFORMANCE.md`.
 
 ## MK-P9-007 — Coverage and browser CI gates are absent
 
@@ -143,3 +148,19 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Actual:** custom dialogs allowed Tab into the page behind them; the image viewer and command palette did not reliably restore focus after closing.
 - **Resolution:** add a shared Tab/Shift+Tab boundary handler to the custom dialogs, capture and restore prior focus for the palette, wizard, and image viewer, and retain the drawer's existing trigger restoration.
 - **Evidence:** `apps/web/src/lib/focus-trap.ts`, `apps/web/src/components/app-shell.tsx`, `apps/web/src/components/onboarding/welcome-wizard.tsx`, `apps/web/src/components/studio/lightbox.tsx`, and `tests/e2e/accessibility.spec.ts` on Chromium and Firefox.
+
+## MK-P9-016 — Vite warns about the production JavaScript chunk
+
+- **Reproduce:** run `pnpm build`.
+- **Expected:** bundle growth is governed by explicit, tested budgets and any remaining warning is recorded.
+- **Actual:** Vite emits its default warning for the single approximately 715 KB JavaScript chunk; the enforced 750,000-byte project budget passes.
+- **Decision:** backlog. Splitting the application is a follow-up optimization, not required to make the Phase 9 budget enforceable.
+- **Evidence:** `scripts/check-bundle-size.mjs`, `.github/workflows/ci.yml`, and `docs/PERFORMANCE.md`.
+
+## MK-P9-017 — Bundle audit truncates Windows paths
+
+- **Reproduce:** run `pnpm perf:bundle` on Windows before the fix.
+- **Expected:** each reported filename starts with `assets/` or `index.html`.
+- **Actual:** slicing after `dist.length + 1` removed the separator and the first path character, producing names such as `ssets/...` and `ndex.html`.
+- **Resolution:** slice at `dist.length`; the stored directory URL already ends with a platform separator.
+- **Evidence:** `scripts/check-bundle-size.mjs` and the successful Windows `pnpm perf` run recorded in `docs/PERFORMANCE.md`.

@@ -1,19 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Columns2, Download, ImageOff, Images, RefreshCw, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
+import { Columns2, ImageOff, Images, RefreshCw, Search, Star } from 'lucide-react';
 import type { Job } from '@minkai/shared';
 import { Badge, Button, EmptyState, Input, Skeleton, cn } from '@minkai/ui';
 import type { GalleryItem } from '@/lib/use-studio-history';
-import { AssetMedia } from './asset-media';
 import { Select } from './controls';
 import { Lightbox } from './lightbox';
+import { VirtualGalleryGrid } from './virtual-gallery-grid';
 
 function captionOf(item: GalleryItem): string {
   const prompt = item.job && typeof item.job.input.prompt === 'string' ? item.job.input.prompt : '';
   return prompt || 'Generated image';
-}
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 type Sort = 'newest' | 'oldest';
@@ -66,7 +62,9 @@ export function Gallery({
   }, [items, query, favoritesOnly, sort, modelName]);
 
   function toggleSelect(id: string): void {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id].slice(-2)));
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id].slice(-2),
+    );
   }
 
   function openCompare(): void {
@@ -80,12 +78,12 @@ export function Gallery({
     }
   }
 
-  const iconButton = 'size-7 rounded-md bg-black/55 text-white backdrop-blur hover:bg-black/75 hover:text-white';
-
   return (
     <section aria-label="Gallery" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Gallery</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Gallery
+        </h2>
         <Badge variant="secondary">{items.length}</Badge>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {selected.length === 2 ? (
@@ -94,7 +92,10 @@ export function Gallery({
             </Button>
           ) : null}
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               aria-label="Search gallery"
               value={query}
@@ -111,18 +112,32 @@ export function Gallery({
           >
             <Star aria-hidden className={cn(favoritesOnly && 'fill-current')} /> Favorites
           </Button>
-          <Select aria-label="Sort gallery" value={sort} onChange={(event) => setSort(event.target.value as Sort)} className="h-8 w-auto">
+          <Select
+            aria-label="Sort gallery"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as Sort)}
+            className="h-8 w-auto"
+          >
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
           </Select>
-          <Button variant="ghost" size="icon" className="size-8" aria-label="Refresh gallery" onClick={onRefresh}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Refresh gallery"
+            onClick={onRefresh}
+          >
             <RefreshCw aria-hidden />
           </Button>
         </div>
       </div>
 
       {error ? (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           <span>{error}</span>
           <Button size="sm" variant="outline" onClick={onRefresh}>
             Try again
@@ -161,67 +176,17 @@ export function Gallery({
           }
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((item, i) => {
-            const isSelected = selected.includes(item.asset.id);
-            const caption = captionOf(item);
-            const job = item.job;
-            return (
-              <figure
-                key={item.asset.id}
-                className={cn(
-                  'group relative overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md',
-                  isSelected && 'ring-2 ring-primary',
-                )}
-              >
-                <div className="relative aspect-square">
-                  <button type="button" onClick={() => setIndex(i)} aria-label={`Open ${caption}`} className="absolute inset-0 block">
-                    <AssetMedia asset={item.asset} alt={caption} variant="thumb" className="size-full transition-transform duration-300 group-hover:scale-[1.04]" />
-                  </button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={cn(iconButton, 'absolute left-2 top-2', item.asset.favorite && 'text-amber-400')}
-                    aria-label={item.asset.favorite ? 'Unfavorite' : 'Favorite'}
-                    aria-pressed={item.asset.favorite}
-                    onClick={() => onFavorite(item.asset.id, !item.asset.favorite)}
-                  >
-                    <Star aria-hidden className={cn(item.asset.favorite && 'fill-current')} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={cn(iconButton, 'absolute right-2 top-2', isSelected && 'bg-primary text-primary-foreground hover:bg-primary')}
-                    aria-label={isSelected ? 'Deselect for compare' : 'Select for compare'}
-                    aria-pressed={isSelected}
-                    onClick={() => toggleSelect(item.asset.id)}
-                  >
-                    <Check aria-hidden />
-                  </Button>
-                  <div className="absolute bottom-2 right-2 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                    <a href={`/api/assets/${item.asset.id}/file`} download aria-label="Download" className={cn(iconButton, 'inline-flex items-center justify-center')}>
-                      <Download aria-hidden className="size-4" />
-                    </a>
-                    {job ? (
-                      <Button variant="ghost" size="icon" className={iconButton} aria-label="Reuse settings" onClick={() => onReuse(job)}>
-                        <RotateCcw aria-hidden />
-                      </Button>
-                    ) : null}
-                    <Button variant="ghost" size="icon" className={iconButton} aria-label="Delete" onClick={() => onRemove(item.asset.id)}>
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                </div>
-                <figcaption className="flex flex-col gap-0.5 p-2">
-                  <p className="truncate text-xs font-medium">{caption}</p>
-                  <p className="truncate text-[10px] text-muted-foreground">
-                    {item.job ? modelName(item.job.modelId) : 'Unknown model'} · {shortDate(item.asset.createdAt)}
-                  </p>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
+        <VirtualGalleryGrid
+          items={filtered}
+          selected={selected}
+          resetKey={`${query}\u0000${favoritesOnly}\u0000${sort}`}
+          onOpen={setIndex}
+          onToggleSelect={toggleSelect}
+          onFavorite={onFavorite}
+          onRemove={onRemove}
+          onReuse={onReuse}
+          modelName={modelName}
+        />
       )}
 
       {index !== null ? (

@@ -209,14 +209,15 @@ Phase 8 introduces no new package, external API, third-party asset, or copied im
 
 ## Phase 9 hardening and test tooling (added 2026-11-28)
 
-Official documentation consulted before configuring tooling: [Playwright introduction](https://playwright.dev/docs/intro), [Playwright web servers](https://playwright.dev/docs/test-webserver), [Vitest V8 coverage](https://vitest.dev/guide/coverage), [pnpm audit](https://pnpm.io/cli/audit), [pnpm licenses](https://pnpm.io/cli/licenses), and [pnpm overrides](https://pnpm.io/settings/dependency-resolution#overrides).
+Official documentation consulted before configuring tooling: [Playwright introduction](https://playwright.dev/docs/intro), [Playwright web servers](https://playwright.dev/docs/test-webserver), [Vitest V8 coverage](https://vitest.dev/guide/coverage), [pnpm audit](https://pnpm.io/cli/audit), [pnpm licenses](https://pnpm.io/cli/licenses), [pnpm overrides](https://pnpm.io/settings/dependency-resolution#overrides), and [TanStack Virtual introduction](https://tanstack.com/virtual/latest/docs/introduction) / [Virtualizer API](https://tanstack.com/virtual/latest/docs/api/virtualizer).
 
-| Source              | URL                                               | License       | How we use it                                           | Status                                                             |
-| ------------------- | ------------------------------------------------- | ------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
-| @playwright/test    | https://www.npmjs.com/package/@playwright/test    | Apache-2.0    | Chromium/Firefox end-to-end journeys (dev only)         | VERIFIED 2026-11-28; installed LICENSE read                        |
-| @vitest/coverage-v8 | https://www.npmjs.com/package/@vitest/coverage-v8 | MIT           | V8 line coverage and thresholds (dev only)              | VERIFIED 2026-11-28; installed LICENSE read                        |
-| minimatch           | https://www.npmjs.com/package/minimatch           | BlueOak-1.0.0 | Patched 11.0.1 override for vulnerable 10.x transitives | VERIFIED 2026-11-28; installed LICENSE.md read                     |
-| zod (root tooling)  | https://www.npmjs.com/package/zod                 | MIT           | Validate pnpm's external license-inventory JSON         | VERIFIED 2026-11-28; same pinned package as application boundaries |
+| Source                  | URL                                                   | License       | How we use it                                                               | Status                                                             |
+| ----------------------- | ----------------------------------------------------- | ------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| @playwright/test        | https://www.npmjs.com/package/@playwright/test        | Apache-2.0    | Chromium/Firefox end-to-end journeys (dev only)                             | VERIFIED 2026-11-28; installed LICENSE read                        |
+| @vitest/coverage-v8     | https://www.npmjs.com/package/@vitest/coverage-v8     | MIT           | V8 line coverage and thresholds (dev only)                                  | VERIFIED 2026-11-28; installed LICENSE read                        |
+| minimatch               | https://www.npmjs.com/package/minimatch               | BlueOak-1.0.0 | Patched 11.0.1 override for vulnerable 10.x transitives                     | VERIFIED 2026-11-28; installed LICENSE.md read                     |
+| zod (root tooling)      | https://www.npmjs.com/package/zod                     | MIT           | Validate pnpm's external license-inventory JSON                             | VERIFIED 2026-11-28; same pinned package as application boundaries |
+| @tanstack/react-virtual | https://www.npmjs.com/package/@tanstack/react-virtual | MIT           | Windowed Gallery rendering for 5,000 assets (3.14.28; virtual-core 3.19.13) | VERIFIED 2026-11-28; official docs and installed LICENSE read      |
 
 Dependency remediation uses exact pnpm overrides: `@esbuild-kit/core-utils>esbuild: 0.25.12` and affected `minimatch@>=7.0.0 <11.0.1` edges to `11.0.1`. `pnpm audit --json` reports zero vulnerabilities after remediation. The unused runtime `shadcn` package was removed; no source uses the custom variants from its CSS import.
 
