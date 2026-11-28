@@ -19,6 +19,8 @@ import { errorHandler, notFoundHandler } from './errors.js';
 import { createHardwareSystem, type HardwareSystem } from './hardware/setup.js';
 import { JobEngine } from './jobs/engine.js';
 import { ProviderRegistry } from './providers/registry.js';
+import { PresetService } from './presets/service.js';
+import { PresetStore } from './presets/store.js';
 import { registerAssetRoutes } from './routes/assets.js';
 import { registerAppRoutes } from './routes/apps.js';
 import { registerCanvasRoutes } from './routes/canvas.js';
@@ -28,6 +30,7 @@ import { registerLlmRoutes } from './routes/llm.js';
 import { registerModelRoutes } from './routes/models.js';
 import { registerProjectRoutes } from './routes/projects.js';
 import { registerProviderRoutes } from './routes/providers.js';
+import { registerPresetRoutes } from './routes/presets.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { createSessionToken, registerSecurity } from './security.js';
 import { SseManager } from './sse.js';
@@ -96,6 +99,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   await engine.start();
   const canvas = createCanvasRunner({ engine, assets, registry, vault, db, sse });
   const appService = new AppService(new AppStore(db), canvas, logger);
+  const presetService = new PresetService(new PresetStore(db));
   await appService.seedBuiltins();
 
   app.get('/api/health', async (): Promise<Health> => {
@@ -119,6 +123,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   registerAssetRoutes(app, assets);
   registerCanvasRoutes(app, canvas);
   registerAppRoutes(app, appService);
+  registerPresetRoutes(app, presetService);
 
   app.addHook('onClose', async () => {
     engine.stop();

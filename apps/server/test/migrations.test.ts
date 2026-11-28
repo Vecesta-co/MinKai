@@ -15,7 +15,7 @@ describe('migrations', () => {
       );
       const names = tables.rows.map((row) => String(row.name));
       expect(names).toEqual(
-        expect.arrayContaining(['settings', 'providers', 'jobs', 'assets', 'projects', 'apps']),
+        expect.arrayContaining(['settings', 'providers', 'jobs', 'assets', 'projects', 'apps', 'presets']),
       );
 
       const before = await client.execute('SELECT COUNT(*) AS n FROM __drizzle_migrations');

@@ -34,6 +34,19 @@ export type UpdatePresetBody = z.infer<typeof updatePresetBodySchema>;
 export const setPresetFavoriteBodySchema = z.object({ favorite: z.boolean() }).strict();
 export type SetPresetFavoriteBody = z.infer<typeof setPresetFavoriteBodySchema>;
 
+export const presetIdParamsSchema = z.object({
+  id: z.string().min(1).max(100),
+}).strict();
+
+export const presetImportBodySchema = z.object({
+  content: z.string().min(1).max(MAX_JSON_BYTES),
+}).strict();
+
+export const presetImportResultSchema = z.object({
+  imported: z.number().int().nonnegative(),
+}).strict();
+export type PresetImportResult = z.infer<typeof presetImportResultSchema>;
+
 export const presetListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   tag: z.string().trim().max(24).optional(),

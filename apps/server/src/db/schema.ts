@@ -73,3 +73,10 @@ export const apps = sqliteTable('apps', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
+
+export const presets = sqliteTable('presets', {
+  id: text('id').primaryKey(),
+  definition: text('definition').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
