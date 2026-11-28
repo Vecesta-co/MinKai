@@ -15,6 +15,7 @@ import {
   projectSchema,
   providerInfoSchema,
   providerTestResultSchema,
+  uploadAssetBodySchema,
 } from '../src/index.js';
 
 const now = '2026-11-12T08:30:00.000Z';
@@ -215,6 +216,13 @@ describe('assetSchema', () => {
       createdAt: now,
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('uploadAssetBodySchema', () => {
+  it('accepts the base64 size ceiling and rejects larger reference uploads', () => {
+    expect(uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_000) }).success).toBe(true);
+    expect(uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_001) }).success).toBe(false);
   });
 });
 

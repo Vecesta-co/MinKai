@@ -141,6 +141,25 @@ describe('requestJson', () => {
   });
 });
 
+describe('redirect policy', () => {
+  it('refuses redirects for JSON, empty, upload and download requests by default', async () => {
+    fetchMock.mockRejectedValue(new TypeError('redirect refused'));
+    const requests = [
+      () => requestJson('https://provider.test/jobs', (value) => value),
+      () => requestNoContent('https://provider.test/cancel'),
+      () => uploadBytes('https://storage.test/upload', new Uint8Array([1]), 'image/png'),
+      () => requestBytes('https://cdn.test/asset.png'),
+    ];
+
+    for (const request of requests) {
+      await expect(request()).rejects.toMatchObject({ code: 'provider-down' });
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetchMock.mock.calls) expect(init?.redirect).toBe('error');
+  });
+});
+
 describe('HTTP error taxonomy', () => {
   it.each([
     [401, 'auth'],

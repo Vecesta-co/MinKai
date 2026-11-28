@@ -174,6 +174,47 @@ describe('provider settings routes', () => {
     }
   });
 
+  it('rejects loopback, private and mapped private targets for every hosted provider', async () => {
+    ctx = await createTestApp();
+    for (const id of ['mock-hosted', 'fal', 'replicate', 'higgsfield']) {
+      for (const baseUrl of [
+        'http://127.0.0.1:8787',
+        'http://10.0.0.8',
+        'http://172.16.0.1',
+        'http://192.168.1.2',
+        'http://[::1]:8787',
+        'http://[fd00::1]',
+        'http://[::ffff:127.0.0.1]',
+      ]) {
+        const res = await ctx.app.inject({
+          method: 'PUT',
+          url: `/api/providers/${id}/settings`,
+          headers: auth(),
+          payload: { baseUrl },
+        });
+        expect(res.statusCode, `${id} ${baseUrl}`).toBe(400);
+        expect(apiErrorSchema.parse(res.json()).error.code).toBe('BLOCKED_ADDRESS');
+      }
+    }
+  });
+
+  it('keeps private LAN targets available to local providers', async () => {
+    ctx = await createTestApp();
+    for (const [id, baseUrl] of [
+      ['comfyui', 'http://192.168.1.20:8188'],
+      ['openai-compatible', 'http://10.0.0.20:11434/v1'],
+    ]) {
+      const res = await ctx.app.inject({
+        method: 'PUT',
+        url: `/api/providers/${id}/settings`,
+        headers: auth(),
+        payload: { baseUrl },
+      });
+      expect(res.statusCode, id).toBe(200);
+      expect(providerSettingsSchema.parse(res.json()).baseUrl).toBe(baseUrl);
+    }
+  });
+
   it('rejects an unknown provider and a missing session token', async () => {
     ctx = await createTestApp();
     const unknown = await ctx.app.inject({

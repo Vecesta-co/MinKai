@@ -12,6 +12,7 @@ import type { Asset, CreateJobBody, Job } from '@minkai/shared';
 import type { AssetStore } from '../assets/store.js';
 import type { Db } from '../db/index.js';
 import { AppError } from '../errors.js';
+import { assertProviderBaseUrl } from '../providers/configured.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { readProviderSettings } from '../providers/settings.js';
 import type { SseManager } from '../sse.js';
@@ -285,6 +286,7 @@ export class JobEngine {
       throw new ProviderError('auth', `No API key configured for ${providerId}.`);
     }
     const settings = await readProviderSettings(this.db, providerId);
+    await assertProviderBaseUrl(this.registry, providerId, settings.baseUrl);
     const cacheKey = JSON.stringify({ apiKey, settings });
     const cached = this.providers.get(providerId);
     if (cached && cached.cacheKey === cacheKey) return cached.provider;

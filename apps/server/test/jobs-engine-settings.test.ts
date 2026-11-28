@@ -9,16 +9,20 @@ import type {
 import type { Capability, ProviderSettings } from '@minkai/shared';
 import type { ProviderDefinition } from '../src/providers/registry.js';
 import { writeProviderSettings } from '../src/providers/settings.js';
-import { body, cleanupHarness, makeHarness } from './fixtures/engine-harness.js';
+import { body, cleanupHarness, makeHarness, status } from './fixtures/engine-harness.js';
 
 afterEach(cleanupHarness);
 
-function stubDefinition(created: (ProviderSettings | undefined)[], disposed: { count: number }): ProviderDefinition {
+function stubDefinition(
+  created: (ProviderSettings | undefined)[],
+  disposed: { count: number },
+  kind: ProviderDefinition['kind'] = 'local',
+): ProviderDefinition {
   const models: ProviderModel[] = [{ id: 'sd-1.5', name: 'SD 1.5', capability: 'text-to-image' }];
   return {
     id: 'mock-local',
     displayName: 'Stub',
-    kind: 'local',
+    kind,
     requiresKey: false,
     capabilities: ['text-to-image'],
     models,
@@ -27,7 +31,7 @@ function stubDefinition(created: (ProviderSettings | undefined)[], disposed: { c
       const provider: Provider = {
         id: 'mock-local',
         displayName: 'Stub',
-        kind: 'local',
+        kind,
         capabilities: (): Capability[] => ['text-to-image'],
         listModels: async () => models,
         validateCredentials: async () => undefined,
@@ -65,5 +69,20 @@ describe('JobEngine provider caching with connection settings', () => {
     expect(created).toHaveLength(2);
     expect(created[1]?.baseUrl).toBe('http://127.0.0.1:2222');
     expect(disposed.count).toBe(1);
+  });
+
+  it('revalidates stored hosted URLs before constructing a provider', async () => {
+    const created: (ProviderSettings | undefined)[] = [];
+    const h = await makeHarness({
+      defs: [stubDefinition(created, { count: 0 }, 'hosted')],
+      maxAttempts: 1,
+    });
+    await writeProviderSettings(h.db, 'mock-local', { baseUrl: 'http://127.0.0.1:9999' });
+    const job = await h.engine.createJob(body());
+
+    await h.engine.tick();
+
+    expect(created).toHaveLength(0);
+    expect(await status(h.db, job.id)).toMatchObject({ status: 'failed', errorCode: 'provider-down' });
   });
 });

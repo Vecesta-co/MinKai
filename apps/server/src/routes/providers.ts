@@ -11,9 +11,9 @@ import {
 } from '@minkai/shared';
 import type { Db } from '../db/index.js';
 import { AppError } from '../errors.js';
+import { assertProviderBaseUrl } from '../providers/configured.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { readProviderSettings, writeProviderSettings } from '../providers/settings.js';
-import { assertSafeUrl } from '../ssrf.js';
 import type { KeyVault } from '../vault/store.js';
 
 const idParams = z.object({ id: z.string().min(1) });
@@ -74,7 +74,7 @@ export function registerProviderRoutes(
     const { id } = idParams.parse(request.params);
     if (!registry.get(id)) throw new AppError(404, 'UNKNOWN_PROVIDER', `Unknown provider: ${id}`);
     const settings = providerSettingsSchema.parse(request.body);
-    if (settings.baseUrl !== undefined) await assertSafeUrl(settings.baseUrl);
+    await assertProviderBaseUrl(registry, id, settings.baseUrl);
     return providerSettingsSchema.parse(await writeProviderSettings(db, id, settings));
   });
 
@@ -90,7 +90,7 @@ export function registerProviderRoutes(
     const credentials = apiKey ? { apiKey } : {};
     let provider: Provider | null = null;
     try {
-      if (settings.baseUrl !== undefined) await assertSafeUrl(settings.baseUrl);
+      await assertProviderBaseUrl(registry, id, settings.baseUrl);
       provider = registry.create(id, credentials, settings);
       await provider.validateCredentials(credentials);
       return providerTestResultSchema.parse({ ok: true });

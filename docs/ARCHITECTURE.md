@@ -99,7 +99,7 @@ scripts/             # Dev/build/release scripts
 
 ## Security posture (summary)
 
-Server binds 127.0.0.1; Host-header allow-list plus per-session token; API keys are write-only and masked in the UI; no secrets in git, logs, or API responses; subprocesses spawn with argument arrays, never shell strings; uploads are validated and size-limited; every input-derived path has a traversal guard and every user-supplied URL an SSRF guard.
+Server binds only to loopback; Host-header allow-list plus per-session token; API keys are write-only and masked in the UI; no secrets in git, logs, or API responses; subprocesses spawn with argument arrays, never shell strings; uploads are validated and size-limited; every input-derived path has a traversal guard. Hosted-provider URLs use a public-only SSRF policy, explicitly local providers may use private LAN targets, and provider HTTP requests refuse redirects. The test-linked checklist is in [SECURITY.md](SECURITY.md).
 
 ## Theming
 

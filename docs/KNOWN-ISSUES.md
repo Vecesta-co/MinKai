@@ -5,7 +5,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
 | MK-P9-001 | P1       | Fixed  | Fix now  | `HOST` accepted non-loopback bind addresses.                               |
-| MK-P9-002 | P1       | Open   | Fix now  | Remote providers accept loopback/private SSRF targets.                     |
+| MK-P9-002 | P1       | Fixed  | Fix now  | Remote providers accepted loopback/private SSRF targets.                   |
 | MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).             |
 | MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
 | MK-P9-005 | P2       | Open   | Fix now  | Studio Gallery renders every asset instead of virtualizing 5,000 items.    |
@@ -31,8 +31,10 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 
 - **Reproduce:** send an authenticated `PUT /api/providers/fal/settings` with `{"baseUrl":"http://127.0.0.1:8787"}`.
 - **Expected:** hosted providers reject loopback, RFC1918, and unique-local targets; only explicitly local providers may use them.
-- **Actual:** the request is accepted and stored; the same applies to `10.0.0.1`, `192.168.1.1`, and `fd00::1`.
-- **Evidence:** `apps/server/src/ssrf.ts`, `apps/server/src/routes/providers.ts`, `apps/server/src/providers/configured.ts`.
+- **Actual before fix:** the request was accepted and stored; the same applied to `10.0.0.1`, `192.168.1.1`, and `fd00::1`.
+- **Resolution:** URL validation now defaults to a public-only remote policy. Provider settings, provider tests, configured-provider creation, and job-engine construction select the stricter policy for hosted providers while explicitly local providers retain LAN access. Provider HTTP, upload, and download requests refuse redirects by default.
+- **Evidence:** `apps/server/test/ssrf.test.ts`, `apps/server/test/providers-api.test.ts`, `apps/server/test/jobs-engine-settings.test.ts`, and `packages/providers/test/http.test.ts`; the complete test-linked checklist is `docs/SECURITY.md`.
+- **Gate:** `pnpm check` passed with 91 test files and 789 tests.
 
 ## MK-P9-003 — Vulnerable esbuild transitive dependency
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { synthesizePng } from '@minkai/providers';
-import { apiErrorSchema, assetSchema, jobSchema, type Asset } from '@minkai/shared';
+import { apiErrorSchema, assetSchema, jobSchema, MAX_REFERENCE_IMAGE_BYTES, type Asset } from '@minkai/shared';
 import { authHeaders, fastRegistry, hostHeader, jobBody, waitForJob } from './fixtures/api-helpers.js';
 import { createTestApp, type TestContext } from './helpers.js';
 
@@ -100,6 +100,16 @@ describe('POST /api/assets (reference upload)', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(apiErrorSchema.parse(res.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a decoded reference image over the byte limit', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const data = Buffer.alloc(MAX_REFERENCE_IMAGE_BYTES + 1);
+    const res = await ctx.app.inject({
+      method: 'POST', url: '/api/assets', headers: authHeaders(ctx), payload: referencePayload('image/png', data),
+    });
+    expect(res.statusCode).toBe(413);
+    expect(apiErrorSchema.parse(res.json()).error.code).toBe('REFERENCE_TOO_LARGE');
   });
 
   it('rejects bytes that are not a readable image', async () => {

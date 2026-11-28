@@ -8,8 +8,8 @@ export interface HttpRequestOptions {
   body?: unknown;
   // Multipart bodies let fetch set the boundary header itself.
   form?: FormData;
-  // User-configured local servers use 'error' so a redirect cannot bounce a
-  // request (and its auth header) to a host the SSRF guard never checked.
+  // Requests default to 'error' so a redirect cannot bounce credentials or
+  // bytes to a host the SSRF guard never checked.
   redirect?: 'follow' | 'error' | 'manual';
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -55,7 +55,7 @@ async function requestRaw(url: string, opts: HttpRequestOptions): Promise<RawRes
     const res = await fetch(url, {
       method: opts.method ?? 'GET',
       ...requestBody(opts),
-      redirect: opts.redirect,
+      redirect: opts.redirect ?? 'error',
       signal: controller.signal,
     });
     return { status: res.status, ok: res.ok, text: await res.text() };
@@ -164,6 +164,7 @@ export async function uploadBytes(
       method: 'PUT',
       headers: { 'content-type': contentType },
       body: data,
+      redirect: 'error',
       signal: controller.signal,
     });
     if (!res.ok) throw httpError(res.status, safeJson(await res.text()));
@@ -202,7 +203,7 @@ export async function requestBytes(
     const res = await fetch(url, {
       method: opts.method ?? 'GET',
       headers: opts.headers,
-      redirect: opts.redirect,
+      redirect: opts.redirect ?? 'error',
       signal: controller.signal,
     });
     if (!res.ok) throw httpError(res.status, safeJson(await res.text()));

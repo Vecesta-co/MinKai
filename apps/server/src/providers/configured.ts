@@ -6,6 +6,17 @@ import type { KeyVault } from '../vault/store.js';
 import type { ProviderRegistry } from './registry.js';
 import { readProviderSettings } from './settings.js';
 
+export async function assertProviderBaseUrl(
+  registry: ProviderRegistry,
+  id: string,
+  baseUrl: string | undefined,
+): Promise<void> {
+  if (baseUrl === undefined) return;
+  const def = registry.get(id);
+  if (!def) throw new AppError(404, 'UNKNOWN_PROVIDER', `Unknown provider: ${id}`);
+  await assertSafeUrl(baseUrl, { policy: def.kind === 'hosted' ? 'remote' : 'local' });
+}
+
 // Builds a provider with its stored connection settings and optional vault
 // secret, re-validating the base URL (DNS) at the point of use.
 export async function createConfiguredProvider(
@@ -21,7 +32,7 @@ export async function createConfiguredProvider(
     throw new AppError(400, 'KEY_REQUIRED', `No API key configured for ${id}.`);
   }
   const settings = await readProviderSettings(db, id);
-  if (settings.baseUrl !== undefined) await assertSafeUrl(settings.baseUrl);
+  await assertProviderBaseUrl(registry, id, settings.baseUrl);
   return registry.create(id, apiKey ? { apiKey } : {}, settings);
 }
 

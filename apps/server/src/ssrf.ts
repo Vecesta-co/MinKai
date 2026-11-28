@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import { AppError } from './errors.js';
 
 export type LookupFn = (hostname: string) => Promise<{ address: string; family: number }[]>;
+export type SafeUrlPolicy = 'local' | 'remote';
 
 const defaultLookup: LookupFn = async (hostname) => {
   const results = await dnsLookup(hostname, { all: true, verbatim: true });
@@ -26,16 +27,25 @@ function ipv4Octets(address: string): number[] | null {
   return octets;
 }
 
-// MinKai is local-first: loopback, private LAN and public hosts are all valid
-// provider targets. We block only the ranges used for SSRF pivots — cloud
-// metadata, link-local, multicast, reserved and the unspecified address.
-function isBlockedIPv4(octets: number[]): boolean {
+function isPrivateIPv4(a: number, b: number): boolean {
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+function isBlockedIPv4(octets: number[], policy: SafeUrlPolicy): boolean {
   const a = octets[0] ?? 0;
   const b = octets[1] ?? 0;
   if (a === 0) return true; // 0.0.0.0/8 "this network"
   if (a === 169 && b === 254) return true; // 169.254/16 link-local + metadata
-  if (a >= 224 && a <= 239) return true; // 224/4 multicast
-  if (a >= 240) return true; // 240/4 reserved + 255.255.255.255 broadcast
+  if (a >= 224) return true; // multicast, reserved and broadcast
+  if (policy === 'remote') {
+    if (isPrivateIPv4(a, b)) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64/10 shared address space
+    if (a === 192 && b === 0) return true; // 192.0.0/24 IETF protocol assignments
+    if (a === 192 && b === 2) return true; // documentation
+    if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+    if (a === 198 && b === 51) return true; // documentation
+    if (a === 203 && b === 0) return true; // documentation
+  }
   return false;
 }
 
@@ -75,42 +85,50 @@ function expandIPv6(address: string): number[] | null {
   return hextets.length === 8 ? hextets : null;
 }
 
-function isBlockedIPv6(hextets: number[]): boolean {
+function isBlockedIPv6(hextets: number[], policy: SafeUrlPolicy): boolean {
   const first = hextets[0] ?? 0;
+  const second = hextets[1] ?? 0;
   const h6 = hextets[6] ?? 0;
   const h7 = hextets[7] ?? 0;
   if (hextets.every((h) => h === 0)) return true; // :: unspecified
-  if (hextets.slice(0, 7).every((h) => h === 0) && h7 === 1) return false; // ::1 loopback
+  if (hextets.slice(0, 7).every((h) => h === 0) && h7 === 1) return policy === 'remote'; // ::1 loopback
   const mapped = hextets.slice(0, 5).every((h) => h === 0) && hextets[5] === 0xffff;
   const compatible = hextets.slice(0, 6).every((h) => h === 0);
   if (mapped || compatible) {
-    return isBlockedIPv4([(h6 >> 8) & 0xff, h6 & 0xff, (h7 >> 8) & 0xff, h7 & 0xff]);
+    return isBlockedIPv4([(h6 >> 8) & 0xff, h6 & 0xff, (h7 >> 8) & 0xff, h7 & 0xff], policy);
+  }
+  if (policy === 'remote') {
+    if ((first & 0xe000) !== 0x2000) return true; // outside global unicast 2000::/3
+    if (first === 0x2001 && second === 0x0db8) return true; // documentation
+    if (first === 0x2001 && second === 0) return true; // Teredo and special assignments
+    if (first === 0x2002) return true; // 6to4 can embed a private IPv4 target
+    return false;
   }
   if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
   // fd00:ec2::254 — AWS IPv6 instance metadata.
-  if (first === 0xfd00 && hextets[1] === 0x0ec2 && hextets.slice(2, 7).every((h) => h === 0) && h7 === 0x0254) {
+  if (first === 0xfd00 && second === 0x0ec2 && hextets.slice(2, 7).every((h) => h === 0) && h7 === 0x0254) {
     return true;
   }
   return false;
 }
 
-export function isBlockedAddress(address: string): boolean {
+export function isBlockedAddress(address: string, policy: SafeUrlPolicy = 'remote'): boolean {
   const family = isIP(address);
   if (family === 4) {
     const octets = ipv4Octets(address);
-    return octets === null ? true : isBlockedIPv4(octets);
+    return octets === null ? true : isBlockedIPv4(octets, policy);
   }
   if (family === 6) {
     const hextets = expandIPv6(address);
-    return hextets === null ? true : isBlockedIPv6(hextets);
+    return hextets === null ? true : isBlockedIPv6(hextets, policy);
   }
   return true;
 }
 
 // Synchronous structural guard: protocol, credentials, query/fragment and any
 // IP literal. Hostnames are not resolved here; assertSafeUrl adds the DNS check.
-export function parseSafeUrl(raw: string): URL {
+export function parseSafeUrl(raw: string, policy: SafeUrlPolicy = 'remote'): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -127,7 +145,7 @@ export function parseSafeUrl(raw: string): URL {
     throw new AppError(400, 'URL_QUERY', 'The base URL must not include a query string or fragment.');
   }
   const host = stripBrackets(url.hostname);
-  if (isIP(host) !== 0 && isBlockedAddress(host)) {
+  if (isIP(host) !== 0 && isBlockedAddress(host, policy)) {
     throw new AppError(400, 'BLOCKED_ADDRESS', 'That address is not allowed for a provider URL.');
   }
   return url;
@@ -135,13 +153,15 @@ export function parseSafeUrl(raw: string): URL {
 
 export interface SafeUrlOptions {
   lookup?: LookupFn;
+  policy?: SafeUrlPolicy;
 }
 
 // Full guard for user-supplied URLs: structural checks plus DNS resolution, so
 // a hostname that points at a blocked address is rejected too. Clients also set
 // redirect:'error', so a validated host cannot bounce the request elsewhere.
 export async function assertSafeUrl(raw: string, options: SafeUrlOptions = {}): Promise<URL> {
-  const url = parseSafeUrl(raw);
+  const policy = options.policy ?? 'remote';
+  const url = parseSafeUrl(raw, policy);
   const host = stripBrackets(url.hostname);
   if (isIP(host) !== 0) return url;
   const lookup = options.lookup ?? defaultLookup;
@@ -155,7 +175,7 @@ export async function assertSafeUrl(raw: string, options: SafeUrlOptions = {}): 
     throw new AppError(400, 'UNRESOLVABLE_HOST', `Could not resolve ${host}. Check the address.`);
   }
   for (const { address } of addresses) {
-    if (isBlockedAddress(address)) {
+    if (isBlockedAddress(address, policy)) {
       throw new AppError(400, 'BLOCKED_ADDRESS', 'That host resolves to an address that is not allowed.');
     }
   }
