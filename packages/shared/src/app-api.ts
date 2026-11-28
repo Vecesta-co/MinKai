@@ -73,3 +73,27 @@ export const appPreviewSchema = z.object({
   }).strict(),
 }).strict();
 export type AppPreview = z.infer<typeof appPreviewSchema>;
+
+export const appNodeStatusSchema = z.enum(['pending', 'running', 'cached', 'succeeded', 'failed', 'skipped', 'canceled']);
+export const appNodeValueSchema = z.object({
+  text: z.string().optional(),
+  assetIds: z.array(z.string()).optional(),
+  kind: z.enum(['image', 'video']).optional(),
+  number: z.number().optional(),
+}).strict();
+
+export const appRunResultSchema = z.object({
+  runId: z.string().min(1),
+  status: z.enum(['succeeded', 'failed', 'canceled']),
+  statuses: z.record(z.string(), appNodeStatusSchema),
+  values: z.record(z.string(), appNodeValueSchema),
+  errors: z.record(z.string(), z.string()),
+}).strict();
+
+export const appRunStatusSchema = z.discriminatedUnion('status', [
+  z.object({ appId: z.string().min(1), status: z.literal('running'), result: z.null() }).strict(),
+  z.object({ appId: z.string().min(1), status: z.literal('finished'), result: appRunResultSchema }).strict(),
+]);
+export type AppRunStatus = z.infer<typeof appRunStatusSchema>;
+
+export const appRunCancelResultSchema = z.object({ canceled: z.literal(true) }).strict();

@@ -4,7 +4,9 @@ import {
   appImportBodySchema,
   appListQuerySchema,
   appRunBodySchema,
+  appRunCancelResultSchema,
   appRunParamsSchema,
+  appRunStatusSchema,
 } from '@minkai/shared';
 import type { AppService } from '../apps/service.js';
 import { AppError } from '../errors.js';
@@ -52,7 +54,7 @@ export function registerAppRoutes(app: FastifyInstance, service: AppService): vo
     const { id, runId } = appRunParamsSchema.parse(request.params);
     const status = service.getRun(runId);
     if (!status || status.appId !== id) throw new AppError(404, 'RUN_NOT_FOUND', `Unknown run: ${runId}`);
-    return status;
+    return appRunStatusSchema.parse(status);
   });
 
   app.post('/api/apps/:id/runs/:runId/cancel', async (request) => {
@@ -60,6 +62,6 @@ export function registerAppRoutes(app: FastifyInstance, service: AppService): vo
     const status = service.getRun(runId);
     if (!status || status.appId !== id) throw new AppError(404, 'RUN_NOT_FOUND', `Unknown run: ${runId}`);
     if (!service.cancel(runId)) throw new AppError(409, 'RUN_NOT_ACTIVE', 'This run has already finished.');
-    return { canceled: true };
+    return appRunCancelResultSchema.parse({ canceled: true });
   });
 }

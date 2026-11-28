@@ -14,6 +14,7 @@ import {
   type AppPreview,
   type AppRecord,
   type AppRunAccepted,
+  type AppRunStatus,
   type AppSource,
   type AppSummary,
   type CanvasGraph,
@@ -22,7 +23,6 @@ import { CompileError, compileGraph, type ExecutionPlan } from '@minkai/workflow
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
 import type { CanvasRunner } from '../canvas/runner.js';
-import type { RunResult } from '../canvas/types.js';
 import { AppError } from '../errors.js';
 import { BUILTIN_APPS } from './builtins.js';
 import { AppStore } from './store.js';
@@ -108,10 +108,6 @@ function matches(record: AppRecord, query: AppListQuery): boolean {
   return [definition.id, definition.name, definition.description, ...definition.tags]
     .some((value) => value.toLowerCase().includes(needle));
 }
-
-export type AppRunStatus =
-  | { appId: string; status: 'running'; result: null }
-  | { appId: string; status: 'finished'; result: RunResult };
 
 export class AppService {
   private readonly runApps = new Map<string, string>();

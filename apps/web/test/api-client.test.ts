@@ -81,6 +81,12 @@ describe('api client', () => {
     );
   });
 
+  it('lists projects newest first from the server', async () => {
+    const fetchMock = stubFetch([{ body: [projectBody] }]);
+    expect(await createApiClient().projects()).toEqual([projectBody]);
+    expect(fetchMock).toHaveBeenCalledWith('/api/projects', expect.anything());
+  });
+
   it('rejects an invalid project name before calling fetch', async () => {
     const fetchMock = stubFetch([]);
     const client = createApiClient();

@@ -1,5 +1,4 @@
 import {
-  apiErrorSchema,
   assetSchema,
   bootstrapSchema,
   comfyPreflightBodySchema,
@@ -41,62 +40,18 @@ import {
   type ProviderSettings,
   type ProviderTestResult,
 } from '@minkai/shared';
-import { z, type ZodType } from 'zod';
+import { z } from 'zod';
+import { request } from './api-http.js';
+
+export { ApiClientError } from './api-http.js';
 
 export const SYSTEM_LIVE_PATH = '/api/system/live';
 export const EVENTS_PATH = '/api/events';
 
-export class ApiClientError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ApiClientError';
-  }
-}
-
-interface RequestOptions {
-  method?: string;
-  body?: unknown;
-  token?: string;
-}
-
-async function request<T>(
-  path: string,
-  schema: ZodType<T>,
-  options: RequestOptions = {},
-): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['content-type'] = 'application/json';
-  if (options.token !== undefined) headers['x-session-token'] = options.token;
-  const res = await fetch(path, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
-  // 204 responses (e.g. DELETE key) have no body; treat empty text as undefined.
-  const text = await res.text();
-  const json: unknown = text.length === 0 ? undefined : JSON.parse(text);
-  if (!res.ok) {
-    const parsed = apiErrorSchema.safeParse(json);
-    throw new ApiClientError(
-      res.status,
-      parsed.success ? parsed.data.error.code : 'UNKNOWN',
-      parsed.success ? parsed.data.error.message : res.statusText,
-    );
-  }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) {
-    throw new ApiClientError(res.status, 'INVALID_RESPONSE', 'Server response failed validation');
-  }
-  return parsed.data;
-}
-
 export interface ApiClient {
   bootstrap(): Promise<Bootstrap>;
   health(): Promise<Health>;
+  projects(): Promise<Project[]>;
   createProject(name: string): Promise<Project>;
   systemProfile(): Promise<HardwareProfile>;
   refreshSystem(): Promise<HardwareProfile>;
@@ -133,6 +88,9 @@ export function createApiClient(): ApiClient {
     },
     health() {
       return request('/api/health', healthSchema);
+    },
+    projects() {
+      return request('/api/projects', z.array(projectSchema));
     },
     async createProject(name: string) {
       return request('/api/projects', projectSchema, {

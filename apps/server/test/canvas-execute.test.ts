@@ -107,6 +107,17 @@ describe('executeNode generation', () => {
     expect(body.params).toMatchObject({ width: 64, steps: 4 });
   });
 
+  it('preserves the generation node negative prompt', async () => {
+    const deps = makeDeps();
+    await executeNode(
+      node('model', { modelId: 'sd-1.5', negativePrompt: 'blurry, cluttered' }),
+      { prompt: { text: 'a harbor' } },
+      deps,
+      opts(),
+    );
+    expect(lastBody(deps).negativePrompt).toBe('blurry, cluttered');
+  });
+
   it('picks image-to-image when an image is connected to an edit model', async () => {
     const deps = makeDeps();
     await executeNode(

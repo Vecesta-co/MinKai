@@ -83,6 +83,7 @@ async function runGeneration(
     modelId,
     capability,
     prompt,
+    negativePrompt: text(node.data.negativePrompt) || undefined,
     params: { ...catalog.defaults, ...dataParams },
     inputs: imageValue?.assetIds ?? [],
     seed,

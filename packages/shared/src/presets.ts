@@ -54,6 +54,7 @@ export const presetListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_PRESETS).optional(),
 }).strict();
 export type PresetListQuery = z.infer<typeof presetListQuerySchema>;
+export type PresetListQueryInput = z.input<typeof presetListQuerySchema>;
 
 export const presetFileSchema = z.object({
   version: z.literal(PRESET_FILE_VERSION),
