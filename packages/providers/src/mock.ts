@@ -130,8 +130,8 @@ export class MockProvider implements Provider {
     if (request.prompt.trim().length === 0) {
       throw new ProviderError('invalid-input', 'Prompt must not be empty.');
     }
-    if (request.capability === 'image-to-image' && request.inputs.length === 0) {
-      throw new ProviderError('invalid-input', 'image-to-image requires at least one input asset.');
+    if ((request.capability === 'image-to-image' || request.capability === 'image-to-video') && request.inputs.length === 0) {
+      throw new ProviderError('invalid-input', `${request.capability} requires at least one input asset.`);
     }
     readSize(request.params, 'width');
     readSize(request.params, 'height');
@@ -202,6 +202,7 @@ export class MockProvider implements Provider {
   private buildResult(request: GenerationRequest): GenerationResult {
     const seed = request.seed ?? fnv1a(request.prompt);
     const metadata: Record<string, unknown> = { provider: this.id, model: request.modelId, seed };
+    if (request.capability.includes('video')) metadata.demoOutput = 'representative-frame';
     if (request.capability === 'text') {
       return {
         assets: [],
@@ -211,7 +212,7 @@ export class MockProvider implements Provider {
     const width = readSize(request.params, 'width');
     const height = readSize(request.params, 'height');
     const salt =
-      request.capability === 'image-to-image'
+      request.capability === 'image-to-image' || request.capability === 'image-to-video'
         ? String(fnv1aBytes(request.inputs[0]?.data ?? new Uint8Array()))
         : undefined;
     const data = synthesizePng({ width, height, seed, prompt: request.prompt, salt });

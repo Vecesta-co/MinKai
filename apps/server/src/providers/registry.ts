@@ -39,8 +39,9 @@ function catalogModels(providerId: string): ProviderModel[] {
 }
 
 const localModels: ProviderModel[] = CATALOG.filter(
-  (model) => model.provider === 'mock-local' && model.capabilities.includes('text-to-image'),
-).map((model) => ({ id: model.id, name: model.name, capability: 'text-to-image' }));
+  (model) => model.provider === 'mock-local',
+).map((model) => ({ id: model.id, name: model.name, capability: model.capabilities[0] ?? 'text-to-image' }));
+const localCapabilities = [...new Set(localModels.map((model) => model.capability))];
 
 export function mockProviderDefinitions(): ProviderDefinition[] {
   return [
@@ -63,7 +64,7 @@ export function mockProviderDefinitions(): ProviderDefinition[] {
       displayName: 'Mock Local (ComfyUI-style)',
       kind: 'local',
       requiresKey: false,
-      capabilities: ['text-to-image'],
+      capabilities: localCapabilities,
       models: localModels,
       verification: 'mock',
       create: () =>
@@ -72,7 +73,7 @@ export function mockProviderDefinitions(): ProviderDefinition[] {
           displayName: 'Mock Local (ComfyUI-style)',
           kind: 'local',
           latencyMs: 1200,
-          capabilities: ['text-to-image'],
+          capabilities: localCapabilities,
           models: localModels,
         }),
     },

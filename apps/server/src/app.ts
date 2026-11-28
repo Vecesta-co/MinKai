@@ -96,6 +96,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   await engine.start();
   const canvas = createCanvasRunner({ engine, assets, registry, vault, db, sse });
   const appService = new AppService(new AppStore(db), canvas, logger);
+  await appService.seedBuiltins();
 
   app.get('/api/health', async (): Promise<Health> => {
     return { status: 'ok', version, uptimeSeconds: Math.round(process.uptime()) };

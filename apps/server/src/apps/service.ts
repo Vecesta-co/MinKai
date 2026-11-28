@@ -24,6 +24,7 @@ import { ZodError } from 'zod';
 import type { CanvasRunner } from '../canvas/runner.js';
 import type { RunResult } from '../canvas/types.js';
 import { AppError } from '../errors.js';
+import { BUILTIN_APPS } from './builtins.js';
 import { AppStore } from './store.js';
 
 const MAX_RUN_MAPS = 100;
@@ -120,6 +121,13 @@ export class AppService {
     private readonly runner: CanvasRunner,
     private readonly logger: Logger,
   ) {}
+
+  async seedBuiltins(): Promise<void> {
+    const existing = new Set((await this.store.list()).map((record) => record.definition.id));
+    for (const definition of BUILTIN_APPS) {
+      if (!existing.has(definition.id)) await this.create(definition, 'builtin');
+    }
+  }
 
   async list(query: AppListQuery): Promise<AppSummary[]> {
     const records = await this.store.list();

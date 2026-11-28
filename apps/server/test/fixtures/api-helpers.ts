@@ -12,17 +12,21 @@ export function authHeaders(ctx: TestContext): Record<string, string> {
 // A registry whose mock-local provider finishes in milliseconds so API tests
 // can drive a full generation with real timers instead of waiting seconds.
 export function fastRegistry(latencyMs = 5): ProviderRegistry {
-  const models = [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' as const }];
+  const models = [
+    { id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' as const },
+    { id: 'wan-2.1-t2v-1.3b', name: 'Wan 2.1 T2V 1.3B', capability: 'text-to-video' as const },
+  ];
+  const capabilities = ['text-to-image', 'text-to-video'] as const;
   return new ProviderRegistry([
     {
       id: 'mock-local',
       displayName: 'Fast Local',
       kind: 'local',
       requiresKey: false,
-      capabilities: ['text-to-image'],
+      capabilities: [...capabilities],
       models,
       create: () =>
-        new MockProvider({ id: 'mock-local', kind: 'local', latencyMs, capabilities: ['text-to-image'], models }),
+        new MockProvider({ id: 'mock-local', kind: 'local', latencyMs, capabilities: [...capabilities], models }),
     },
   ]);
 }

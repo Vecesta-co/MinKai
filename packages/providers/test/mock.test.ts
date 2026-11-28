@@ -104,6 +104,27 @@ describe('MockProvider determinism', () => {
       provider.submit(imageRequest({ capability: 'image-to-image', modelId: 'mock-image-edit' })),
     ).rejects.toMatchObject({ code: 'invalid-input' });
   });
+
+  it('renders a representative frame for Demo video and requires an image for image-to-video', async () => {
+    const provider = new MockProvider({
+      latencyMs: 1,
+      capabilities: ['text-to-video', 'image-to-video'],
+      models: [
+        { id: 'demo-t2v', name: 'Demo T2V', capability: 'text-to-video' },
+        { id: 'demo-i2v', name: 'Demo I2V', capability: 'image-to-video' },
+      ],
+    });
+    const video = imageRequest({
+      capability: 'text-to-video',
+      modelId: 'demo-t2v',
+      params: { width: 64, height: 36, frames: 25, fps: 16 },
+    });
+    const data = await runToSuccess(provider, video);
+    const png = PNG.sync.read(Buffer.from(data));
+    expect({ width: png.width, height: png.height }).toEqual({ width: 64, height: 36 });
+    await expect(provider.submit({ ...video, capability: 'image-to-video', modelId: 'demo-i2v' }))
+      .rejects.toMatchObject({ code: 'invalid-input' });
+  });
 });
 
 describe('MockProvider timing and failures', () => {

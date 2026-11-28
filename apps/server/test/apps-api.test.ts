@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { apiErrorSchema, MAX_JSON_BYTES, type AppDefinition } from '@minkai/shared';
+import { apiErrorSchema, appSummarySchema, MAX_JSON_BYTES, type AppDefinition } from '@minkai/shared';
+import { BUILTIN_APPS } from '../src/apps/builtins.js';
 import { authHeaders, fastRegistry, hostHeader } from './fixtures/api-helpers.js';
 import { createTestApp, type TestContext } from './helpers.js';
 
@@ -89,7 +90,7 @@ describe('App library API', () => {
     expect(listed.statusCode).toBe(200);
     expect(listed.json()).toMatchObject([{ id: 'lantern-study', name: 'Lantern Study', fieldCount: 2, nodeCount: 3 }]);
 
-    const filtered = await ctx.app.inject({ method: 'GET', url: '/api/apps?category=video', headers });
+    const filtered = await ctx.app.inject({ method: 'GET', url: '/api/apps?q=lantern&category=video', headers });
     expect(filtered.json()).toEqual([]);
 
     const duplicate = await ctx.app.inject({ method: 'POST', url: '/api/apps', headers, payload: appFile() });
@@ -108,7 +109,8 @@ describe('App library API', () => {
     const headers = authHeaders(ctx);
     const content = JSON.stringify(appFile());
     const before = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers });
-    expect(before.json()).toEqual([]);
+    expect(before.json()).toHaveLength(BUILTIN_APPS.length);
+    expect((before.json() as Array<{ id: string }>).some((app) => app.id === 'lantern-study')).toBe(false);
 
     const preview = await ctx.app.inject({ method: 'POST', url: '/api/apps/import/preview', headers, payload: { content } });
     expect(preview.statusCode).toBe(200);
@@ -118,7 +120,7 @@ describe('App library API', () => {
       plan: { nodeCount: 3, edgeCount: 2, generations: [{ nodeId: 'model', providerId: 'mock-local' }] },
     });
     const stillBefore = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers });
-    expect(stillBefore.json()).toEqual([]);
+    expect(stillBefore.json()).toHaveLength(BUILTIN_APPS.length);
 
     const imported = await ctx.app.inject({ method: 'POST', url: '/api/apps/import', headers, payload: { content } });
     expect(imported.statusCode).toBe(201);
@@ -147,13 +149,45 @@ describe('App library API', () => {
       expect(errorCode(response)).toBe(testCase.code);
     }
     const listed = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers });
-    expect(listed.json()).toEqual([]);
+    expect(listed.json()).toHaveLength(BUILTIN_APPS.length);
   });
 
   it('requires authentication for App mutations', async () => {
     ctx = await createTestApp({}, undefined, fastRegistry());
     const response = await ctx.app.inject({ method: 'POST', url: '/api/apps', headers: hostHeader, payload: appFile() });
     expect(response.statusCode).toBe(401);
+  });
+});
+
+describe('Built-in Apps', () => {
+  it('seeds seven original Apps with two or three exposed fields', async () => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const response = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers: hostHeader });
+    expect(response.statusCode).toBe(200);
+    const builtins = appSummarySchema.array().parse(response.json()).filter((app) => app.source === 'builtin');
+    expect(builtins).toHaveLength(7);
+    expect(builtins.map((app) => app.id)).toEqual(expect.arrayContaining(BUILTIN_APPS.map((app) => app.id)));
+    for (const definition of BUILTIN_APPS) {
+      expect(definition.fields.length).toBeGreaterThanOrEqual(2);
+      expect(definition.fields.length).toBeLessThanOrEqual(3);
+      expect(builtins.find((app) => app.id === definition.id)?.fieldCount).toBe(definition.fields.length);
+    }
+  });
+
+  it.each(BUILTIN_APPS)('$name runs in Demo mode with its default form values', async (definition) => {
+    ctx = await createTestApp({}, undefined, fastRegistry());
+    const headers = authHeaders(ctx);
+    const accepted = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/apps/${definition.id}/run`,
+      headers,
+      payload: { values: {} },
+    });
+    expect(accepted.statusCode).toBe(202);
+    const { runId } = accepted.json() as { runId: string };
+    const status = await waitForAppRun(definition.id, runId);
+    expect(status.result?.status).toBe('succeeded');
+    expect(status.result?.values.output?.assetIds).toHaveLength(1);
   });
 });
 
