@@ -14,6 +14,33 @@ Phase 9 requires clean-clone checks on Linux, macOS, and Windows plus a manual p
 
 The Ubuntu jobs additionally enforce `pnpm perf` and all Chromium/Firefox Playwright journeys. A configured matrix is not evidence that a remote run passed; record the actual commit and CI run URL in the Phase Report after pushing.
 
+## Automated Windows checkout evidence
+
+Observed on 2026-11-28 from a fresh local clone of commit `4f8b1db` at `C:\Users\pc\AppData\Local\Temp\MinKai Phase9 路径`, using Node v24.22.1 and pnpm 12.18.0:
+
+```text
+pnpm install --frozen-lockfile
+Packages: +348
+Done in 1m 20.1s using pnpm v12.18.0
+
+pnpm check && pnpm test:e2e (cycle 1)
+Test Files 92 passed (92)
+Tests 799 passed (799)
+26 passed (1.8m)
+
+pnpm check && pnpm test:e2e (cycle 2)
+Test Files 92 passed (92)
+Tests 799 passed (799)
+26 passed (1.7m)
+
+pnpm check && pnpm test:e2e (cycle 3)
+Test Files 92 passed (92)
+Tests 799 passed (799)
+26 passed (1.7m)
+```
+
+Each cycle also passed all six accents in both modes, `catalog:check` (15 models), the four license-script tests, and the 336-package license audit. Git checked the generated catalog barrel out as CRLF in this clone, exercising the MK-P9-018 fix. These are three consecutive local clean-checkout runs, not remote CI results; no Git remote is configured, so Linux/macOS/Windows hosted CI remains UNVERIFIED.
+
 ## Automated path coverage
 
 Two existing file-backed suites now create their temporary data directories with both a space and the Unicode characters `路径`:

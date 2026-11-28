@@ -96,3 +96,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Per-family cinema rule authoring UI; wording is data-editable today and snapshot-tested
 - Library pagination/virtualization and bulk asset actions beyond the current 200-job caption lookup
 - Demo video playback: Motion Study intentionally returns a representative image until a real video path is verified
+
+## Parked during Phase 9 (2026-11-28)
+
+- Normalize Prettier formatting across the 306 files reported by MK-P9-020 in a dedicated mechanical change; keep that cleanup separate from hardening fixes.

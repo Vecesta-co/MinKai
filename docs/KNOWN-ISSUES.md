@@ -2,6 +2,16 @@
 
 Defects found during the hardening campaign. Severity: **P0** blocks all use or risks data loss; **P1** is a security/reliability defect or critical-journey failure; **P2** materially affects a required gate; **P3** is a minor or documented limitation. Decisions are **fix now**, **backlog**, or **won't fix**.
 
+| Severity  |  Found |  Fixed |  Open |
+| --------- | -----: | -----: | ----: |
+| P0        |      0 |      0 |     0 |
+| P1        |      3 |      3 |     0 |
+| P2        |     14 |     13 |     1 |
+| P3        |      3 |      1 |     2 |
+| **Total** | **20** | **17** | **3** |
+
+Open items are MK-P9-006 (P2, backlog), MK-P9-016 (P3, backlog), and MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
+
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
 | MK-P9-001 | P1       | Fixed  | Fix now  | `HOST` accepted non-loopback bind addresses.                               |
