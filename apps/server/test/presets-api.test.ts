@@ -28,6 +28,7 @@ function presetBody(overrides: Partial<CreatePresetBody> = {}): CreatePresetBody
     capability: 'text-to-image',
     params: { width: 64, height: 64, steps: 4, guidance: 7 },
     inputs: [],
+    seed: 42,
     tags: [' Night ', 'night', 'Portrait'],
     favorite: false,
     ...overrides,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Job, ModelInfo } from '@minkai/shared';
+import { cinemaSettingsSchema, type CinemaSettings, type Job, type ModelInfo, type Preset } from '@minkai/shared';
 import { MANAGED_KEYS } from './param-schema';
 
 export type StudioMode = 'image' | 'video';
@@ -16,6 +16,7 @@ export interface StudioSettings {
   seed: number | null;
   batchCount: number;
   referenceAssetId: string | null;
+  cinema: CinemaSettings;
 }
 
 export const IMAGE_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4'] as const;
@@ -36,6 +37,7 @@ const studioSettingsSchema = z.object({
   seed: z.number().int().nonnegative().nullable(),
   batchCount: z.number().int().min(1).max(MAX_BATCH),
   referenceAssetId: z.string().nullable(),
+  cinema: cinemaSettingsSchema.default({}),
 });
 
 export function clamp(value: number, min: number, max: number): number {
@@ -82,6 +84,7 @@ export function defaultSettings(model: ModelInfo, mode: StudioMode): StudioSetti
     seed: null,
     batchCount: 1,
     referenceAssetId: null,
+    cinema: {},
   };
 }
 
@@ -107,37 +110,59 @@ export function saveSettings(settings: StudioSettings): void {
 // Rebuild the form from a past job so "reuse settings" restores everything the
 // user can edit. Managed keys are re-derived from the stored params.
 export function settingsFromJob(job: Job, models: ModelInfo[]): StudioSettings | null {
-  const model = models.find((entry) => entry.id === job.modelId);
+  return settingsFromRequest({
+    modelId: job.modelId,
+    capability: job.capability,
+    prompt: job.input.prompt,
+    negativePrompt: job.input.negativePrompt,
+    params: job.input.params,
+    inputs: job.input.inputs,
+    seed: job.input.seed,
+  }, models);
+}
+
+export function settingsFromPreset(preset: Preset, models: ModelInfo[]): StudioSettings | null {
+  return settingsFromRequest(preset, models);
+}
+
+type RestorableGeneration = {
+  modelId: string;
+  capability: Preset['capability'];
+  prompt: unknown;
+  negativePrompt: unknown;
+  params: unknown;
+  inputs: unknown;
+  seed?: unknown;
+};
+
+function settingsFromRequest(input: RestorableGeneration, models: ModelInfo[]): StudioSettings | null {
+  const model = models.find((entry) => entry.id === input.modelId);
   if (!model) return null;
-  const mode: StudioMode =
-    job.capability === 'text-to-video' || job.capability === 'image-to-video' ? 'video' : 'image';
-  const stored = (typeof job.input.params === 'object' && job.input.params !== null ? job.input.params : {}) as Record<
-    string,
-    unknown
-  >;
+  const mode: StudioMode = input.capability === 'text-to-video' || input.capability === 'image-to-video' ? 'video' : 'image';
+  const stored = (typeof input.params === 'object' && input.params !== null ? input.params : {}) as Record<string, unknown>;
   const params: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(stored)) {
     if (!MANAGED_KEYS.includes(key)) params[key] = value;
   }
   const fps = typeof stored.fps === 'number' && stored.fps > 0 ? stored.fps : 16;
-  const duration =
-    typeof stored.duration === 'number'
-      ? stored.duration
-      : typeof stored.frames === 'number'
-        ? Math.round(stored.frames / fps)
-        : 5;
-  const inputs = Array.isArray(job.input.inputs) ? job.input.inputs : [];
+  const duration = typeof stored.duration === 'number'
+    ? stored.duration
+    : typeof stored.frames === 'number'
+      ? Math.round(stored.frames / fps)
+      : 5;
+  const inputs = Array.isArray(input.inputs) ? input.inputs : [];
   const firstInput = inputs[0];
   return {
     mode,
     modelId: model.id,
-    prompt: typeof job.input.prompt === 'string' ? job.input.prompt : '',
-    negativePrompt: typeof job.input.negativePrompt === 'string' ? job.input.negativePrompt : '',
+    prompt: typeof input.prompt === 'string' ? input.prompt : '',
+    negativePrompt: typeof input.negativePrompt === 'string' ? input.negativePrompt : '',
     params,
     aspectRatio: typeof stored.aspect_ratio === 'string' ? stored.aspect_ratio : nearestRatio(stored.width, stored.height),
     duration: clamp(duration, 1, 60),
-    seed: typeof job.input.seed === 'number' ? job.input.seed : null,
+    seed: typeof input.seed === 'number' ? input.seed : null,
     batchCount: 1,
     referenceAssetId: typeof firstInput === 'string' ? firstInput : null,
+    cinema: {},
   };
 }

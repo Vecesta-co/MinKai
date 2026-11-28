@@ -18,6 +18,7 @@ export const presetSchema = z.object({
   capability: capabilitySchema,
   params: paramsSchema.default({}),
   inputs: z.array(z.string().min(1).max(100)).max(8).default([]),
+  seed: z.number().int().nonnegative().max(4_294_967_295).optional(),
   tags: z.array(tagSchema).max(8).default([]),
   favorite: z.boolean().default(false),
   createdAt: z.iso.datetime(),

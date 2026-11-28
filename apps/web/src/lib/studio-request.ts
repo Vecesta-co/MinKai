@@ -1,4 +1,4 @@
-import type { Capability, CreateJobBody, ModelInfo } from '@minkai/shared';
+import { compileCinemaPrompt, hasCinemaSettings, type Capability, type CreateJobBody, type ModelInfo } from '@minkai/shared';
 import { clamp, type StudioMode, type StudioSettings } from './studio-settings';
 
 // Local catalog models carry width/height; hosted models carry aspect_ratio.
@@ -79,7 +79,9 @@ export function buildJobBodies(settings: StudioSettings, model: ModelInfo): Crea
     }
   }
 
-  const prompt = settings.prompt.trim();
+  const prompt = hasCinemaSettings(settings.cinema)
+    ? compileCinemaPrompt({ prompt: settings.prompt, settings: settings.cinema }, model.id)
+    : settings.prompt.trim();
   const negativePrompt = settings.negativePrompt.trim();
   const inputs = hasReference && settings.referenceAssetId ? [settings.referenceAssetId] : [];
   const bodies: CreateJobBody[] = [];

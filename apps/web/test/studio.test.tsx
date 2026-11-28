@@ -110,6 +110,8 @@ function stubApi() {
       if (url === '/api/jobs?limit=100') return json([]);
       if (url === '/api/assets') return json([]);
       if (url === '/api/jobs' && method === 'POST') return json(QUEUED, 201);
+      if (url === '/api/apps' && method === 'POST') return json({ definition: body, source: 'published', createdAt: now, updatedAt: now }, 201);
+      if (url === '/api/presets' && method === 'POST') return json({ ...body, id: 'p1', createdAt: now, updatedAt: now }, 201);
       if (url === '/api/jobs/j1/cancel' && method === 'POST') return json({ ...QUEUED, status: 'canceled' });
       if (url === '/api/assets?jobId=j1') return json(state.assets);
       return json({ error: { code: 'NOT_FOUND', message: `Unexpected request: ${url}` } }, 404);
@@ -230,5 +232,57 @@ describe('StudioPage demo generation', () => {
     expect(await screen.findByLabelText('Steps')).toBeDefined();
     expect(screen.getByLabelText('Guidance')).toBeDefined();
     expect(screen.queryByLabelText('Width')).toBeNull();
+  });
+
+  it('compiles cinema controls into the generated job prompt', async () => {
+    const state = stubApi();
+    renderPage();
+    await screen.findByLabelText('Prompt');
+    fireEvent.click(screen.getByText('Cinema controls'));
+    fireEvent.change(screen.getByLabelText('Shot type'), { target: { value: 'close-up' } });
+    fireEvent.change(screen.getByLabelText('Focal length'), { target: { value: '85' } });
+    await generateWith('A lantern in the rain');
+    await waitFor(() => {
+      const post = state.calls.find((call) => call.url === '/api/jobs' && call.method === 'POST');
+      expect(post?.body).toMatchObject({ prompt: expect.stringContaining('Cinematic direction:') });
+      expect((post?.body as { prompt?: string })?.prompt).toContain('85mm');
+    });
+  });
+
+  it('publishes selected Studio parameters as an App', async () => {
+    const state = stubApi();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'A quiet harbor' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Steps/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish App' }));
+    await waitFor(() => {
+      const post = state.calls.find((call) => call.url === '/api/apps' && call.method === 'POST');
+      expect(post?.body).toMatchObject({
+        name: 'Stable Diffusion 1.5 App',
+        fields: expect.arrayContaining([
+          expect.objectContaining({ id: 'scene', path: 'text' }),
+          expect.objectContaining({ id: 'param-steps', path: 'params.steps', defaultValue: 20 }),
+        ]),
+      });
+      expect(post?.headers['x-session-token']).toBe('test-token');
+    });
+  });
+
+  it('saves the effective prompt model and parameters as a preset', async () => {
+    const state = stubApi();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'A quiet harbor' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByLabelText('Preset name'), { target: { value: 'Harbor Look' } });
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'Harbor, calm' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save preset' }));
+    await waitFor(() => {
+      const post = state.calls.find((call) => call.url === '/api/presets' && call.method === 'POST');
+      expect(post?.body).toMatchObject({
+        name: 'Harbor Look', prompt: 'A quiet harbor', modelId: 'sd-1.5',
+        providerId: 'mock-local', params: { steps: 20 }, tags: ['harbor', 'calm'],
+      });
+    });
   });
 });

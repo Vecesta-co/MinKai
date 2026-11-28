@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Asset, CreateJobBody, Job, ModelInfo } from '@minkai/shared';
+import type { Asset, CreateJobBody, Job, ModelInfo, Preset } from '@minkai/shared';
 import { toast } from '@minkai/ui';
 import { ApiClientError, createApiClient } from './api-client';
 import { describeError } from './provider-error';
@@ -9,12 +9,14 @@ import {
   loadSettings,
   saveSettings,
   settingsFromJob,
+  settingsFromPreset,
   type StudioMode,
   type StudioSettings,
 } from './studio-settings';
 import { useHardwareProfile } from './use-hardware-profile';
 import { useStudioHistory, type StudioHistory } from './use-studio-history';
 import { useStudioModels, type StudioModels } from './use-studio-models';
+import { useStudioReference } from './use-studio-reference';
 
 const EMPTY_SETTINGS: StudioSettings = {
   mode: 'image',
@@ -27,19 +29,8 @@ const EMPTY_SETTINGS: StudioSettings = {
   seed: null,
   batchCount: 1,
   referenceAssetId: null,
+  cinema: {},
 };
-
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      resolve(result.slice(result.indexOf(',') + 1));
-    };
-    reader.onerror = () => reject(new Error('Could not read the file.'));
-    reader.readAsDataURL(file);
-  });
-}
 
 function guidanceFrom(error: unknown): ReturnType<typeof describeError> {
   return describeError(
@@ -58,6 +49,7 @@ function keepAcrossModel(current: StudioSettings, base: StudioSettings): StudioS
     seed: current.seed,
     batchCount: current.batchCount,
     referenceAssetId: current.referenceAssetId,
+    cinema: current.cinema,
   };
 }
 
@@ -83,6 +75,7 @@ export interface StudioApi {
   cancel: (id: string) => Promise<void>;
   retry: (job: Job) => Promise<void>;
   reuse: (job: Job) => void;
+  applyPreset: (preset: Preset) => boolean;
   dismiss: (id: string) => void;
 }
 
@@ -91,8 +84,6 @@ export function useStudio(): StudioApi {
   const history = useStudioHistory();
   const hardware = useHardwareProfile();
   const [settings, setSettings] = useState<StudioSettings>(() => loadSettings() ?? EMPTY_SETTINGS);
-  const [reference, setReference] = useState<Asset | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [sessionIds, setSessionIds] = useState<string[]>([]);
   const initialized = useRef(false);
@@ -119,36 +110,19 @@ export function useStudio(): StudioApi {
     [models.models, settings.modelId],
   );
 
-  // Restore a persisted reference image once history (or a direct fetch) has it.
-  useEffect(() => {
-    const id = settings.referenceAssetId;
-    if (id === null) {
-      setReference(null);
-      return;
-    }
-    if (reference?.id === id) return;
-    const known = history.assets.find((asset) => asset.id === id);
-    if (known) {
-      setReference(known);
-      return;
-    }
-    let cancelled = false;
-    createApiClient()
-      .getAsset(id)
-      .then((asset) => {
-        if (!cancelled) setReference(asset);
-      })
-      .catch(() => {
-        if (!cancelled) setReference(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [settings.referenceAssetId, reference?.id, history.assets]);
-
   const update = useCallback((patch: Partial<StudioSettings>): void => {
     setSettings((current) => ({ ...current, ...patch }));
   }, []);
+
+  const reportError = useCallback((error: unknown): void => {
+    toast.error(guidanceFrom(error).message);
+  }, []);
+  const { reference, uploading, uploadReference, clearReference } = useStudioReference(
+    settings.referenceAssetId,
+    history.assets,
+    update,
+    reportError,
+  );
 
   const setMode = useCallback(
     (mode: StudioMode): void => {
@@ -180,28 +154,6 @@ export function useStudio(): StudioApi {
     update({ seed: Math.floor(Math.random() * 2_147_483_647) });
   }, [update]);
 
-  const uploadReference = useCallback(
-    async (file: File): Promise<void> => {
-      setUploading(true);
-      try {
-        const dataBase64 = await fileToBase64(file);
-        const asset = await createApiClient().uploadAsset(file.type, dataBase64);
-        setReference(asset);
-        update({ referenceAssetId: asset.id });
-      } catch (error) {
-        toast.error(guidanceFrom(error).message);
-      } finally {
-        setUploading(false);
-      }
-    },
-    [update],
-  );
-
-  const clearReference = useCallback((): void => {
-    setReference(null);
-    update({ referenceAssetId: null });
-  }, [update]);
-
   const track = useCallback((job: Job): void => {
     history.ingest(job);
     setSessionIds((prev) => [job.id, ...prev.filter((id) => id !== job.id)]);
@@ -218,14 +170,14 @@ export function useStudio(): StudioApi {
       toast.error('Add an API key for this provider first.');
       return;
     }
-    const bodies = buildJobBodies(settings, model);
-    const capability = bodies[0]?.capability;
-    if (capability && capabilityNeedsReference(capability) && settings.referenceAssetId === null) {
-      toast.error('This model needs a reference image — drop one in first.');
-      return;
-    }
     setGenerating(true);
     try {
+      const bodies = buildJobBodies(settings, model);
+      const capability = bodies[0]?.capability;
+      if (capability && capabilityNeedsReference(capability) && settings.referenceAssetId === null) {
+        toast.error('This model needs a reference image — drop one in first.');
+        return;
+      }
       const client = createApiClient();
       for (const body of bodies) track(await client.createJob(body));
     } catch (error) {
@@ -283,6 +235,17 @@ export function useStudio(): StudioApi {
     [models.models],
   );
 
+  const applyPreset = useCallback(
+    (preset: Preset): boolean => {
+      const next = settingsFromPreset(preset, models.models);
+      if (!next) return false;
+      setSettings(next);
+      toast.success(`Loaded “${preset.name}”.`);
+      return true;
+    },
+    [models.models],
+  );
+
   const dismiss = useCallback((id: string): void => {
     setSessionIds((prev) => prev.filter((entry) => entry !== id));
   }, []);
@@ -320,6 +283,7 @@ export function useStudio(): StudioApi {
     cancel,
     retry,
     reuse,
+    applyPreset,
     dismiss,
   };
 }

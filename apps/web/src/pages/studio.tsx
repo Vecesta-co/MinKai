@@ -1,22 +1,48 @@
-import { useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { useCallback, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { ImageOff } from 'lucide-react';
-import { Button, Card, CardContent, EmptyState, Skeleton } from '@minkai/ui';
+import { Button, Card, CardContent, EmptyState, Skeleton, toast } from '@minkai/ui';
+import { CinemaControls } from '@/components/studio/cinema-controls';
 import { Gallery } from '@/components/studio/gallery';
 import { GenerationControls } from '@/components/studio/generation-controls';
 import { ModelPicker } from '@/components/studio/model-picker';
 import { ParamForm } from '@/components/studio/param-form';
 import { ProgressCards } from '@/components/studio/progress-cards';
 import { PromptDock } from '@/components/studio/prompt-dock';
+import { PublishAppPanel } from '@/components/studio/publish-app-panel';
 import { ReferenceDropzone } from '@/components/studio/reference-dropzone';
+import { SavePresetPanel } from '@/components/studio/save-preset-panel';
 import { StudioHeader } from '@/components/studio/studio-header';
 import { capabilityNeedsReference, pickCapability } from '@/lib/studio-request';
+import { createPhase8ApiClient } from '@/lib/phase8-api';
 import { useStudio } from '@/lib/use-studio';
 
 export function StudioPage() {
   const studio = useStudio();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { models, history, settings, selectedModel } = studio;
+  const presetId = searchParams.get('preset');
+  const applyPreset = studio.applyPreset;
+
+  useEffect(() => {
+    if (!presetId || !models.ready) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('preset');
+    setSearchParams(next, { replace: true });
+    let cancelled = false;
+    createPhase8ApiClient()
+      .preset(presetId)
+      .then((preset) => {
+        if (!cancelled && !applyPreset(preset)) toast.error('This preset uses a model that is not available.');
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) toast.error(caught instanceof Error ? caught.message : 'Could not load this preset.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [presetId, models.ready, applyPreset, searchParams, setSearchParams]);
 
   const profile = studio.profile.kind === 'ready' ? studio.profile.profile : null;
   const modeModels = models.modeModels(settings.mode);
@@ -132,7 +158,21 @@ export function StudioPage() {
                 onRandomizeSeed={studio.randomizeSeed}
                 onReset={studio.resetParams}
               />
+              <CinemaControls
+                settings={settings.cinema}
+                onChange={(cinema) => studio.update({ cinema })}
+              />
               {selectedModel ? <ParamForm model={selectedModel} values={settings.params} onChange={setParam} /> : null}
+              {selectedModel ? (
+                <>
+                  <SavePresetPanel settings={settings} model={selectedModel} />
+                  <PublishAppPanel
+                    settings={settings}
+                    model={selectedModel}
+                    onPublished={(app) => navigate(`/apps?app=${encodeURIComponent(app.id)}`)}
+                  />
+                </>
+              ) : null}
             </CardContent>
           </Card>
         </div>
