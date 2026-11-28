@@ -5,5 +5,12 @@ export default defineConfig({
     name: 'catalog',
     environment: 'node',
     include: ['test/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: '../../coverage/catalog',
+      thresholds: { lines: 85 },
+    },
   },
 });

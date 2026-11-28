@@ -20,7 +20,7 @@ const permissiveLicenses = new Set([
   '(MIT OR CC0-1.0)',
 ]);
 
-// Existing transitive/test-only exceptions are reviewed in ADR-014. New packages
+// Existing transitive/test-only exceptions are reviewed in ADR-015. New packages
 // and license changes fail closed rather than inheriting an exception by scope.
 const exceptions = [
   { name: '@img/sharp-win32-x64', license: 'Apache-2.0 AND LGPL-3.0-or-later' },
@@ -82,7 +82,7 @@ function main() {
       console.error(`${violation.name}@${violation.versions.join(',')}: ${violation.license}`);
     }
     throw new Error(
-      `${result.violations.length} package license(s) are not permissive or approved in ADR-014.`,
+      `${result.violations.length} package license(s) are not permissive or approved in ADR-015.`,
     );
   }
 }

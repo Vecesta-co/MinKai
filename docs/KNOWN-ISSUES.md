@@ -2,15 +2,18 @@
 
 Defects found during the hardening campaign. Severity: **P0** blocks all use or risks data loss; **P1** is a security/reliability defect or critical-journey failure; **P2** materially affects a required gate; **P3** is a minor or documented limitation. Decisions are **fix now**, **backlog**, or **won't fix**.
 
-| ID        | Severity | Status | Decision | Summary                                                                  |
-| --------- | -------- | ------ | -------- | ------------------------------------------------------------------------ |
-| MK-P9-001 | P1       | Open   | Fix now  | `HOST` accepts non-loopback bind addresses.                              |
-| MK-P9-002 | P1       | Open   | Fix now  | Remote providers accept loopback/private SSRF targets.                   |
-| MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).           |
-| MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).          |
-| MK-P9-005 | P2       | Open   | Fix now  | Studio Gallery renders every asset instead of virtualizing 5,000 items.  |
-| MK-P9-006 | P2       | Open   | Backlog  | Interactive Canvas editor and 200-node UI gate are missing Phase 7 work. |
-| MK-P9-007 | P2       | Open   | Fix now  | Coverage thresholds and CI Playwright enforcement are absent.            |
+| ID        | Severity | Status | Decision | Summary                                                                    |
+| --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
+| MK-P9-001 | P1       | Open   | Fix now  | `HOST` accepts non-loopback bind addresses.                                |
+| MK-P9-002 | P1       | Open   | Fix now  | Remote providers accept loopback/private SSRF targets.                     |
+| MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).             |
+| MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
+| MK-P9-005 | P2       | Open   | Fix now  | Studio Gallery renders every asset instead of virtualizing 5,000 items.    |
+| MK-P9-006 | P2       | Open   | Backlog  | Interactive Canvas editor and 200-node UI gate are missing Phase 7 work.   |
+| MK-P9-007 | P2       | Open   | Fix now  | Coverage thresholds and CI Playwright enforcement are absent.              |
+| MK-P9-008 | P2       | Fixed  | Fix now  | Studio test raced model reconciliation under coverage.                     |
+| MK-P9-009 | P2       | Fixed  | Fix now  | Hosted uploads/downloads ignored external cancellation signals.            |
+| MK-P9-010 | P2       | Fixed  | Fix now  | Parallel Vitest workers made a spawned CLI test flaky on OneDrive/Windows. |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -62,4 +65,32 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Reproduce:** inspect the Phase 8 `vitest.config.ts`, project configs, and `.github/workflows/ci.yml`.
 - **Expected:** server/shared/providers/catalog/workflows/web coverage thresholds are enforced and Chromium plus Firefox run the critical journeys in CI.
 - **Actual:** Vitest has no coverage thresholds and CI runs only `pnpm check`.
-- **Evidence:** `vitest.config.ts`, `.github/workflows/ci.yml`.
+- **Resolution:** run each package from its own root so V8 measures `src` only, excluding built `dist` files and test helpers; enforce line floors in each package config.
+- **Source-only baseline:** server 91.96% (floor 80%), web 83.27% (60%), shared 96.06% (85%), providers 89.71% (85%), catalog 100% (85%), workflows 92.85% (85%).
+- **Risk-first gaps addressed:** provider HTTP transport (63.29% baseline) now covers malformed bodies, 429/auth mapping, external cancellation, truncated downloads, and stalled streams; reference upload/drop handling (24.32%/25% baseline) now covers restore, upload success/failure, MIME rejection, drag/drop, and removal. Higgsfield signed-upload branches and server setup helpers remain the largest line-coverage gaps; branch coverage is reported but is not a Phase 9 floor.
+- **Verified coverage:** server 91.96% (floor 80%), web 85.86% (60%), shared 96.06% (85%), providers 92.98% (85%), catalog 100% (85%), workflows 92.85% (85%). Every source-only line gate passes.
+- **Evidence:** `pnpm test:coverage`, the six package `vitest.config.ts` files, `packages/providers/test/http.test.ts`, `apps/web/test/use-studio-reference.test.tsx`, and `apps/web/test/reference-dropzone.test.tsx`. Browser CI enforcement remains open under this defect.
+
+## MK-P9-008 — Studio test races model reconciliation
+
+- **Reproduce:** run `pnpm test:coverage` with V8 instrumentation before the fix.
+- **Expected:** the test enters a prompt only after Studio has reconciled its selected model.
+- **Actual:** the test could type before the reconciliation effect completed; the effect then restored the empty default prompt and Generate remained disabled.
+- **Resolution:** wait for the Model selector to hold `sd-1.5` before typing, then assert the actual Generate precondition.
+- **Evidence:** `apps/web/test/studio.test.tsx`.
+
+## MK-P9-009 — Hosted transfers ignore external cancellation
+
+- **Reproduce:** start `uploadBytes` or `requestBytes` with an `AbortSignal`, then abort the caller while fetch is pending.
+- **Expected:** the signal aborts the internal request controller and the operation rejects with `canceled`.
+- **Actual:** neither function subscribed to the external signal, so the request continued until its own timeout or completion.
+- **Resolution:** wire external abort into both controllers, honor pre-aborted signals, and remove listeners in `finally`; add cancellation regressions for uploads and downloads.
+- **Evidence:** `packages/providers/src/http.ts`, `packages/providers/test/http.test.ts`.
+
+## MK-P9-010 — Spawned CLI test flakes under parallel Windows workers
+
+- **Reproduce:** run `pnpm check` from a OneDrive-backed Windows workspace with parallel Vitest workers; observed 2026-11-28.
+- **Expected:** every suite run is deterministic and completes without filesystem-dependent startup failures.
+- **Actual:** one run passed 767/768 tests; `vault-rotate-cli.test.ts` failed while its child Node process read Zod's package manifest with `ERR_INVALID_PACKAGE_CONFIG: resource busy or locked`.
+- **Resolution:** serialize Vitest test files (`maxWorkers: 1`) so spawned CLI tests do not contend with other workers for OneDrive-backed dependency manifests; verify the targeted CLI test and the full gate.
+- **Evidence:** `vitest.config.ts`, `apps/server/test/vault-rotate-cli.test.ts`, and the full `pnpm check` result.

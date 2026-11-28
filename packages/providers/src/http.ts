@@ -17,10 +17,16 @@ export interface HttpRequestOptions {
   onErrorBody?: (status: number, json: unknown) => ProviderError | undefined;
 }
 
-function requestBody(opts: HttpRequestOptions): { headers?: Record<string, string>; body?: string | FormData } {
+function requestBody(opts: HttpRequestOptions): {
+  headers?: Record<string, string>;
+  body?: string | FormData;
+} {
   if (opts.form !== undefined) return { headers: opts.headers, body: opts.form };
   if (opts.body === undefined) return { headers: opts.headers };
-  return { headers: { 'content-type': 'application/json', ...opts.headers }, body: JSON.stringify(opts.body) };
+  return {
+    headers: { 'content-type': 'application/json', ...opts.headers },
+    body: JSON.stringify(opts.body),
+  };
 }
 
 interface RawResponse {
@@ -54,8 +60,12 @@ async function requestRaw(url: string, opts: HttpRequestOptions): Promise<RawRes
     });
     return { status: res.status, ok: res.ok, text: await res.text() };
   } catch (cause) {
-    if (opts.signal?.aborted) throw new ProviderError('canceled', 'Generation canceled.', { cause });
-    if (timedOut) throw new ProviderError('timeout', `Provider did not respond within ${timeoutMs} ms.`, { cause });
+    if (opts.signal?.aborted)
+      throw new ProviderError('canceled', 'Generation canceled.', { cause });
+    if (timedOut)
+      throw new ProviderError('timeout', `Provider did not respond within ${timeoutMs} ms.`, {
+        cause,
+      });
     throw new ProviderError('provider-down', 'Could not reach the provider.', { cause });
   } finally {
     clearTimeout(timer);
@@ -91,7 +101,8 @@ export function httpError(status: number, json: unknown): ProviderError {
   const message = providerMessage(json, status);
   if (status === 401 || status === 403) return new ProviderError('auth', message);
   if (status === 429) return new ProviderError('rate-limit', message);
-  if (status === 400 || status === 404 || status === 422) return new ProviderError('invalid-input', message);
+  if (status === 400 || status === 404 || status === 422)
+    return new ProviderError('invalid-input', message);
   return new ProviderError('provider-down', message);
 }
 
@@ -106,12 +117,19 @@ export async function requestJson<T>(
   const json = safeJson(raw.text);
   if (!raw.ok) throw opts.onErrorBody?.(raw.status, json) ?? httpError(raw.status, json);
   if (json === undefined) {
-    throw new ProviderError('provider-down', `Provider returned malformed JSON (HTTP ${raw.status}).`);
+    throw new ProviderError(
+      'provider-down',
+      `Provider returned malformed JSON (HTTP ${raw.status}).`,
+    );
   }
   try {
     return parse(json);
   } catch (cause) {
-    throw new ProviderError('provider-down', 'Provider response did not match the expected shape.', { cause });
+    throw new ProviderError(
+      'provider-down',
+      'Provider response did not match the expected shape.',
+      { cause },
+    );
   }
 }
 
@@ -136,6 +154,11 @@ export async function uploadBytes(
     timedOut = true;
     controller.abort();
   }, timeoutMs);
+  const onExternalAbort = (): void => controller.abort();
+  if (opts.signal) {
+    if (opts.signal.aborted) controller.abort();
+    else opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
   try {
     const res = await fetch(url, {
       method: 'PUT',
@@ -146,15 +169,23 @@ export async function uploadBytes(
     if (!res.ok) throw httpError(res.status, safeJson(await res.text()));
   } catch (cause) {
     if (cause instanceof ProviderError) throw cause;
-    if (opts.signal?.aborted) throw new ProviderError('canceled', 'Generation canceled.', { cause });
-    if (timedOut) throw new ProviderError('timeout', `Upload did not complete within ${timeoutMs} ms.`, { cause });
+    if (opts.signal?.aborted)
+      throw new ProviderError('canceled', 'Generation canceled.', { cause });
+    if (timedOut)
+      throw new ProviderError('timeout', `Upload did not complete within ${timeoutMs} ms.`, {
+        cause,
+      });
     throw new ProviderError('provider-down', 'Could not upload the reference image.', { cause });
   } finally {
     clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onExternalAbort);
   }
 }
 
-export async function requestBytes(url: string, opts: HttpRequestOptions = {}): Promise<Uint8Array> {
+export async function requestBytes(
+  url: string,
+  opts: HttpRequestOptions = {},
+): Promise<Uint8Array> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
@@ -162,6 +193,11 @@ export async function requestBytes(url: string, opts: HttpRequestOptions = {}): 
     timedOut = true;
     controller.abort();
   }, timeoutMs);
+  const onExternalAbort = (): void => controller.abort();
+  if (opts.signal) {
+    if (opts.signal.aborted) controller.abort();
+    else opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
   try {
     const res = await fetch(url, {
       method: opts.method ?? 'GET',
@@ -173,10 +209,15 @@ export async function requestBytes(url: string, opts: HttpRequestOptions = {}): 
     return new Uint8Array(await res.arrayBuffer());
   } catch (cause) {
     if (cause instanceof ProviderError) throw cause;
-    if (opts.signal?.aborted) throw new ProviderError('canceled', 'Generation canceled.', { cause });
-    if (timedOut) throw new ProviderError('timeout', `Provider did not respond within ${timeoutMs} ms.`, { cause });
+    if (opts.signal?.aborted)
+      throw new ProviderError('canceled', 'Generation canceled.', { cause });
+    if (timedOut)
+      throw new ProviderError('timeout', `Provider did not respond within ${timeoutMs} ms.`, {
+        cause,
+      });
     throw new ProviderError('provider-down', 'Could not download the generated asset.', { cause });
   } finally {
     clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onExternalAbort);
   }
 }

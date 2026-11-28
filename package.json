@@ -14,6 +14,7 @@
     "dev": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/fake-comfyui --filter @minkai/catalog --filter @minkai/providers build && pnpm --parallel --filter @minkai/server --filter @minkai/web dev",
     "build": "pnpm -r build",
     "test": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/fake-comfyui --filter @minkai/catalog --filter @minkai/providers build && vitest run",
+    "test:coverage": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/fake-comfyui --filter @minkai/catalog --filter @minkai/providers build && pnpm --filter @minkai/server exec vitest run --coverage && pnpm --filter @minkai/web exec vitest run --coverage && pnpm --filter @minkai/shared exec vitest run --coverage && pnpm --filter @minkai/providers exec vitest run --coverage && pnpm --filter @minkai/catalog exec vitest run --coverage && pnpm --filter @minkai/workflows exec vitest run --coverage",
     "test:live": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/fake-comfyui --filter @minkai/catalog --filter @minkai/providers build && pnpm --filter @minkai/providers test:live",
     "lint": "eslint .",
     "typecheck": "pnpm --filter @minkai/shared --filter @minkai/workflows --filter @minkai/fake-comfyui --filter @minkai/catalog --filter @minkai/providers build && pnpm -r typecheck",
@@ -36,7 +37,7 @@
     "prettier": "3.10.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
-    "vitest": "5.1.0",
+    "vitest": "5.1.2",
     "zod": "4.6.7"
   }
 }

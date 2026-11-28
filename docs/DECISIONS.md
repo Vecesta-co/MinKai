@@ -244,7 +244,7 @@ Newest first. Each ADR records context, decision, and consequences.
 | ------------------------------- | ------- | ----------------------------------------------------------------- |
 | typescript                      | 5.9.3   | **Not 7.0.2**: typescript-eslint 8.72.2 peers `typescript <6.1.0` |
 | pnpm                            | 12.18.0 | packageManager field                                              |
-| vitest                          | 5.1.0   | `test.projects` (workspace file is legacy)                        |
+| vitest                          | 5.1.2   | `test.projects`; V8 coverage thresholds per package               |
 | eslint                          | 10.14.0 | flat config only                                                  |
 | typescript-eslint               | 8.72.2  |                                                                   |
 | prettier                        | 3.10.1  |                                                                   |
@@ -276,7 +276,7 @@ Newest first. Each ADR records context, decision, and consequences.
 - Upgrade TypeScript to 7 only when typescript-eslint supports it.
 - Local dev machine currently runs Node 26 (works; engines allow >=24); CI pins 24.
 
-## ADR-014 — Fail-closed dependency license audit with narrow existing exceptions
+## ADR-015 — Fail-closed dependency license audit with narrow existing exceptions
 
 - **Date:** 2026-11-28
 - **Status:** Accepted

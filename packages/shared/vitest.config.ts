@@ -5,5 +5,12 @@ export default defineConfig({
     name: 'shared',
     environment: 'node',
     include: ['test/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: '../../coverage/shared',
+      thresholds: { lines: 85 },
+    },
   },
 });

@@ -220,7 +220,7 @@ Official documentation consulted before configuring tooling: [Playwright introdu
 
 Dependency remediation uses exact pnpm overrides: `@esbuild-kit/core-utils>esbuild: 0.25.12` and affected `minimatch@>=7.0.0 <11.0.1` edges to `11.0.1`. `pnpm audit --json` reports zero vulnerabilities after remediation. The unused runtime `shadcn` package was removed; no source uses the custom variants from its CSS import.
 
-`pnpm license:audit` is fail-closed and is part of `pnpm check`. Existing test/build/native transitive exceptions are enumerated and justified in ADR-014; GPL, unknown, and new non-permissive packages fail the gate.
+`pnpm license:audit` is fail-closed and is part of `pnpm check`. Existing test/build/native transitive exceptions are enumerated and justified in ADR-015; GPL, unknown, and new non-permissive packages fail the gate.
 
 ## Notes
 

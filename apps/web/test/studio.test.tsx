@@ -100,9 +100,17 @@ function stubApi() {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      state.calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+      state.calls.push({
+        url,
+        method,
+        body,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+      });
       const json = (data: unknown, status = 200): Response =>
-        new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/models') return json([MODEL]);
       if (url === '/api/providers') return json([PROVIDER]);
       if (url === '/api/system/profile') return json(PROFILE);
@@ -110,9 +118,12 @@ function stubApi() {
       if (url === '/api/jobs?limit=100') return json([]);
       if (url === '/api/assets') return json([]);
       if (url === '/api/jobs' && method === 'POST') return json(QUEUED, 201);
-      if (url === '/api/apps' && method === 'POST') return json({ definition: body, source: 'published', createdAt: now, updatedAt: now }, 201);
-      if (url === '/api/presets' && method === 'POST') return json({ ...body, id: 'p1', createdAt: now, updatedAt: now }, 201);
-      if (url === '/api/jobs/j1/cancel' && method === 'POST') return json({ ...QUEUED, status: 'canceled' });
+      if (url === '/api/apps' && method === 'POST')
+        return json({ definition: body, source: 'published', createdAt: now, updatedAt: now }, 201);
+      if (url === '/api/presets' && method === 'POST')
+        return json({ ...body, id: 'p1', createdAt: now, updatedAt: now }, 201);
+      if (url === '/api/jobs/j1/cancel' && method === 'POST')
+        return json({ ...QUEUED, status: 'canceled' });
       if (url === '/api/assets?jobId=j1') return json(state.assets);
       return json({ error: { code: 'NOT_FOUND', message: `Unexpected request: ${url}` } }, 404);
     }),
@@ -134,9 +145,13 @@ function renderPage() {
 // model. Wait for that real precondition rather than racing the effect, which
 // otherwise makes the click a no-op under load (no POST, waitFor times out).
 async function generateWith(prompt: string): Promise<void> {
-  fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: prompt } });
+  const model = (await screen.findByLabelText('Model')) as HTMLSelectElement;
+  await waitFor(() => expect(model.value).toBe('sd-1.5'));
+  fireEvent.change(screen.getByLabelText('Prompt'), { target: { value: prompt } });
   await waitFor(() => {
-    expect((screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
   fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
 }
@@ -202,7 +217,9 @@ describe('StudioPage demo generation', () => {
     await generateWith('a cat');
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
-      expect(state.calls.some((c) => c.url === '/api/jobs/j1/cancel' && c.method === 'POST')).toBe(true);
+      expect(state.calls.some((c) => c.url === '/api/jobs/j1/cancel' && c.method === 'POST')).toBe(
+        true,
+      );
     });
   });
 
@@ -252,7 +269,9 @@ describe('StudioPage demo generation', () => {
   it('publishes selected Studio parameters as an App', async () => {
     const state = stubApi();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'A quiet harbor' } });
+    fireEvent.change(await screen.findByLabelText('Prompt'), {
+      target: { value: 'A quiet harbor' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Steps/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Publish App' }));
@@ -272,16 +291,24 @@ describe('StudioPage demo generation', () => {
   it('saves the effective prompt model and parameters as a preset', async () => {
     const state = stubApi();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Prompt'), { target: { value: 'A quiet harbor' } });
+    fireEvent.change(await screen.findByLabelText('Prompt'), {
+      target: { value: 'A quiet harbor' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.change(screen.getByLabelText('Preset name'), { target: { value: 'Harbor Look' } });
     fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'Harbor, calm' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save preset' }));
     await waitFor(() => {
-      const post = state.calls.find((call) => call.url === '/api/presets' && call.method === 'POST');
+      const post = state.calls.find(
+        (call) => call.url === '/api/presets' && call.method === 'POST',
+      );
       expect(post?.body).toMatchObject({
-        name: 'Harbor Look', prompt: 'A quiet harbor', modelId: 'sd-1.5',
-        providerId: 'mock-local', params: { steps: 20 }, tags: ['harbor', 'calm'],
+        name: 'Harbor Look',
+        prompt: 'A quiet harbor',
+        modelId: 'sd-1.5',
+        providerId: 'mock-local',
+        params: { steps: 20 },
+        tags: ['harbor', 'calm'],
       });
     });
   });
