@@ -148,7 +148,10 @@ function setPath(data: Record<string, unknown>, path: string, value: unknown): v
   if (last) current[last] = value;
 }
 
-export function validateAppFieldValue(field: AppField, value: unknown): string | null {
+export function validateAppFieldValue(
+  field: Pick<AppField, 'type' | 'required' | 'min' | 'max' | 'minLength' | 'maxLength' | 'options'>,
+  value: unknown,
+): string | null {
   if (value === undefined) return field.required ? 'A value is required.' : null;
   if (field.type === 'text' || field.type === 'textarea') {
     if (typeof value !== 'string') return 'Expected text.';

@@ -90,6 +90,8 @@ export const appRunResultSchema = z.object({
   errors: z.record(z.string(), z.string()),
 }).strict();
 
+export type AppRunResult = z.infer<typeof appRunResultSchema>;
+
 export const appRunStatusSchema = z.discriminatedUnion('status', [
   z.object({ appId: z.string().min(1), status: z.literal('running'), result: z.null() }).strict(),
   z.object({ appId: z.string().min(1), status: z.literal('finished'), result: appRunResultSchema }).strict(),
