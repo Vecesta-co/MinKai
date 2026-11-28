@@ -15,8 +15,10 @@ data/
 # Logs
 *.log
 
-# Test coverage
+# Test coverage and browser artifacts
 coverage/
+test-results/
+playwright-report/
 
 # OS junk
 .DS_Store

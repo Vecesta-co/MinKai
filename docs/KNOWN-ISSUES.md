@@ -10,7 +10,7 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
 | MK-P9-005 | P2       | Open   | Fix now  | Studio Gallery renders every asset instead of virtualizing 5,000 items.    |
 | MK-P9-006 | P2       | Open   | Backlog  | Interactive Canvas editor and 200-node UI gate are missing Phase 7 work.   |
-| MK-P9-007 | P2       | Open   | Fix now  | Coverage thresholds and CI Playwright enforcement are absent.              |
+| MK-P9-007 | P2       | Fixed  | Fix now  | Coverage thresholds and CI Playwright enforcement were absent.             |
 | MK-P9-008 | P2       | Fixed  | Fix now  | Studio test raced model reconciliation under coverage.                     |
 | MK-P9-009 | P2       | Fixed  | Fix now  | Hosted uploads/downloads ignored external cancellation signals.            |
 | MK-P9-010 | P2       | Fixed  | Fix now  | Parallel Vitest workers made a spawned CLI test flaky on OneDrive/Windows. |
@@ -67,11 +67,11 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 - **Reproduce:** inspect the Phase 8 `vitest.config.ts`, project configs, and `.github/workflows/ci.yml`.
 - **Expected:** server/shared/providers/catalog/workflows/web coverage thresholds are enforced and Chromium plus Firefox run the critical journeys in CI.
 - **Actual:** Vitest has no coverage thresholds and CI runs only `pnpm check`.
-- **Resolution:** run each package from its own root so V8 measures `src` only, excluding built `dist` files and test helpers; enforce line floors in each package config.
+- **Resolution:** run each package from its own root so V8 measures `src` only, excluding built `dist` files and test helpers; enforce line floors in each package config. Add a Playwright worker fixture with fresh temporary data, real built server/Vite processes, and fake ComfyUI; run all eight critical journeys on Chromium and Firefox. CI installs both browsers and enforces `pnpm test:e2e`. The Canvas journey proves API graph compilation/execution, not interactive authoring (MK-P9-006).
 - **Source-only baseline:** server 91.96% (floor 80%), web 83.27% (60%), shared 96.06% (85%), providers 89.71% (85%), catalog 100% (85%), workflows 92.85% (85%).
 - **Risk-first gaps addressed:** provider HTTP transport (63.29% baseline) now covers malformed bodies, 429/auth mapping, external cancellation, truncated downloads, and stalled streams; reference upload/drop handling (24.32%/25% baseline) now covers restore, upload success/failure, MIME rejection, drag/drop, and removal. Higgsfield signed-upload branches and server setup helpers remain the largest line-coverage gaps; branch coverage is reported but is not a Phase 9 floor.
 - **Verified coverage:** server 91.96% (floor 80%), web 85.86% (60%), shared 96.06% (85%), providers 92.98% (85%), catalog 100% (85%), workflows 92.85% (85%). Every source-only line gate passes.
-- **Evidence:** `pnpm test:coverage`, the six package `vitest.config.ts` files, `packages/providers/test/http.test.ts`, `apps/web/test/use-studio-reference.test.tsx`, and `apps/web/test/reference-dropzone.test.tsx`. Browser CI enforcement remains open under this defect.
+- **Evidence:** `pnpm test:coverage`, the six package `vitest.config.ts` files, `packages/providers/test/http.test.ts`, `apps/web/test/use-studio-reference.test.tsx`, and `apps/web/test/reference-dropzone.test.tsx`. Browser evidence: `pnpm exec playwright test --project=chromium` (8 passed) and `pnpm exec playwright test --project=firefox` (8 passed); enforcement is in `.github/workflows/ci.yml`.
 
 ## MK-P9-008 — Studio test races model reconciliation
 
