@@ -198,6 +198,15 @@ Phase 6 notes:
 - ComfyUI combo/model option lists are read from `/object_info`; preflight resolves a template's required model files against the discovered options and reports exactly which files are missing and where to put them. MinKai never downloads weights.
 - All user-supplied provider base URLs pass the server SSRF guard (`apps/server/src/ssrf.ts`) before use; clients set `redirect: 'error'` so a redirect cannot bypass it. DNS-rebinding pinning at connection time is parked (BACKLOG).
 
+## Phase 8 Apps, presets, and cinema controls (added 2026-11-28)
+
+Phase 8 introduces no new package, external API, third-party asset, or copied implementation. The App, preset, graph, and cinema formats are MinKai-owned contracts in `packages/shared`; the built-in App prompts and UI copy are original. Existing React, Zod, Fastify, SQLite/Drizzle, and the Mock provider are reused, so their licenses and verification status are unchanged.
+
+- `.minkai-app.json` is a strict versioned JSON document, not an executable plugin format. Shared browser/server parsing enforces the 512 KiB limit and rejects malformed JSON, executable-looking text, unsafe keys, non-plain/circular values, non-finite numbers, invalid defaults, and unknown versions.
+- App import preview uses the existing graph compiler and model catalog to show the exact form and execution plan before persistence. Export/import equivalence is proven in `packages/shared/test/apps.test.ts` and `apps/server/test/apps-api.test.ts`.
+- Cinema wording lives in Zod-validated JSON files under `packages/shared/src/cinema-rules/`; no third-party prompt templates or assets are used.
+- All seven built-in Apps run against the deterministic Mock provider. No real hosted or local inference is claimed by these tests. Existing ComfyUI and hosted-provider UNVERIFIED caveats remain in force.
+
 ## Notes
 
 - `comfyanonymous/ComfyUI` now redirects to `Comfy-Org/ComfyUI`; the license file reads GPL-3.0 at `LICENSE` on `master`.

@@ -2,6 +2,29 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-014 — Apps and presets: data-only portable files, preview-first import, one execution engine, data-driven cinema phrasing
+
+- **Date:** 2026-11-28
+- **Status:** Accepted
+
+**Context.** Phase 8 must turn a workflow into a simple form, share Apps safely, reuse Studio settings as presets, and make cinematic prompting approachable without hiding what a file will execute. App files must be portable, non-executable, size-limited, and identical after a clean install; all execution must retain the job engine's queue, cancellation, errors, and Assets.
+
+**Decision.**
+
+- **One graph and one runner.** An App is a strict version-1 definition containing a version-2 Canvas graph and at most 20 exposed fields. Fields address dot-separated `node.data` paths and carry type, label, default, constraints, options, and help. The server validates values, applies them to a clone, compiles the graph, and invokes the existing `CanvasRunner`; there is no App-specific execution engine.
+- **Portable data only.** `.minkai-app.json` has a 512 KiB cap and passes shared safe-JSON parsing plus strict Zod validation in both browser and server. Malformed JSON, executable-looking text, prototype-related keys, non-plain/circular values, non-finite numbers, invalid defaults, and unknown versions fail closed. Local-reference Studio setups cannot be published because files do not bundle referenced asset bytes.
+- **Preview before write.** `/api/apps/import/preview` validates and compiles without persistence, returning exact metadata, generated fields/defaults, execution waves, graph counts, and generation model/provider/capabilities. The UI requires an explicit Add App confirmation before `/api/apps/import`.
+- **Presets are versioned data.** A preset stores effective prompt, model, params, tags, favorite, timestamps, and an optional validated 32-bit seed. Browser and server share the same serializer/parser and 512 KiB safety boundary.
+- **Cinema phrasing is data.** Structured controls compile through Zod-validated JSON rule files per model family (SD 1.5, SDXL, Flux, Wan, generic), with stable ordering, an 8,000-character output cap, and per-family snapshots. Tuning wording does not require code changes.
+- **Library is a read model.** Apps, presets, projects, assets, and recent jobs load through existing APIs; one query filters all four content sections. Project mutation remains Phase 7 work.
+
+**Consequences.**
+
+- App export/import equivalence is covered by shared round-trip tests, fresh-server API tests, web tests, and a real-browser imported-App run.
+- No new dependency or external API is introduced; built-in prompts, names, and UI copy are original.
+- Malformed imports produce field-specific messages and never reach persistence or crash the UI.
+- Phase 7 editor/project/bridge/performance work remains explicitly incomplete; Phase 8 does not claim the Canvas editor has shipped.
+
 ## ADR-013 — Local ComfyUI bridge and LLM helper: HTTP/WS-only client, JSON templates + strict injection, preflight, fake-server tests
 
 - **Date:** 2026-11-15

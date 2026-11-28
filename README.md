@@ -4,14 +4,15 @@
 
 ![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)
 
-MinKai is an open-source, local-first generative image/video studio. Bring your own compute — hosted APIs with your keys, local models via ComfyUI, OpenAI-compatible LLMs — and create in a simple Studio backed by a powerful node-graph Canvas.
+MinKai is an open-source, local-first generative image/video studio. Bring your own compute — hosted APIs with your keys, local models via ComfyUI, OpenAI-compatible LLMs — and create in a simple Studio backed by a versioned workflow graph.
 
-## Planned features
+## Features
 
+- **Studio** — guided image/video creation with schema-driven model params, cinema controls, presets, references, progress, and gallery
+- **Apps** — publish a graph as a simple form, run seven original Demo-ready built-ins, and safely import/export `.minkai-app.json`
+- **Canvas core** — typed graph schema, topological compiler, per-node caching, and server execution over the same job engine; the interactive editor remains Phase 7 work
+- **Presets and Library** — save effective Studio settings; search Apps, Presets, Projects, and Assets together
 - **Bring your own compute** — hosted APIs with your keys, local models via ComfyUI, OpenAI-compatible LLMs
-- **Studio** — a simple, guided creation surface
-- **Canvas** — the node-graph workflow editor underneath Studio
-- **Apps** — any workflow + a simple form
 - **Hardware-aware** — detects CPU/RAM/GPU/VRAM and tells you what will run
 - **Local-first and private** — your data, keys, and outputs stay on your machine
 - **Delightful UX** — dark/light mode and accent themes: Pink, Gold, MinKai Green, Violet, Ocean, Mono
@@ -33,7 +34,20 @@ pnpm dev
 
 ## Status
 
-Pre-alpha. Phase 6 is in place: the local ComfyUI bridge (HTTP/WebSocket only, never bundled — ADR-002) with four starter workflow templates, a strict injection engine, preflight that names exactly which nodes/model files are missing and where to put them, an install guide when ComfyUI is unreachable, and an OpenAI-compatible LLM "Enhance prompt" helper with a before/after view. ComfyUI behavior is proven against a fake replay server, not real hardware; the templates stay UNVERIFIED until the manual real-GPU pass in [docs/TESTING-LOCAL.md](docs/TESTING-LOCAL.md). Phase 5 added real hosted REST adapters (Higgsfield, fal.ai, Replicate), a full Studio, and a first-run wizard that reaches a first generation in three clicks or fewer. Phase 4 added the provider framework, key vault, catalog, and job engine. One `Provider` interface covers hosted/local/LLM backends with a typed, retryable error taxonomy; a deterministic Mock provider runs every test and Demo mode with zero keys and zero real network calls. Provider keys are stored write-only in an AES-256-GCM vault (master key from `MINKAI_MASTER_KEY` or a generated owner-only file) and the API only ever returns masked last-4 values; a `vault:rotate` command re-encrypts everything under a fresh key. The catalog is one Zod-validated file per model with a generated barrel and a `pnpm catalog:check` gate. A SQLite-backed job engine handles per-provider concurrency, retryable-only exponential backoff, cancel, crash recovery on boot, and SSE job events; generated assets land in a content-addressed disk store with dedupe, size limits, and `sharp` WebP thumbnails. The Providers page manages write-only keys, tests connections, and shows a verification badge per provider (Demo / Contract-tested / Live). The Studio page offers Image/Video modes, a model picker with hardware-fit badges, a param form generated from each model's catalog schema, aspect/duration/seed/batch controls, reference drag-drop, a cost hint, live progress cards, and a gallery with search, favorites, sort, two-up compare, a keyboard lightbox, and favorite/download/reuse/delete (delete has a 5-second Undo). History persists; Ctrl/Cmd+Enter generates. A first-run wizard scans hardware, then offers a zero-key demo, a hosted-key path, or local ComfyUI setup; every provider error is rendered as a plain-language message with a fix-key/retry/switch-model action, never a raw stack. Phase 3: hardware detection and fit guidance — the server profiles CPU/RAM/GPU/VRAM via vendor tools (`nvidia-smi`, `rocm-smi`, macOS `system_profiler`) with a `systeminformation` fallback, tiers the machine (CPU only → Workstation), and the System page shows hardware cards, VRAM usage, and which catalog models will run well, slowly, or not at all. Live free-VRAM/RAM streams to a top-bar chip over SSE; a manual override corrects wrong detections. Phase 2: a themeable, accessible app shell — six accent themes × light/dark/system with no-flash persistence, a WCAG AA contrast gate in CI, collapsible sidebar, mobile drawer, Ctrl/Cmd+K command palette, toasts, skeletons, and a component gallery at `/dev/components`. Phase 1 foundation: runnable web + server monorepo, shared Zod schemas, SQLite storage with migrations, security baseline (loopback bind, Host allow-list, per-launch session token). Hosted API adapters shipped in Phase 5 as contract-tested REST clients (Replicate and fal.ai re-verified against official docs; Higgsfield partially verified — auth/polling confirmed, request body and upload still UNVERIFIED — and none run against the live API in CI). Canvas is not implemented yet; the ComfyUI local client and LLM helper shipped in Phase 6 as contract-tested adapters proven against a fake ComfyUI server, not real hardware.
+Pre-alpha. **Phase 8 is in place:** Studio publishing exposes selected graph parameters as labelled, constrained form fields; the Apps page runs them through the existing Canvas runner and job engine; seven original built-ins (Cinematic Shot, Product Photo, Portrait Studio, Motion Study, Storyboard Panels, Style Remix, Cover Concept) work with zero-key Demo defaults. App import is preview-first and data-only, with a 512 KiB limit, shared browser/server validation, exact form and execution-plan preview, and canonical export. Persistent presets support tags, search, favorites, Studio restoration, and import/export. Cinema controls compile shot type, lens, aperture, movement, lighting, and mood through per-model-family JSON rules. The unified Library searches Apps, Presets, Projects, and Assets.
+
+**Phase 7 is partially complete:** the versioned graph schema, typed-port validation, topological compiler, stable per-node cache keys, and server run-all/run-selected/cancel/skip-on-failure runner are implemented. The interactive @xyflow/react editor, project CRUD/import/export, Studio "Open in Canvas" bridge, and measured 200-node gate remain open; the Library currently lists projects read-only.
+
+Earlier phases remain in place:
+
+- **Phase 6:** local ComfyUI bridge over HTTP/WebSocket only, four starter templates, strict injection, preflight, install guidance, and an OpenAI-compatible "Enhance prompt" helper. ComfyUI behavior is proven only against a fake replay server, not real hardware; templates stay UNVERIFIED until the manual pass in [docs/TESTING-LOCAL.md](docs/TESTING-LOCAL.md).
+- **Phase 5:** contract-tested hosted REST adapters for Higgsfield, fal.ai, and Replicate; full Studio and a first-run wizard. Replicate and fal.ai contracts were doc-verified; Higgsfield request-body and upload details remain UNVERIFIED. No live API run is claimed.
+- **Phase 4:** provider interface, deterministic Mock provider, AES-256-GCM write-only key vault, per-model catalog, SQLite job engine, retries, cancellation, crash recovery, SSE, and content-addressed Assets with thumbnails.
+- **Phase 3:** hardware probes and fit guidance with live CPU/RAM/GPU stats and a manual override.
+- **Phase 2:** six accent themes × light/dark/system, no-flash persistence, WCAG AA contrast gate, responsive shell, command palette, toasts, and component gallery.
+- **Phase 1:** pnpm monorepo, shared Zod contracts, Fastify server, SQLite migrations, loopback bind, Host allow-list, and per-launch session token.
+
+Demo generation uses the deterministic Mock provider: no keys, GPU, weights, or real network calls. MinKai never downloads model weights automatically and bundles none.
 
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Decisions (ADRs): [docs/DECISIONS.md](docs/DECISIONS.md)
@@ -58,6 +72,12 @@ Phase 6, captured in the in-app browser against the fake ComfyUI replay server (
 | Local generation via ComfyUI | Missing-model guidance |
 | --- | --- |
 | ![Studio result produced by the local ComfyUI bridge](docs/screenshots/p6-studio-comfyui-result.png) | ![ComfyUI panel naming each missing model file and where to put it](docs/screenshots/p6-comfy-missing-models-detail.png) |
+
+Phase 8, captured in the in-app browser with the Mock provider:
+
+| Imported App result | Unified Library search |
+| --- | --- |
+| ![Imported Cinematic Shot App after a successful Demo run](docs/screenshots/p8-app-result.png) | ![Library filtering Apps, Presets, Projects, and Assets](docs/screenshots/p8-library-search.png) |
 
 ## License
 
