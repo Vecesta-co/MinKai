@@ -59,7 +59,7 @@ describe('app shell', () => {
     fireEvent.change(input, { target: { value: 'canvas' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => {
-      expect(screen.getByText('No workflows yet')).toBeDefined();
+      expect(screen.getByText('No project selected')).toBeDefined();
     });
     expect(screen.getByRole('heading', { level: 1, name: 'Canvas' })).toBeDefined();
   });

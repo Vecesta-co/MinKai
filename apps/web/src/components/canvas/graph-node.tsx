@@ -1,0 +1,87 @@
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { portsForNode } from '@minkai/shared';
+import { cn } from '@minkai/ui';
+import { NODE_LABELS } from './node-labels';
+import type { CanvasFlowNode } from './graph-state';
+
+function shorten(text: string, max = 64): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
+
+// A compact, readable summary without knowing every node's config schema. The
+// compiler is the authority on whether params are valid.
+function summarize(data: Record<string, unknown>): string {
+  const text = data.text;
+  if (typeof text === 'string' && text.trim().length > 0) return shorten(text);
+  const modelId = data.modelId;
+  if (typeof modelId === 'string') return modelId;
+  const entries = Object.entries(data).filter(
+    (entry): entry is [string, string | number] =>
+      typeof entry[1] === 'string' || typeof entry[1] === 'number',
+  );
+  if (entries.length === 0) return 'No parameters yet';
+  return entries
+    .slice(0, 2)
+    .map(([key, value]) => `${key}: ${String(value)}`)
+    .join(' · ');
+}
+
+function handleTop(index: number, total: number): string {
+  return `${((index + 1) / (total + 1)) * 100}%`;
+}
+
+export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode>) {
+  const ports = portsForNode({ id, type, position: { x: 0, y: 0 }, data });
+  const inputs = Object.entries(ports.inputs);
+  const outputs = Object.entries(ports.outputs);
+
+  return (
+    <div
+      aria-label={`Node ${NODE_LABELS[type]}`}
+      className={cn(
+        'min-w-48 rounded-xl border bg-card px-3 py-2 text-card-foreground shadow-sm',
+        selected ? 'ring-2 ring-primary' : null,
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">{NODE_LABELS[type]}</h3>
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{type}</span>
+      </div>
+      <p className="mt-1 max-w-56 truncate text-xs text-muted-foreground">{summarize(data)}</p>
+
+      <div className="mt-2 flex justify-between gap-6 text-[10px] text-muted-foreground">
+        <ul aria-label="Input ports" className="space-y-1">
+          {inputs.map(([name, portType]) => (
+            <li key={name}>{name} · {portType}</li>
+          ))}
+        </ul>
+        <ul aria-label="Output ports" className="space-y-1 text-right">
+          {outputs.map(([name, portType]) => (
+            <li key={name}>{portType} · {name}</li>
+          ))}
+        </ul>
+      </div>
+
+      {inputs.map(([name], index) => (
+        <Handle
+          key={`in-${name}`}
+          id={name}
+          type="target"
+          position={Position.Left}
+          style={{ top: handleTop(index, inputs.length) }}
+          aria-label={`${name} input`}
+        />
+      ))}
+      {outputs.map(([name], index) => (
+        <Handle
+          key={`out-${name}`}
+          id={name}
+          type="source"
+          position={Position.Right}
+          style={{ top: handleTop(index, outputs.length) }}
+          aria-label={`${name} output`}
+        />
+      ))}
+    </div>
+  );
+}

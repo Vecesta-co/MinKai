@@ -115,7 +115,7 @@ afterEach(() => {
 describe('axe accessibility', () => {
   it.each([
     { path: '/', ready: () => screen.findByLabelText('Prompt') },
-    { path: '/canvas', ready: () => screen.findByText('No workflows yet') },
+    { path: '/canvas', ready: () => screen.findByText('No project selected') },
     { path: '/apps', ready: () => screen.findByLabelText('Search Apps') },
     { path: `/apps?app=${APP.id}`, ready: () => screen.findByLabelText('Scene') },
     { path: '/library', ready: () => screen.findByLabelText('Search Library') },

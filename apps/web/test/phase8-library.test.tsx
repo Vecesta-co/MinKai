@@ -93,6 +93,33 @@ describe('Library page', () => {
     expect(state.calls.some((call) => call.url === '/api/presets/import')).toBe(false);
   });
 
+  it('opens a project in Canvas and exposes duplicate, export and delete actions', async () => {
+    const state = stubPhase8Api();
+    const createObjectURL = vi.fn(() => 'blob:project');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open in Canvas' }));
+    expect(screen.getByLabelText('Current location').textContent).toBe('/canvas?project=project-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Harbor Project' }));
+    await screen.findByRole('heading', { name: 'Harbor Project (copy)' });
+    expect(state.calls.some((call) => call.url === '/api/projects/project-1/duplicate' && call.method === 'POST')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Harbor Project' }));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
+    expect(state.calls.some((call) => call.url === '/api/projects/project-1/export' && call.method === 'GET')).toBe(true);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:project');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Harbor Project' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Harbor Project' })).toBeNull());
+    expect(state.calls.some((call) => call.url === '/api/projects/project-1' && call.method === 'DELETE')).toBe(true);
+  });
+
   it('favorites and deletes assets', async () => {
     const state = stubPhase8Api();
     vi.spyOn(window, 'confirm').mockReturnValue(true);

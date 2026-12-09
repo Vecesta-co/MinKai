@@ -18,6 +18,7 @@
     "@minkai/shared": "workspace:*",
     "@minkai/ui": "workspace:*",
     "@tanstack/react-virtual": "3.14.28",
+    "@xyflow/react": "^13.0.3",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.72.0",

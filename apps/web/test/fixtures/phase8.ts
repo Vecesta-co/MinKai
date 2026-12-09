@@ -1,4 +1,4 @@
-import { buildAppForm, type AppDefinition, type AppRunStatus, type Asset, type Job, type Preset, type Project } from '@minkai/shared';
+import { buildAppForm, type AppDefinition, type AppRunStatus, type Asset, type Job, type Preset, type ProjectDocument } from '@minkai/shared';
 import { vi } from 'vitest';
 
 export const NOW = '2026-11-20T10:00:00.000Z';
@@ -52,7 +52,21 @@ export const PRESET: Preset = {
   tags: ['harbor', 'calm'], favorite: false, createdAt: NOW, updatedAt: NOW,
 };
 
-export const PROJECT: Project = { id: 'project-1', name: 'Harbor Project', createdAt: NOW, updatedAt: NOW };
+export const PROJECT: ProjectDocument = {
+  id: 'project-1',
+  name: 'Harbor Project',
+  graph: {
+    version: 2,
+    nodes: [
+      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'Harbor at dusk' } },
+      { id: 'output', type: 'output', position: { x: 260, y: 0 }, data: {} },
+    ],
+    edges: [],
+  },
+  revision: 0,
+  createdAt: NOW,
+  updatedAt: NOW,
+};
 
 export interface FetchCall {
   url: string;
@@ -72,6 +86,7 @@ export function stubPhase8Api(runStatuses?: AppRunStatus[]) {
   const state = {
     calls: [] as FetchCall[],
     presets: [PRESET] as Preset[],
+    projects: [PROJECT] as ProjectDocument[],
     assets: [ASSET] as Asset[],
     statuses: runStatuses ?? [
       { appId: APP.id, status: 'running', result: null },
@@ -106,7 +121,19 @@ export function stubPhase8Api(runStatuses?: AppRunStatus[]) {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/presets/import' && method === 'POST') return json({ imported: 1 });
-    if (url === '/api/projects') return json([PROJECT]);
+    if (url === '/api/projects' && method === 'GET') return json(state.projects);
+    if (url === `/api/projects/${PROJECT.id}/duplicate` && method === 'POST') {
+      const copy = { ...PROJECT, id: 'project-2', name: `${PROJECT.name} (copy)`, revision: 0 };
+      state.projects = [copy, ...state.projects];
+      return json(copy, 201);
+    }
+    if (url === `/api/projects/${PROJECT.id}/export` && method === 'GET') {
+      return json({ format: 'minkai-project', formatVersion: 1, name: PROJECT.name, graph: PROJECT.graph });
+    }
+    if (url === `/api/projects/${PROJECT.id}` && method === 'DELETE') {
+      state.projects = state.projects.filter((project) => project.id !== PROJECT.id);
+      return new Response(null, { status: 204 });
+    }
     if (url === '/api/assets' && method === 'GET') return json(state.assets);
     if (url === '/api/assets/a1' && method === 'GET') return json(ASSET);
     if (url === '/api/assets/a1/favorite' && method === 'PATCH') return json({ ...ASSET, favorite: body.favorite === true });

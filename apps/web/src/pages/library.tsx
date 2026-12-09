@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { FolderOpen, Images, LayoutGrid, RefreshCw, Search } from 'lucide-react';
-import type { AppSummary, Asset, Job, Preset, Project } from '@minkai/shared';
-import { Badge, Button, Card, CardContent, Input, Skeleton } from '@minkai/ui';
+import { Copy, Download, FolderOpen, Images, LayoutGrid, RefreshCw, Search, Trash2 } from 'lucide-react';
+import type { AppSummary, Asset, Job, Preset, ProjectDocument } from '@minkai/shared';
+import { Badge, Button, Card, CardContent, Input, Skeleton, toast } from '@minkai/ui';
 import { AssetSection } from '@/components/library/asset-section';
 import { PresetSection } from '@/components/library/preset-section';
 import { createApiClient } from '@/lib/api-client';
+import { createProjectApiClient } from '@/lib/api-projects';
+import { downloadFile } from '@/lib/download-file';
 import { createPhase8ApiClient } from '@/lib/phase8-api';
 
 interface LibraryData {
   apps: AppSummary[];
   presets: Preset[];
-  projects: Project[];
+  projects: ProjectDocument[];
   assets: Asset[];
   jobs: Job[];
 }
@@ -26,6 +28,7 @@ export function LibraryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [projectBusy, setProjectBusy] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -36,7 +39,7 @@ export function LibraryPage() {
       const [apps, presets, projects, assets, jobs] = await Promise.all([
         phase8.apps(),
         phase8.presets(),
-        api.projects(),
+        createProjectApiClient().list(),
         api.assets(),
         api.jobs({ limit: 200 }),
       ]);
@@ -60,6 +63,51 @@ export function LibraryPage() {
     const needle = query.trim().toLowerCase();
     return data.projects.filter((project) => !needle || project.name.toLowerCase().includes(needle));
   }, [data.projects, query]);
+
+  async function duplicateProject(project: ProjectDocument): Promise<void> {
+    setProjectBusy(project.id);
+    try {
+      await createProjectApiClient().duplicate(project.id);
+      await load();
+      toast.success('Project duplicated.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not duplicate this project.');
+    } finally {
+      setProjectBusy(null);
+    }
+  }
+
+  async function deleteProject(project: ProjectDocument): Promise<void> {
+    if (!window.confirm(`Delete “${project.name}”? This cannot be undone.`)) return;
+    setProjectBusy(project.id);
+    try {
+      await createProjectApiClient().remove(project.id);
+      setData((current) => ({
+        ...current,
+        projects: current.projects.filter((entry) => entry.id !== project.id),
+      }));
+      toast.success('Project deleted.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not delete this project.');
+    } finally {
+      setProjectBusy(null);
+    }
+  }
+
+  async function exportProject(project: ProjectDocument): Promise<void> {
+    setProjectBusy(project.id);
+    try {
+      const envelope = await createProjectApiClient().export(project.id);
+      downloadFile(
+        `${project.name}.minkai-project.json`,
+        JSON.stringify(envelope, null, 2),
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not export this project.');
+    } finally {
+      setProjectBusy(null);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-7">
@@ -111,9 +159,29 @@ export function LibraryPage() {
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {projects.map((project) => (
                   <Card key={project.id}>
-                    <CardContent className="flex items-center gap-3 pt-6">
-                      <FolderOpen aria-hidden className="size-5 text-primary" />
-                      <div><h3 className="font-semibold">{project.name}</h3><p className="text-xs text-muted-foreground">Updated {shortDate(project.updatedAt)}</p></div>
+                    <CardContent className="flex h-full flex-col gap-3 pt-6">
+                      <div className="flex items-center gap-3">
+                        <FolderOpen aria-hidden className="size-5 text-primary" />
+                        <div className="min-w-0">
+                          <h3 className="truncate font-semibold">{project.name}</h3>
+                          <p className="text-xs text-muted-foreground">Updated {shortDate(project.updatedAt)} · revision {project.revision}</p>
+                        </div>
+                      </div>
+                      <div className="mt-auto flex flex-wrap items-center gap-1">
+                        <Button variant="outline" size="sm" onClick={() => navigate(`/canvas?project=${encodeURIComponent(project.id)}`)}>
+                          <FolderOpen aria-hidden />
+                          Open in Canvas
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Duplicate ${project.name}`} disabled={projectBusy === project.id} onClick={() => void duplicateProject(project)}>
+                          <Copy aria-hidden />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Export ${project.name}`} disabled={projectBusy === project.id} onClick={() => void exportProject(project)}>
+                          <Download aria-hidden />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Delete ${project.name}`} disabled={projectBusy === project.id} onClick={() => void deleteProject(project)}>
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 ))}

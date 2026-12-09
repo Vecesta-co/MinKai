@@ -304,6 +304,28 @@ describe('Project persistence API', () => {
     expect(projectDocumentSchema.array().parse(listed.json())).toHaveLength(2);
   });
 
+  it('rejects exporting a project that has no graph with PROJECT_EMPTY', async () => {
+    ctx = await createTestApp();
+    const headers = authHeaders(ctx);
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      headers,
+      payload: { name: 'Empty' },
+    });
+    expect(created.statusCode).toBe(201);
+    const project = projectDocumentSchema.parse(created.json());
+    expect(project.graph).toBeNull();
+
+    const exported = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/export`,
+      headers: hostHeader,
+    });
+    expect(exported.statusCode).toBe(400);
+    expect(errorCode(exported)).toBe('PROJECT_EMPTY');
+  });
+
   it('applies migration 0008 on a fresh in-memory database', async () => {
     const { db, client } = openDb(':memory:');
     try {

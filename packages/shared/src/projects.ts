@@ -45,3 +45,14 @@ export const projectIdParamsSchema = z.object({
   id: z.string().min(1),
 });
 export type ProjectIdParams = z.infer<typeof projectIdParamsSchema>;
+
+// Error codes the project routes can emit. Keeping them here means the server
+// and the web client agree on one spelling instead of comparing bare strings.
+export const PROJECT_ERROR_CODES = {
+  notFound: 'PROJECT_NOT_FOUND',
+  conflict: 'REVISION_CONFLICT',
+  empty: 'PROJECT_EMPTY',
+  tooLarge: 'PROJECT_TOO_LARGE',
+  invalid: 'INVALID_PROJECT',
+} as const;
+export type ProjectErrorCode = (typeof PROJECT_ERROR_CODES)[keyof typeof PROJECT_ERROR_CODES];

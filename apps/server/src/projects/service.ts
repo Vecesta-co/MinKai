@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   MAX_DOCUMENT_BYTES,
+  PROJECT_ERROR_CODES,
   SafeJsonError,
   assertTextSize,
   exportEnvelopeSchema,
@@ -18,12 +19,12 @@ const MAX_NAME_LENGTH = 200;
 
 function assertDocumentSize(value: unknown): void {
   const encoded = JSON.stringify(value);
-  if (encoded === undefined) throw new AppError(400, 'INVALID_PROJECT', 'Project document is not serializable.');
+  if (encoded === undefined) throw new AppError(400, PROJECT_ERROR_CODES.invalid, 'Project document is not serializable.');
   try {
     assertTextSize(encoded, MAX_DOCUMENT_BYTES);
   } catch (error) {
     if (error instanceof SafeJsonError) {
-      throw new AppError(400, 'PROJECT_TOO_LARGE', error.message, { limit: MAX_DOCUMENT_BYTES });
+      throw new AppError(400, PROJECT_ERROR_CODES.tooLarge, error.message, { limit: MAX_DOCUMENT_BYTES });
     }
     throw error;
   }
@@ -31,7 +32,7 @@ function assertDocumentSize(value: unknown): void {
 
 export class ConflictError extends AppError {
   constructor(message: string) {
-    super(409, 'REVISION_CONFLICT', message);
+    super(409, PROJECT_ERROR_CODES.conflict, message);
     this.name = 'ConflictError';
   }
 }
@@ -51,7 +52,7 @@ export class ProjectService {
 
   async get(id: string): Promise<ProjectDocument> {
     const project = await this.store.findById(id);
-    if (!project) throw new AppError(404, 'PROJECT_NOT_FOUND', `Unknown project: ${id}`);
+    if (!project) throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
     return project;
   }
 
@@ -73,7 +74,7 @@ export class ProjectService {
 
   async update(id: string, input: UpdateProject): Promise<ProjectDocument> {
     const existing = await this.store.findById(id);
-    if (!existing) throw new AppError(404, 'PROJECT_NOT_FOUND', `Unknown project: ${id}`);
+    if (!existing) throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
     if (existing.revision !== input.expectedRevision) {
       throw new ConflictError(
         `Project ${id} is at revision ${existing.revision}, not ${input.expectedRevision}. Reload and retry.`,
@@ -91,26 +92,26 @@ export class ProjectService {
     // the caller sees 404 for the former and the optimistic-concurrency 409 for
     // the latter.
     if (await this.store.findById(id) === null) {
-      throw new AppError(404, 'PROJECT_NOT_FOUND', `Unknown project: ${id}`);
+      throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
     }
     throw new ConflictError(`Project ${id} changed while it was being saved. Reload and retry.`);
   }
 
   async remove(id: string): Promise<void> {
-    if (!await this.store.delete(id)) throw new AppError(404, 'PROJECT_NOT_FOUND', `Unknown project: ${id}`);
+    if (!await this.store.delete(id)) throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
   }
 
   async duplicate(id: string): Promise<ProjectDocument> {
     const source = await this.get(id);
     const copy = await this.store.duplicate(id, randomUUID(), copyName(source.name));
-    if (!copy) throw new AppError(404, 'PROJECT_NOT_FOUND', `Unknown project: ${id}`);
+    if (!copy) throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
     return copy;
   }
 
   async export(id: string): Promise<ExportEnvelope> {
     const project = await this.get(id);
     if (project.graph === null) {
-      throw new AppError(400, 'PROJECT_EMPTY', `Project ${id} has no graph to export.`);
+      throw new AppError(400, PROJECT_ERROR_CODES.empty, `Project ${id} has no graph to export.`);
     }
     const envelope: ExportEnvelope = {
       format: 'minkai-project',
