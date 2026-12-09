@@ -1,26 +1,54 @@
-import { randomUUID } from 'node:crypto';
-import { desc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { createProjectBodySchema, projectSchema, type Project } from '@minkai/shared';
+import {
+  createProjectSchema,
+  exportEnvelopeSchema,
+  projectIdParamsSchema,
+  updateProjectSchema,
+} from '@minkai/shared';
 import type { Db } from '../db/index.js';
-import { projects } from '../db/schema.js';
+import { ProjectService } from '../projects/service.js';
+import { ProjectStore } from '../projects/store.js';
 
 export function registerProjectRoutes(app: FastifyInstance, db: Db): void {
-  app.get('/api/projects', async () => {
-    const rows = await db.select().from(projects).orderBy(desc(projects.updatedAt));
-    return rows.map((project) => projectSchema.parse(project));
-  });
+  const service = new ProjectService(new ProjectStore(db));
+
+  app.get('/api/projects', async () => service.list());
 
   app.post('/api/projects', async (request, reply) => {
-    const body = createProjectBodySchema.parse(request.body);
-    const now = new Date().toISOString();
-    const project: Project = {
-      id: randomUUID(),
-      name: body.name,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await db.insert(projects).values(project);
-    return reply.status(201).send(projectSchema.parse(project));
+    const project = await service.create(createProjectSchema.parse(request.body));
+    return reply.status(201).send(project);
+  });
+
+  app.post('/api/projects/import', async (request, reply) => {
+    const envelope = exportEnvelopeSchema.parse(request.body);
+    const project = await service.import(envelope);
+    return reply.status(201).send(project);
+  });
+
+  app.get('/api/projects/:id', async (request) => {
+    const { id } = projectIdParamsSchema.parse(request.params);
+    return service.get(id);
+  });
+
+  app.put('/api/projects/:id', async (request) => {
+    const { id } = projectIdParamsSchema.parse(request.params);
+    return service.update(id, updateProjectSchema.parse(request.body));
+  });
+
+  app.delete('/api/projects/:id', async (request, reply) => {
+    const { id } = projectIdParamsSchema.parse(request.params);
+    await service.remove(id);
+    return reply.status(204).send();
+  });
+
+  app.post('/api/projects/:id/duplicate', async (request, reply) => {
+    const { id } = projectIdParamsSchema.parse(request.params);
+    const project = await service.duplicate(id);
+    return reply.status(201).send(project);
+  });
+
+  app.get('/api/projects/:id/export', async (request) => {
+    const { id } = projectIdParamsSchema.parse(request.params);
+    return service.export(id);
   });
 }

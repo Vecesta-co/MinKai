@@ -27,6 +27,8 @@ export const providerKeys = sqliteTable('provider_keys', {
 export const projects = sqliteTable('projects', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  graph: text('graph'),
+  revision: integer('revision').notNull().default(0),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
