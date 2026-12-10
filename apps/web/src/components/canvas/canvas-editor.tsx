@@ -28,6 +28,8 @@ import { GraphNode } from './graph-node';
 import { NodePalette } from './node-palette';
 import { ProjectToolbar } from './project-toolbar';
 import { connectionProblem } from './port-validator';
+import { CanvasRunContext } from './run-context';
+import { useEditorRun } from './use-editor-run';
 
 const nodeTypes: NodeTypes = {
   prompt: GraphNode,
@@ -46,6 +48,17 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
   const api = useMemo(() => createProjectApiClient(), []);
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasFlowEdge>([]);
+  const {
+    run,
+    selectedIds,
+    clearSelection,
+    resetRun,
+    runAll: handleRunAll,
+    runSelected: handleRunSelected,
+    cancel: handleCancel,
+    runView,
+    handleSelectionChange,
+  } = useEditorRun(nodes, edges);
   const [phase, setPhase] = useState<Phase>('loading');
   const [projectName, setProjectName] = useState('');
   const [revision, setRevision] = useState(0);
@@ -66,6 +79,8 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
       setProjectName(project.name);
       setRevision(project.revision);
       setDirty(false);
+      clearSelection();
+      resetRun();
       setStatus(`Loaded revision ${project.revision}`);
       setPhase('ready');
     } catch (caught) {
@@ -74,7 +89,7 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
       setStatus('Load failed');
       setPhase('error');
     }
-  }, [api, projectId, setEdges, setNodes]);
+  }, [api, clearSelection, projectId, resetRun, setEdges, setNodes]);
 
   useEffect(() => {
     void load();
@@ -89,33 +104,41 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
           .some((change) => change.type !== 'select' && change.type !== 'dimensions')
       ) {
         setDirty(true);
+        // A real edit invalidates the old status overlay; selection does not.
+        if (!run.isRunning) resetRun();
       }
     },
-    [onNodesChange],
+    [onNodesChange, resetRun, run.isRunning],
   );
 
   const handleEdgesChange = useCallback(
     (changes: EdgeChangeset<CanvasFlowEdge>) => {
       onEdgesChange(changes);
-      if (changes.toArray().some((change) => change.type !== 'select')) setDirty(true);
+      if (changes.toArray().some((change) => change.type !== 'select')) {
+        setDirty(true);
+        if (!run.isRunning) resetRun();
+      }
     },
-    [onEdgesChange],
+    [onEdgesChange, resetRun, run.isRunning],
   );
 
   const handleAddNode = useCallback(
     (type: NodeType) => {
+      if (run.isRunning) return;
       const next = addNode(flowToGraph(nodes, edges), type);
       const flow = graphToFlow(next);
       setNodes(flow.nodes);
       setEdges(flow.edges);
       setDirty(true);
+      resetRun();
       setStatus('Unsaved changes');
     },
-    [nodes, edges, setEdges, setNodes],
+    [nodes, edges, resetRun, run.isRunning, setEdges, setNodes],
   );
 
   const handleConnect = useCallback(
     (connection: Connection) => {
+      if (run.isRunning) return;
       const { source, target, sourceHandle, targetHandle } = connection;
       if (!sourceHandle || !targetHandle) {
         toast.error('Connect a typed output to a typed input.');
@@ -152,9 +175,10 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
       setNodes(flow.nodes);
       setEdges(flow.edges);
       setDirty(true);
+      resetRun();
       setStatus('Unsaved changes');
     },
-    [nodes, edges, setEdges, setNodes],
+    [nodes, edges, resetRun, run.isRunning, setEdges, setNodes],
   );
 
   const handleSave = useCallback(async (): Promise<void> => {
@@ -206,6 +230,14 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
           saving={false}
           canSave={false}
           status={status}
+          run={{
+            state: run.runState,
+            nodeCount: 0,
+            selectedCount: 0,
+            onRunAll: () => undefined,
+            onRunSelected: () => undefined,
+            onCancel: () => undefined,
+          }}
           onSave={() => undefined}
           onReload={() => void load()}
         />
@@ -222,24 +254,40 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
         saving={saving}
         canSave
         status={status}
+        run={{
+          state: run.runState,
+          nodeCount: nodes.length,
+          selectedCount: selectedIds.length,
+          onRunAll: handleRunAll,
+          onRunSelected: handleRunSelected,
+          onCancel: handleCancel,
+        }}
         onSave={() => void handleSave()}
         onReload={() => void load()}
       />
       <div className="flex min-h-0 flex-1 gap-3">
-        <NodePalette onAdd={handleAddNode} />
+        <NodePalette onAdd={handleAddNode} disabled={run.isRunning} />
         <div className="min-h-[520px] flex-1 overflow-hidden rounded-xl border bg-background">
-          <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            onNodesChange={handleNodesChange}
-            onEdgesChange={handleEdgesChange}
-            onConnect={handleConnect}
-            fitView
-          >
-            <Background />
-            <Controls />
-          </ReactFlow>
+          <CanvasRunContext.Provider value={runView}>
+            <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              onNodesChange={handleNodesChange}
+              onEdgesChange={handleEdgesChange}
+              onSelectionChange={handleSelectionChange}
+              onConnect={handleConnect}
+              onBeforeDelete={async () => !run.isRunning}
+              nodesDraggable={!run.isRunning}
+              nodesConnectable={!run.isRunning}
+              edgesReconnectable={!run.isRunning}
+              deleteKeyCode={run.isRunning ? null : 'Backspace'}
+              fitView
+            >
+              <Background />
+              <Controls />
+            </ReactFlow>
+          </CanvasRunContext.Provider>
         </div>
       </div>
     </div>

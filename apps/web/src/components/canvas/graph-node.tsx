@@ -3,6 +3,16 @@ import { portsForNode } from '@minkai/shared';
 import { cn } from '@minkai/ui';
 import { NODE_LABELS } from './node-labels';
 import type { CanvasFlowNode } from './graph-state';
+import { useNodeRun } from './run-context';
+import { compactNodeError, type NodeRunState } from './run-state';
+
+const STATUS_STYLES: Record<Exclude<NodeRunState, 'idle'>, string> = {
+  queued: 'border-border bg-muted text-muted-foreground',
+  running: 'border-ring/50 bg-ring/10 text-foreground animate-pulse',
+  success: 'border-primary/40 bg-primary/10 text-primary',
+  failed: 'border-destructive/40 bg-destructive/10 text-destructive',
+  skipped: 'border-border bg-transparent text-muted-foreground',
+};
 
 function shorten(text: string, max = 64): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
@@ -34,6 +44,8 @@ export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode
   const ports = portsForNode({ id, type, position: { x: 0, y: 0 }, data });
   const inputs = Object.entries(ports.inputs);
   const outputs = Object.entries(ports.outputs);
+  const { status, error } = useNodeRun(id);
+  const failedError = status === 'failed' && error !== null ? compactNodeError(error) : null;
 
   return (
     <div
@@ -45,7 +57,24 @@ export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">{NODE_LABELS[type]}</h3>
-        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{type}</span>
+        <div className="flex items-center gap-2">
+          {status === 'idle' ? null : (
+            <span
+              data-testid={`node-status-${id}`}
+              data-status={status}
+              role="status"
+              title={failedError ?? undefined}
+              aria-label={failedError === null ? `Status ${status}` : `Failed: ${failedError}`}
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                STATUS_STYLES[status],
+              )}
+            >
+              {status}
+            </span>
+          )}
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{type}</span>
+        </div>
       </div>
       <p className="mt-1 max-w-56 truncate text-xs text-muted-foreground">{summarize(data)}</p>
 
