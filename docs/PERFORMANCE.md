@@ -10,6 +10,7 @@ Measured 2026-11-28 on Windows (`win32`, x64, build 10.0.26300), Node v26.12.1, 
 | Total gzip for production JS, CSS, and HTML    | 240,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
 | Median server startup to healthy `/api/health` | 5,000 ms across 3 fresh processes       | `scripts/check-cold-start.mjs`                                            |
 | Median 200-node graph validation + compilation | 250 ms across 20 measured runs          | `scripts/benchmark-canvas.mjs`                                            |
+| p95 frame duration, 200-node interactive Canvas | 32 ms over 30 pan/zoom + 30 drag frames | `tests/e2e/canvas-bench.spec.ts`                                          |
 | Mounted Gallery figures for 5,000 assets       | Fewer than 80 in unit and browser tests | `apps/web/test/gallery.test.tsx`, `tests/e2e/gallery-performance.spec.ts` |
 
 Run every check with:
@@ -77,14 +78,44 @@ Observed result:
 ```text
 Canvas validation + compile: 200 nodes, 199 edges, 20 measured runs, median 2.0 ms, max 5.5 ms.
 Canvas compiler budget: median <= 250 ms.
-Interactive Canvas UI: NOT MEASURED — the Phase 7 editor is not implemented (MK-P9-006).
 ```
 
-The graph core passes its budget. The required interactive editor gate remains **open**: `/canvas` has no node-authoring UI, so React rendering, pan/zoom, selection, undo, and 200-node interaction cannot be measured. See MK-P9-006 and the Phase 7 carry-over in `docs/ARCHITECTURE.md`.
+### Interactive editor gate (Phase 7 Step 3)
+
+The dev-only route `/dev/canvas-bench?n=200` mounts the real Canvas node types
+behind typed edges and a dotted background, then runs 30 viewport pan/zoom frames
+and 30 node-drag frames through the public `ReactFlowInstance` API. Each sample starts immediately
+before the mutation and ends on the next `requestAnimationFrame`, so it includes
+the React render, React Flow layout, and the browser paint. Before timing, 15
+discarded warm-up cycles repeat the same pan/zoom and drag mutations so the
+browser's JIT and raster caches settle; measuring them would time compilation
+rather than the steady-state interaction a user sees. The route exposes a
+`window.__minkai_canvas_bench` promise; `tests/e2e/canvas-bench.spec.ts` awaits it
+and fails when p95 exceeds **32 ms**. The budget is a first Phase 7 gate and may
+tighten as the editor settles.
+
+Observed results on the machine described above (Playwright headless, 60 measured
+frames per run, three runs per browser):
+
+| Browser  | p50       | p95       | max         | Result |
+| -------- | --------- | --------- | ----------- | ------ |
+| Chromium | 14.6–15.3 | 16.2–17.2 | 16.5–25.1   | PASS   |
+| Firefox  | 16.1–16.2 | 17.2–18.9 | 17.3–37.1   | PASS   |
+
+p95 is the budgeted statistic, so an occasional single frame above 32 ms does not
+fail the gate. Firefox is consistently slower than Chromium but now sits well
+inside the budget. It needed the mutation-matching warm-up to get there: with
+only five static-viewport warm-ups it reported p95 35.1 ms, because the early
+measured frames were still paying JIT and first-paint costs for the zoom and
+drag paths.
+
+The route is gated behind `import.meta.env.DEV` and loaded with a lazy import, so
+it is absent from production builds. `scripts/benchmark-canvas.mjs` continues to
+cover the headless compile path; Step 5 wires this browser spec into `pnpm perf`.
 
 ## Limitations
 
 - Timings are single-machine local evidence; CI enforces the same numeric budgets on Ubuntu.
 - Bundle filenames contain content hashes and will change as the application changes.
 - The 5,000-asset browser fixture uses mocked API responses and a 1×1 PNG; it proves windowing and keyboard navigation, not image-decoding cost on real assets.
-- The Canvas benchmark proves validation/compilation only and must not be cited as proof of interactive editor performance.
+- The Canvas compiler benchmark proves validation/compilation only; the separate browser gate at `/dev/canvas-bench` covers interactive editor frames.

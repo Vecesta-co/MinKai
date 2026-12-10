@@ -103,6 +103,22 @@ export function disconnect(graph: CanvasGraph, edgeId: string): CanvasGraph {
   return { ...graph, edges: graph.edges.filter((edge) => edge.id !== edgeId) };
 }
 
+// React Flow's drag-stop payload lists only the nodes that moved. Overlay their
+// final positions on the live array so a multi-node drag persists a complete
+// graph instead of a partial one whose edges point at missing nodes.
+export function withDragPositions(
+  nodes: readonly CanvasFlowNode[],
+  moved: readonly Pick<CanvasFlowNode, 'id' | 'position'>[],
+): CanvasFlowNode[] {
+  const finalPositions = new Map(
+    moved.map((node) => [node.id, node.position] as const),
+  );
+  return nodes.map((node) => {
+    const position = finalPositions.get(node.id);
+    return position === undefined ? node : { ...node, position };
+  });
+}
+
 export function graphToFlow(graph: CanvasGraph): {
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];

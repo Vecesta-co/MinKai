@@ -10,6 +10,7 @@ import {
   moveNode,
   removeNodes,
   updateNodeData,
+  withDragPositions,
 } from '../src/components/canvas/graph-state';
 
 function chain(): CanvasGraph {
@@ -122,5 +123,18 @@ describe('graph-state', () => {
     const flow = graphToFlow(graph);
     expect(flow.edges[0]).toMatchObject({ sourceHandle: 'text', targetHandle: 'prompt' });
     expect(flowToGraph(flow.nodes, flow.edges)).toEqual(graph);
+  });
+
+  it('overlays drag-stop positions without dropping untouched nodes', () => {
+    const flow = graphToFlow(chain());
+    const modelBefore = flow.nodes.find((node) => node.id === 'model')?.position;
+
+    const merged = withDragPositions(flow.nodes, [
+      { id: 'prompt', position: { x: 120, y: 80 } },
+    ]);
+
+    expect(merged).toHaveLength(flow.nodes.length);
+    expect(merged.find((node) => node.id === 'prompt')?.position).toEqual({ x: 120, y: 80 });
+    expect(merged.find((node) => node.id === 'model')?.position).toEqual(modelBefore);
   });
 });

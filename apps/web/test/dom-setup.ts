@@ -28,4 +28,9 @@ export function stubDomApis(): void {
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = () => undefined;
   }
+  // jsdom logs a not-implemented error the first time React Flow's minimap asks
+  // for a canvas context. Returning null keeps the test output readable; the
+  // minimap still renders its SVG nodes.
+  HTMLCanvasElement.prototype.getContext = (() =>
+    null) as typeof HTMLCanvasElement.prototype.getContext;
 }

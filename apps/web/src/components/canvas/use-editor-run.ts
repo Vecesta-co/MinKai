@@ -1,38 +1,31 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { OnSelectionChangeParams } from '@xyflow/react';
+import { useCallback, useMemo } from 'react';
 import type { CanvasGraph } from '@minkai/shared';
 import { toast } from '@minkai/ui';
 import { flowToGraph, type CanvasFlowEdge, type CanvasFlowNode } from './graph-state';
 import type { CanvasRunView } from './run-context';
-import { useCanvasRun } from './use-canvas-run';
+import type { CanvasRunController } from './use-canvas-run';
 
 export interface EditorRunControls {
-  run: ReturnType<typeof useCanvasRun>;
+  run: CanvasRunController;
   selectedIds: string[];
-  clearSelection: () => void;
   resetRun: () => void;
   runAll: () => void;
   runSelected: () => void;
   cancel: () => void;
   runView: CanvasRunView;
-  handleSelectionChange: (params: OnSelectionChangeParams<CanvasFlowNode, CanvasFlowEdge>) => void;
 }
 
-// Turns the editor's live flow into the graph snapshot a run submits, and keeps
-// the transient selection/status plumbing out of the component body.
+// Turns the editor's live flow into the graph snapshot a run submits. Selection
+// is read from React Flow's selected flags so programmatic select-all and native
+// modifier-click both feed Run Selected through the same source of truth.
 export function useEditorRun(
+  run: CanvasRunController,
   nodes: readonly CanvasFlowNode[],
   edges: readonly CanvasFlowEdge[],
 ): EditorRunControls {
-  const run = useCanvasRun();
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  const clearSelection = useCallback(() => setSelectedIds([]), []);
-  const handleSelectionChange = useCallback(
-    (params: OnSelectionChangeParams<CanvasFlowNode, CanvasFlowEdge>) => {
-      setSelectedIds(params.nodes.map((node) => node.id));
-    },
-    [],
+  const selectedIds = useMemo(
+    () => nodes.filter((node) => node.selected === true).map((node) => node.id),
+    [nodes],
   );
 
   const buildRunGraph = useCallback((): CanvasGraph | null => {
@@ -67,12 +60,10 @@ export function useEditorRun(
   return {
     run,
     selectedIds,
-    clearSelection,
     resetRun: run.reset,
     runAll,
     runSelected,
     cancel,
     runView,
-    handleSelectionChange,
   };
 }

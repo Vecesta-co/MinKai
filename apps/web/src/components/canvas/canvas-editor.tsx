@@ -1,212 +1,77 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Background,
-  Controls,
-  ReactFlow,
-  useEdgesState,
-  useNodesState,
-  type Connection,
-  type EdgeChangeset,
-  type NodeChangeset,
-  type NodeTypes,
-} from '@xyflow/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Background, Controls, MiniMap, ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { CanvasGraph, NodeType } from '@minkai/shared';
-import { Skeleton, toast } from '@minkai/ui';
-import { ApiClientError } from '@/lib/api-http';
+import type { CanvasGraph } from '@minkai/shared';
+import { Skeleton } from '@minkai/ui';
 import { createProjectApiClient } from '@/lib/api-projects';
-import {
-  addNode,
-  connect,
-  emptyGraph,
-  flowToGraph,
-  graphToFlow,
-  type CanvasFlowEdge,
-  type CanvasFlowNode,
-} from './graph-state';
-import { GraphNode } from './graph-node';
+import { emptyGraph, type CanvasFlowEdge, type CanvasFlowNode } from './graph-state';
+import { canvasNodeTypes } from './node-types';
 import { NodePalette } from './node-palette';
 import { ProjectToolbar } from './project-toolbar';
-import { connectionProblem } from './port-validator';
 import { CanvasRunContext } from './run-context';
+import { SaveBanner } from './save-banner';
+import { useAutosave } from './use-autosave';
+import { useCanvasDocument } from './use-canvas-document';
+import { useCanvasRun } from './use-canvas-run';
+import { useCanvasShortcuts } from './use-canvas-shortcuts';
 import { useEditorRun } from './use-editor-run';
-
-const nodeTypes: NodeTypes = {
-  prompt: GraphNode,
-  'image-input': GraphNode,
-  model: GraphNode,
-  enhance: GraphNode,
-  upscale: GraphNode,
-  video: GraphNode,
-  preview: GraphNode,
-  output: GraphNode,
-};
 
 type Phase = 'loading' | 'ready' | 'error';
 
 export function CanvasEditor({ projectId }: { projectId: string }) {
   const api = useMemo(() => createProjectApiClient(), []);
-  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasFlowEdge>([]);
-  const {
-    run,
-    selectedIds,
-    clearSelection,
-    resetRun,
-    runAll: handleRunAll,
-    runSelected: handleRunSelected,
-    cancel: handleCancel,
-    runView,
-    handleSelectionChange,
-  } = useEditorRun(nodes, edges);
+  const graphRef = useRef<CanvasGraph>(emptyGraph());
   const [phase, setPhase] = useState<Phase>('loading');
   const [projectName, setProjectName] = useState('');
-  const [revision, setRevision] = useState(0);
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState('Loading project…');
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const run = useCanvasRun();
+  const autosave = useAutosave({ api, projectId, graphRef, isRunning: run.isRunning });
+  const resetRun = run.reset;
+  const markDirty = autosave.markDirty;
+  const handleCommit = useCallback((): void => {
+    markDirty();
+    resetRun();
+  }, [markDirty, resetRun]);
+
+  const canvas = useCanvasDocument({
+    isRunning: run.isRunning,
+    graphRef,
+    onCommit: handleCommit,
+  });
+  const editorRun = useEditorRun(run, canvas.nodes, canvas.edges);
+  const loadGraph = canvas.load;
+  const loaded = autosave.loaded;
 
   const load = useCallback(async (): Promise<void> => {
     setPhase('loading');
-    setError(null);
-    setStatus('Loading project…');
+    setLoadError(null);
     try {
       const project = await api.get(projectId);
-      const flow = graphToFlow(project.graph ?? emptyGraph());
-      setNodes(flow.nodes);
-      setEdges(flow.edges);
+      loadGraph(project.graph ?? emptyGraph());
       setProjectName(project.name);
-      setRevision(project.revision);
-      setDirty(false);
-      clearSelection();
+      loaded(project);
       resetRun();
-      setStatus(`Loaded revision ${project.revision}`);
       setPhase('ready');
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'Could not load this project.';
-      setError(message);
-      setStatus('Load failed');
+      setLoadError(caught instanceof Error ? caught.message : 'Could not load this project.');
       setPhase('error');
     }
-  }, [api, clearSelection, projectId, resetRun, setEdges, setNodes]);
+  }, [api, loaded, loadGraph, projectId, resetRun]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const handleNodesChange = useCallback(
-    (changes: NodeChangeset<CanvasFlowNode>) => {
-      onNodesChange(changes);
-      if (
-        changes
-          .toArray()
-          .some((change) => change.type !== 'select' && change.type !== 'dimensions')
-      ) {
-        setDirty(true);
-        // A real edit invalidates the old status overlay; selection does not.
-        if (!run.isRunning) resetRun();
-      }
-    },
-    [onNodesChange, resetRun, run.isRunning],
-  );
-
-  const handleEdgesChange = useCallback(
-    (changes: EdgeChangeset<CanvasFlowEdge>) => {
-      onEdgesChange(changes);
-      if (changes.toArray().some((change) => change.type !== 'select')) {
-        setDirty(true);
-        if (!run.isRunning) resetRun();
-      }
-    },
-    [onEdgesChange, resetRun, run.isRunning],
-  );
-
-  const handleAddNode = useCallback(
-    (type: NodeType) => {
-      if (run.isRunning) return;
-      const next = addNode(flowToGraph(nodes, edges), type);
-      const flow = graphToFlow(next);
-      setNodes(flow.nodes);
-      setEdges(flow.edges);
-      setDirty(true);
-      resetRun();
-      setStatus('Unsaved changes');
-    },
-    [nodes, edges, resetRun, run.isRunning, setEdges, setNodes],
-  );
-
-  const handleConnect = useCallback(
-    (connection: Connection) => {
-      if (run.isRunning) return;
-      const { source, target, sourceHandle, targetHandle } = connection;
-      if (!sourceHandle || !targetHandle) {
-        toast.error('Connect a typed output to a typed input.');
-        return;
-      }
-      let graph: CanvasGraph;
-      try {
-        graph = flowToGraph(nodes, edges);
-      } catch (caught) {
-        toast.error(caught instanceof Error ? caught.message : 'The graph is not valid.');
-        return;
-      }
-      const problem = connectionProblem(graph.nodes, {
-        source,
-        sourcePort: sourceHandle,
-        target,
-        targetPort: targetHandle,
-      });
-      if (problem) {
-        toast.error(problem);
-        return;
-      }
-      const result = connect(graph, {
-        source,
-        sourcePort: sourceHandle,
-        target,
-        targetPort: targetHandle,
-      });
-      if (!result.ok) {
-        toast.error(result.reason);
-        return;
-      }
-      const flow = graphToFlow(result.graph);
-      setNodes(flow.nodes);
-      setEdges(flow.edges);
-      setDirty(true);
-      resetRun();
-      setStatus('Unsaved changes');
-    },
-    [nodes, edges, resetRun, run.isRunning, setEdges, setNodes],
-  );
-
-  const handleSave = useCallback(async (): Promise<void> => {
-    if (phase !== 'ready' || saving) return;
-    setSaving(true);
-    setStatus('Saving…');
-    try {
-      const graph = flowToGraph(nodes, edges);
-      const saved = await api.update(projectId, { graph, expectedRevision: revision });
-      setRevision(saved.revision);
-      setDirty(false);
-      setStatus(`Saved revision ${saved.revision}`);
-      toast.success('Project saved.');
-    } catch (caught) {
-      if (caught instanceof ApiClientError && caught.status === 409) {
-        setStatus('Conflict — reload required');
-        toast.error('This project changed elsewhere — reload');
-      } else if (caught instanceof ApiClientError && caught.status === 404) {
-        setStatus('Project not found');
-        toast.error('This project no longer exists.');
-      } else {
-        setStatus('Save failed');
-        toast.error(caught instanceof Error ? caught.message : 'Could not save this project.');
-      }
-    } finally {
-      setSaving(false);
-    }
-  }, [api, phase, projectId, revision, saving, nodes, edges]);
+  useCanvasShortcuts({
+    undo: canvas.undo,
+    redo: canvas.redo,
+    copy: canvas.copySelection,
+    paste: canvas.paste,
+    selectAll: canvas.selectAll,
+    deleteSelection: canvas.deleteSelection,
+    save: autosave.saveNow,
+  });
 
   if (phase === 'loading') {
     return (
@@ -220,16 +85,19 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
   if (phase === 'error') {
     return (
       <div className="flex flex-col gap-3">
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-          {error}
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {loadError}
         </div>
         <ProjectToolbar
           projectName={projectName}
-          revision={revision}
+          revision={autosave.revision}
           dirty={false}
           saving={false}
           canSave={false}
-          status={status}
+          status="Load failed"
           run={{
             state: run.runState,
             nodeCount: 0,
@@ -249,43 +117,62 @@ export function CanvasEditor({ projectId }: { projectId: string }) {
     <div className="flex h-full flex-col gap-3">
       <ProjectToolbar
         projectName={projectName}
-        revision={revision}
-        dirty={dirty}
-        saving={saving}
-        canSave
-        status={status}
+        revision={autosave.revision}
+        dirty={autosave.dirty}
+        saving={autosave.saving}
+        canSave={!autosave.conflict}
+        status={autosave.status}
         run={{
           state: run.runState,
-          nodeCount: nodes.length,
-          selectedCount: selectedIds.length,
-          onRunAll: handleRunAll,
-          onRunSelected: handleRunSelected,
-          onCancel: handleCancel,
+          nodeCount: canvas.nodes.length,
+          selectedCount: editorRun.selectedIds.length,
+          onRunAll: editorRun.runAll,
+          onRunSelected: editorRun.runSelected,
+          onCancel: editorRun.cancel,
         }}
-        onSave={() => void handleSave()}
+        onSave={autosave.saveNow}
         onReload={() => void load()}
       />
+      <SaveBanner
+        conflict={autosave.conflict}
+        error={autosave.error}
+        onReload={() => void load()}
+        onRetry={autosave.retry}
+      />
       <div className="flex min-h-0 flex-1 gap-3">
-        <NodePalette onAdd={handleAddNode} disabled={run.isRunning} />
+        <NodePalette onAdd={canvas.addNode} disabled={run.isRunning} />
         <div className="min-h-[520px] flex-1 overflow-hidden rounded-xl border bg-background">
-          <CanvasRunContext.Provider value={runView}>
+          <CanvasRunContext.Provider value={editorRun.runView}>
             <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              onNodesChange={handleNodesChange}
-              onEdgesChange={handleEdgesChange}
-              onSelectionChange={handleSelectionChange}
-              onConnect={handleConnect}
-              onBeforeDelete={async () => !run.isRunning}
+              nodes={canvas.nodes}
+              edges={canvas.edges}
+              nodeTypes={canvasNodeTypes}
+              onNodesChange={canvas.onNodesChange}
+              onEdgesChange={canvas.onEdgesChange}
+              onNodeDragStart={canvas.onNodeDragStart}
+              onNodeDragStop={canvas.onNodeDragStop}
+              onConnect={canvas.connect}
               nodesDraggable={!run.isRunning}
               nodesConnectable={!run.isRunning}
               edgesReconnectable={!run.isRunning}
-              deleteKeyCode={run.isRunning ? null : 'Backspace'}
+              deleteKeyCode={null}
+              multiSelectionKeyCode={['Meta', 'Control']}
+              selectionKeyCode="Shift"
+              panOnDrag
               fitView
             >
               <Background />
-              <Controls />
+              <MiniMap
+                ariaLabel="Canvas minimap"
+                className="canvas-minimap"
+                bgColor="var(--card)"
+                nodeColor="var(--primary)"
+                nodeStrokeColor="var(--border)"
+                maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
+                pannable
+                zoomable
+              />
+              <Controls className="canvas-controls" aria-label="Canvas controls" />
             </ReactFlow>
           </CanvasRunContext.Provider>
         </div>

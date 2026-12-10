@@ -37,6 +37,34 @@
   scrollbar-gutter: stable;
 }
 
+/* React Flow chrome follows the same light-dark() token pairs as the rest of
+ * the app, so the minimap and controls stay legible in both modes. */
+.canvas-minimap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.canvas-controls {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.canvas-controls button {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+.canvas-controls button:hover {
+  background: var(--secondary);
+}
+
+.canvas-controls button svg {
+  fill: currentColor;
+}
+
 /* Layered hero: two accent-tinted light fields over a primary wash. */
 .studio-hero {
   background:
