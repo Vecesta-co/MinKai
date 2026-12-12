@@ -44,7 +44,7 @@ test('a typed Canvas graph compiles and runs through the job engine API', async 
 }) => {
   await skipWelcome(page);
   await page.goto('/canvas');
-  await expect(page.getByRole('heading', { name: 'No workflows yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No project selected' })).toBeVisible();
 
   const result = await runCanvas(request, graph);
   expect(result.status).toBe('succeeded');

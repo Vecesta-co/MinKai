@@ -44,7 +44,10 @@ test('Run All drives every node queued, running, success and reports completion'
   await openProject(page, request, 'Canvas Run All', {
     version: 2,
     nodes: [
-      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'a quiet harbor at dawn' } },
+      // Distinct from canvas-api.spec's graph: the server cache is process-wide,
+      // and an identical prompt/params would satisfy this run from cache before
+      // the queued/running states could render.
+      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'a quiet harbor at dusk' } },
       model('model', 260, 0),
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
     ],

@@ -42,7 +42,7 @@ test('desktop keyboard walkthrough uses skip navigation and the command palette'
   await expect(search).toBeFocused();
   await search.pressSequentially('canvas');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('No workflows yet')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No project selected' })).toBeVisible();
 
   const openPalette = page.getByRole('button', { name: 'Open command palette' });
   await tabTo(page, openPalette);
