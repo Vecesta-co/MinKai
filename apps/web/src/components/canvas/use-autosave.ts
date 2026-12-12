@@ -2,31 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectDocument } from '@minkai/shared';
 import { toast } from '@minkai/ui';
 import { ApiClientError } from '@/lib/api-http';
-import type { ProjectApiClient } from '@/lib/api-projects';
-import type { GraphRef } from './use-canvas-document';
+import type { AutosaveControls, AutosaveOptions } from './autosave-types';
+import { useAutosaveRetry } from './use-autosave-retry';
 
-export interface AutosaveOptions {
-  api: Pick<ProjectApiClient, 'update'>;
-  projectId: string;
-  graphRef: GraphRef;
-  isRunning: boolean;
-  debounceMs?: number;
-  retryDelayMs?: number;
-}
-
-export interface AutosaveControls {
-  revision: number;
-  dirty: boolean;
-  saving: boolean;
-  conflict: boolean;
-  error: string | null;
-  status: string;
-  lastSavedAt: Date | null;
-  markDirty: () => void;
-  loaded: (project: ProjectDocument) => void;
-  saveNow: () => void;
-  retry: () => void;
-}
+export type { AutosaveControls, AutosaveOptions } from './autosave-types';
 
 interface SaveOptions {
   notify: boolean;
@@ -72,17 +51,16 @@ export function useAutosave({
   const runningRef = useRef(isRunning);
   const mountedRef = useRef(true);
   const readyRef = useRef(false);
-  const timerRef = useRef<number | null>(null);
   const queuedRef = useRef(false);
   const notifyQueuedRef = useRef(false);
-  const retryAttemptedRef = useRef(false);
 
-  const clearTimer = useCallback((): void => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
+  const {
+    clear: clearTimer,
+    hasTimer,
+    schedule: scheduleTimer,
+    takeRetry,
+    reset: resetRetry,
+  } = useAutosaveRetry({ debounceMs, retryDelayMs });
 
   const performSave = useCallback(
     async ({ notify, force = false, retry = false }: SaveOptions): Promise<void> => {
@@ -99,7 +77,7 @@ export function useAutosave({
       if (!dirtyRef.current && !notify) return;
 
       clearTimer();
-      if (!retry) retryAttemptedRef.current = false;
+      if (!retry) resetRetry();
       savingRef.current = true;
       errorRef.current = null;
       if (mountedRef.current) {
@@ -115,7 +93,7 @@ export function useAutosave({
         revisionRef.current = saved.revision;
         dirtyRef.current = false;
         conflictRef.current = false;
-        retryAttemptedRef.current = false;
+        resetRetry();
         if (mountedRef.current) {
           setRevision(saved.revision);
           setDirty(false);
@@ -136,13 +114,13 @@ export function useAutosave({
           toast.error(CONFLICT_TOAST);
         } else {
           const retryable = !(caught instanceof ApiClientError) || caught.status >= 500;
-          if (retryable && !retry && !retryAttemptedRef.current) {
-            retryAttemptedRef.current = true;
-            timerRef.current = window.setTimeout(() => {
-              timerRef.current = null;
+          const scheduled =
+            retryable &&
+            !retry &&
+            takeRetry(() => {
               void performSave({ notify, force: true, retry: true });
-            }, retryDelayMs);
-          } else {
+            });
+          if (!scheduled) {
             const message = messageFor(caught);
             errorRef.current = message;
             if (mountedRef.current) setError(message);
@@ -155,29 +133,22 @@ export function useAutosave({
         if (queuedRef.current) {
           queuedRef.current = false;
           if (
-            timerRef.current === null &&
+            !hasTimer() &&
             dirtyRef.current &&
             !conflictRef.current &&
             errorRef.current === null
           ) {
-            timerRef.current = window.setTimeout(() => {
-              timerRef.current = null;
-              void performSave({ notify: false });
-            }, debounceMs);
+            scheduleTimer(() => void performSave({ notify: false }));
           }
         }
       }
     },
-    [api, clearTimer, debounceMs, graphRef, projectId, retryDelayMs],
+    [api, clearTimer, graphRef, hasTimer, projectId, resetRetry, scheduleTimer, takeRetry],
   );
 
   const schedule = useCallback((): void => {
-    clearTimer();
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      void performSave({ notify: false });
-    }, debounceMs);
-  }, [clearTimer, debounceMs, performSave]);
+    scheduleTimer(() => void performSave({ notify: false }));
+  }, [performSave, scheduleTimer]);
 
   // Lifecycle effects must not treat a callback identity change as an editor
   // unmount; they read the latest save function through refs instead.
@@ -192,12 +163,12 @@ export function useAutosave({
     if (conflictRef.current) return;
     if (errorRef.current !== null) {
       errorRef.current = null;
-      retryAttemptedRef.current = false;
+      resetRetry();
       if (mountedRef.current) setError(null);
     }
     if (runningRef.current) return;
     schedule();
-  }, [schedule]);
+  }, [resetRetry, schedule]);
 
   const loaded = useCallback(
     (project: ProjectDocument): void => {
@@ -207,7 +178,7 @@ export function useAutosave({
       dirtyRef.current = false;
       conflictRef.current = false;
       errorRef.current = null;
-      retryAttemptedRef.current = false;
+      resetRetry();
       queuedRef.current = false;
       notifyQueuedRef.current = false;
       lastSavedRef.current = null;
@@ -219,7 +190,7 @@ export function useAutosave({
         setLastSavedAt(null);
       }
     },
-    [clearTimer],
+    [clearTimer, resetRetry],
   );
 
   const saveNow = useCallback((): void => {
@@ -241,10 +212,10 @@ export function useAutosave({
   const retry = useCallback((): void => {
     if (conflictRef.current) return;
     errorRef.current = null;
-    retryAttemptedRef.current = false;
+    resetRetry();
     if (mountedRef.current) setError(null);
     void performSave({ notify: true, force: true });
-  }, [performSave]);
+  }, [performSave, resetRetry]);
 
   // Runs are compiled from an in-memory snapshot; saving mid-run would race the
   // persisted graph against the plan that is executing.

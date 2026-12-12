@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CanvasGraph } from '@minkai/shared';
 import { ApiClientError } from '../src/lib/api-http';
 import { useAutosave } from '../src/components/canvas/use-autosave';
+import { useAutosaveRetry } from '../src/components/canvas/use-autosave-retry';
 import { emptyGraph } from '../src/components/canvas/graph-state';
 import { PROJECT } from './fixtures/phase8';
 
@@ -229,5 +230,49 @@ describe('useAutosave', () => {
     unmount();
     await advance(0);
     expect(update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useAutosaveRetry', () => {
+  it('debounces scheduling and allows exactly one retry until reset', async () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useAutosaveRetry({ debounceMs: 750, retryDelayMs: 2000 }));
+    const debounced = vi.fn();
+
+    act(() => result.current.schedule(debounced));
+    expect(result.current.hasTimer()).toBe(true);
+    await advance(749);
+    expect(debounced).not.toHaveBeenCalled();
+    await advance(1);
+    expect(debounced).toHaveBeenCalledTimes(1);
+    expect(result.current.hasTimer()).toBe(false);
+
+    const retried = vi.fn();
+    let scheduled = false;
+    act(() => {
+      scheduled = result.current.takeRetry(retried);
+    });
+    expect(scheduled).toBe(true);
+    await advance(1999);
+    expect(retried).not.toHaveBeenCalled();
+    await advance(1);
+    expect(retried).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      scheduled = result.current.takeRetry(retried);
+    });
+    expect(scheduled).toBe(false);
+    await advance(2000);
+    expect(retried).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.reset());
+    act(() => {
+      scheduled = result.current.takeRetry(retried);
+    });
+    expect(scheduled).toBe(true);
+    act(() => result.current.clear());
+    expect(result.current.hasTimer()).toBe(false);
+    await advance(2000);
+    expect(retried).toHaveBeenCalledTimes(1);
   });
 });
