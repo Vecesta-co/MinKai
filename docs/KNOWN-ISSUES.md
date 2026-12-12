@@ -7,10 +7,10 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | P0        |      0 |      0 |     0 |
 | P1        |      3 |      3 |     0 |
 | P2        |     14 |     14 |     0 |
-| P3        |      3 |      1 |     2 |
-| **Total** | **20** | **18** | **2** |
+| P3        |      3 |      2 |     1 |
+| **Total** | **20** | **19** | **1** |
 
-Open items are MK-P9-016 (P3, backlog) and MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
+The only open item is MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
 
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ Open items are MK-P9-016 (P3, backlog) and MK-P9-020 (P3, backlog). There are no
 | MK-P9-013 | P2       | Fixed  | Fix now  | `pnpm check` redundantly rebuilt outputs and hit OneDrive file locks.      |
 | MK-P9-014 | P2       | Fixed  | Fix now  | Settings card headings skipped from `h1` to `h3`.                          |
 | MK-P9-015 | P2       | Fixed  | Fix now  | Custom dialogs and the command palette lost or leaked keyboard focus.      |
-| MK-P9-016 | P3       | Open   | Backlog  | The single production JavaScript chunk still triggers Vite's size warning. |
+| MK-P9-016 | P3       | Closed | Fix now  | Route splitting shrank the largest chunk to 423.5 KiB.                     |
 | MK-P9-017 | P3       | Fixed  | Fix now  | The bundle audit dropped the first path character on Windows.              |
 | MK-P9-018 | P2       | Fixed  | Fix now  | A CRLF checkout made the generated catalog barrel appear stale.            |
 | MK-P9-019 | P2       | Fixed  | Fix now  | Catalog initialization discarded a prompt entered during loading.          |
@@ -162,13 +162,14 @@ Open items are MK-P9-016 (P3, backlog) and MK-P9-020 (P3, backlog). There are no
 - **Resolution:** add a shared Tab/Shift+Tab boundary handler to the custom dialogs, capture and restore prior focus for the palette, wizard, and image viewer, and retain the drawer's existing trigger restoration.
 - **Evidence:** `apps/web/src/lib/focus-trap.ts`, `apps/web/src/components/app-shell.tsx`, `apps/web/src/components/onboarding/welcome-wizard.tsx`, `apps/web/src/components/studio/lightbox.tsx`, and `tests/e2e/accessibility.spec.ts` on Chromium and Firefox.
 
-## MK-P9-016 — Vite warns about the production JavaScript chunk
+## MK-P9-016 - Production JavaScript shipped as one oversized chunk
 
-- **Reproduce:** run `pnpm build`.
-- **Expected:** bundle growth is governed by explicit, tested budgets and any remaining warning is recorded.
-- **Actual:** Vite emits its default warning for the single JavaScript chunk. Phase 7's `@xyflow/react` editor grew the measured build to 997,580 raw / 306,945 gzip bytes for JavaScript, so the enforced ceiling was rebaselined to 1,100,000 raw / 350,000 total gzip bytes; the audit passes.
-- **Decision:** backlog. Splitting the application is a follow-up optimization, not required to make the budget enforceable.
-- **Evidence:** `scripts/check-bundle-size.mjs`, `.github/workflows/ci.yml`, and `docs/PERFORMANCE.md`.
+- **Status:** CLOSED by route-based code splitting after `phase-7`.
+- **Reproduce:** run `pnpm build` on the `phase-7` tag.
+- **Expected:** the entry chunk stays small, heavy surfaces load on navigation, and an explicit budget guards the largest chunk.
+- **Actual before the fix:** one 997,580-byte JavaScript chunk (306,945 gzip) held Studio, Canvas, Apps, Library, settings, and the `@xyflow/react` editor. The temporary Step 5 rebaseline raised the ceiling to 1,100,000 raw / 350,000 gzip instead of reducing the chunk.
+- **Resolution:** `apps/web/src/App.tsx` lazy-loads every top-level route except Studio, with one themed Suspense fallback inside the shell. The Canvas editor now lives in its own `canvas-*.js` chunk; the dev bench remains DEV-only. The largest JavaScript chunk is 433,687 bytes raw / 132,074 gzip, the total is 328,122 bytes gzip, and Vite's 500 KiB warning no longer appears. The audit ceiling is now 480,000 raw / 345,000 total gzip.
+- **Evidence:** the chunk table and methodology are in [PERFORMANCE.md](PERFORMANCE.md); `scripts/check-bundle-size.mjs` and `scripts/performance.test.mjs` enforce the budget; `pnpm perf` and `pnpm test:e2e` pass.
 
 ## MK-P9-017 — Bundle audit truncates Windows paths
 

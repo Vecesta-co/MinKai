@@ -91,6 +91,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 - Run-status reducer currently maps `canceled` to `skipped`; split the two terminal states so the Canvas run UI can explain a user cancellation distinctly from a scheduler skip.
 - The `studio-to-graph` converter and its catalog cross-check live in `apps/web`; move them to a shared package if the Studio → Canvas bridge grows beyond the current conversion surface.
+- Studio (the landing route) and the app shell stay eager by design so first paint never waits on a route chunk; revisit only if a lighter shell or a deferred command palette becomes worthwhile.
 
 ## Parked during Phase 8 (2026-11-28)
 
