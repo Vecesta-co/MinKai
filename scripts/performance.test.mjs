@@ -5,12 +5,14 @@ import { median } from './check-cold-start.mjs';
 import { createBenchmarkGraph } from './benchmark-canvas.mjs';
 
 test('bundle audit accepts assets inside both budgets', () => {
+  const largest = Math.floor(BUNDLE_BUDGETS.largestJavaScriptBytes / 2);
+  const gzip = Math.floor(BUNDLE_BUDGETS.totalGzipBytes / 2);
   const result = auditBundle([
-    { name: 'index.js', kind: 'js', bytes: 600_000, gzipBytes: 180_000 },
+    { name: 'index.js', kind: 'js', bytes: largest, gzipBytes: gzip },
     { name: 'index.css', kind: 'css', bytes: 50_000, gzipBytes: 10_000 },
   ]);
   assert.deepEqual(result.violations, []);
-  assert.equal(result.totalGzipBytes, 190_000);
+  assert.equal(result.totalGzipBytes, gzip + 10_000);
 });
 
 test('bundle audit rejects an oversized JavaScript chunk', () => {
