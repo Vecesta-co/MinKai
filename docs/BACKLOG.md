@@ -21,8 +21,8 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 ## Later — Product surfaces
 
-- ~~Canvas graph schema, compiler, cache, and server runner~~ — core shipped during Phase 7; interactive editor, project CRUD/import/export, Studio bridge, and 200-node gate remain open
-- ~~Studio simple mode over Canvas~~ — Studio publishing and App forms shipped in Phase 8; the visual Canvas editor bridge remains Phase 7 work
+- ~~Canvas graph schema, compiler, cache, and server runner~~ — core shipped during Phase 7; the interactive editor, project CRUD/import/export, Studio bridge, and 200-node gate completed with tag `phase-7`
+- ~~Studio simple mode over Canvas~~ — Studio publishing and App forms shipped in Phase 8; the visual Canvas editor bridge shipped in Phase 7
 - ~~Apps: workflow + generated simple form~~ — shipped in Phase 8 with seven Demo-ready built-ins, safe import preview/export, presets, cinema controls, and unified Library
 - ~~Presets and structured cinema controls~~ — shipped in Phase 8 (ADR-014)
 - Settings: masked key management (theme picker shipped in Phase 2; Providers page key vault shipped in Phase 4)
@@ -51,7 +51,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Video generation end-to-end (catalog has a wan-2.1 t2v entry and the asset store accepts video MIME types, but no video adapter or player yet)
 - Asset retention/GC: prune orphaned content-addressed files and thumbnails when jobs/assets are deleted; per-project storage quotas
 - Video/audio thumbnails and richer asset previews (images get a sharp WebP thumbnail today)
-- SSE reconnect/backfill UI: the job event stream is fire-and-forget; a reconnecting client re-fetches over REST but has no resume-from-last-event or missed-event replay
+- SSE reconnect beyond the replay ring buffer: `SseManager` keeps 100 events and replays those newer than the browser's `Last-Event-ID` on reconnect; a client that misses more than 100 events or reconnects after a server restart must still re-fetch job state over REST
 - Per-provider concurrency config UI (limits are a server-side data map today) and a job history/queue page beyond the Studio demo
 - Broader error-message redaction: provider errors are surfaced verbatim to the job record; scrub any upstream echo of credentials before real adapters land
 - Image-to-image / inpainting UI over the existing `inputs` asset refs (the engine already resolves input assets, but Studio only does text-to-image)
@@ -80,17 +80,22 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - ComfyUI auth header UX: the header name is a settings field and its value is the write-only provider key; a clearer "connected behind a proxy" indicator would help
 - Video output previews: the asset store accepts video/webm and the gallery plays it, but there is no video thumbnail or frame scrubber yet
 
-## Phase 7 carry-over (2026-11-28)
+## Phase 7 — shipped (2026-12-12, tag `phase-7`)
 
-- P7.4: interactive @xyflow/react editor with typed connections, run-all/run-selected status, previews, cancel, undo/redo, copy/paste, multi-select, snapping, minimap, autosave, shortcuts, node search, and a recorded 200-node interaction measurement
-- P7.5: project create/open/duplicate/delete and validated, size-limited JSON import/export; the Phase 8 Library currently lists projects read-only
-- P7.6: Studio "Open in Canvas" builds the equivalent graph; Phase 8's Publish as App is not a replacement for this editor bridge
-- P7.7: branch/merge cache proof, invalid-connection proof, 200-node gate, three green checks, `phase-7` tag, and Phase Report
+- ~~P7.4: interactive @xyflow/react editor with typed connections, run-all/run-selected status, previews, cancel, undo/redo, copy/paste, multi-select, snapping, minimap, autosave, shortcuts, node search, and a recorded 200-node interaction measurement~~ — done
+- ~~P7.5: project create/open/duplicate/delete and validated, size-limited JSON import/export~~ — done (the Library also exposes duplicate, export, and delete)
+- ~~P7.6: Studio "Open in Canvas" builds the equivalent graph~~ — done; Phase 8's Publish as App remains a separate surface
+- ~~P7.7: branch/merge cache proof, invalid-connection proof, 200-node gate, green checks, `phase-7` tag, and Phase Report~~ — done
+
+## Post-Phase-7 polish
+
+- Run-status reducer currently maps `canceled` to `skipped`; split the two terminal states so the Canvas run UI can explain a user cancellation distinctly from a scheduler skip.
+- The `studio-to-graph` converter and its catalog cross-check live in `apps/web`; move them to a shared package if the Studio → Canvas bridge grows beyond the current conversion surface.
 
 ## Parked during Phase 8 (2026-11-28)
 
 - Visual App publisher from the Canvas editor, including multi-node field selection beyond the current Studio graph setup (coordinate with P7.4/P7.6)
-- Project open/duplicate/delete actions in the Library once P7.5 ships
+- ~~Project open/duplicate/delete actions in the Library once P7.5 ships~~ — shipped in Phase 7
 - App-file version migration beyond the existing graph v1→v2 hook, with conflict preview for future App schema changes
 - Conditional App fields and richer cross-field constraints after real authoring workflows demand them
 - Per-family cinema rule authoring UI; wording is data-editable today and snapshot-tested

@@ -4,7 +4,7 @@
 
 MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). Phases 1–6 provide the pnpm monorepo, shared Zod contracts, secured Fastify server with SQLite and SSE, themeable app shell, hardware fit guidance, provider framework, encrypted key vault, model catalog, job engine, content-addressed assets, hosted adapters, Studio, onboarding, local ComfyUI bridge, and OpenAI-compatible prompt enhancement.
 
-Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and server runner; the interactive editor, project CRUD/import/export, Studio bridge, and 200-node performance gate remain open. Phase 8 adds publishable Apps, seven original Demo-ready built-ins, persistent presets, data-driven cinema controls, safe preview-first App import/export, and a unified Library. Demo generation runs through the real job engine with the deterministic Mock provider and requires no keys or real network calls. ComfyUI behavior is proven only against a fake replay server, not real hardware (docs/TESTING-LOCAL.md).
+Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and server runner, then completes the interactive editor, project CRUD/import/export, the Studio bridge, and the 200-node performance gate (p95 under 32 ms). Phase 8 adds publishable Apps, seven original Demo-ready built-ins, persistent presets, data-driven cinema controls, safe preview-first App import/export, and a unified Library. Demo generation runs through the real job engine with the deterministic Mock provider and requires no keys or real network calls. ComfyUI behavior is proven only against a fake replay server, not real hardware (docs/TESTING-LOCAL.md).
 
 ## Pillars
 
@@ -22,7 +22,7 @@ Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and 
 | Web        | React + Vite + Tailwind v4 + shadcn/ui                  |
 | Server     | Fastify + Zod + pino                                    |
 | Storage    | SQLite (embedded libsql) + Drizzle                      |
-| Node graph | @xyflow/react                                           |
+| Node graph | @xyflow/react (v13)                                     |
 | Testing    | Vitest, Testing Library, Playwright (from Phase 9), axe |
 
 ## Repository layout
@@ -80,12 +80,13 @@ scripts/             # Dev/build/release scripts
 - **UI** (`apps/web/src/components/providers/comfy-panel.tsx`, `components/studio/prompt-enhancer.tsx`). A local ComfyUI panel shows connection settings, version/devices/nodes, per-template readiness with actionable missing-file guidance, and an install guide when unreachable. Local models carry hardware-fit badges like any other local model.
 - **Fake server** (`packages/fake-comfyui`). A recorded HTTP/WebSocket replay server (configurable models, missing nodes, latency, auth, failures) backs the full-run, disconnect/reconnect, cancel, preflight, and LLM tests. **All ComfyUI runtime behavior is proven only against this fake server, not real hardware.**
 
-## Canvas graph execution core (Phase 7, partial)
+## Canvas graph execution and editor (Phase 7)
 
 - **Graph contract** (`packages/shared/src/graph.ts`). Schema version 2 defines Prompt, Image Input, Model, Enhance Prompt, Upscale, Video, Preview, and Output nodes with typed text/image/video/number/seed ports. Connections are type-checked, unknown versions fail clearly, and the migration hook provides the v1→v2 path.
 - **Compiler** (`packages/workflows/src/compile.ts`). Pure graph→plan compilation produces stable topological waves, rejects cycles and incompatible ports, and derives per-node cache keys from canonical inputs so unchanged branches are not submitted again.
 - **Runner** (`apps/server/src/canvas/`, `routes/canvas.ts`). Run-all and run-selected execute through the existing job engine with per-node status, values, asset IDs, cancellation, and skip-on-failure for downstream nodes.
-- **Still open.** The interactive @xyflow/react editor, undo/redo and node palette, project CRUD plus safe JSON import/export, Studio's "Open in Canvas" bridge, and the measured 200-node gate remain Phase 7 carry-over. The Library currently lists projects read-only.
+- **Editor and projects.** The `@xyflow/react` editor provides typed connections, undo/redo, clipboard, multi-select, snapping, minimap, node search, keyboard shortcuts, and revisioned autosave. Projects support create/open/duplicate/delete plus validated, size-limited JSON import/export; the Library surfaces open, duplicate, export, and delete. Studio's "Open in Canvas" builds an equivalent graph and opens a new project without overwriting anything.
+- **Performance gate.** `/dev/canvas-bench?n=200` mounts the real node types and measures 30 pan/zoom plus 30 drag frames after a 15-cycle warm-up. `tests/e2e/canvas-bench.spec.ts` and `scripts/benchmark-canvas.mjs` enforce p95 under 32 ms in Chromium and Firefox; `pnpm perf` runs the browser gate and exits non-zero on failure. See [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Apps, presets, cinema controls, and Library (Phase 8)
 

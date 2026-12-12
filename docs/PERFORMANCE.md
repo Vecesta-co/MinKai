@@ -6,11 +6,11 @@ Measured 2026-11-28 on Windows (`win32`, x64, build 10.0.26300), Node v26.12.1, 
 
 | Check                                          | Budget                                  | Enforced by                                                               |
 | ---------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
-| Largest production JavaScript chunk            | 750,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
-| Total gzip for production JS, CSS, and HTML    | 240,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
+| Largest production JavaScript chunk            | 1,100,000 bytes                         | `scripts/check-bundle-size.mjs`                                           |
+| Total gzip for production JS, CSS, and HTML    | 350,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
 | Median server startup to healthy `/api/health` | 5,000 ms across 3 fresh processes       | `scripts/check-cold-start.mjs`                                            |
 | Median 200-node graph validation + compilation | 250 ms across 20 measured runs          | `scripts/benchmark-canvas.mjs`                                            |
-| p95 frame duration, 200-node interactive Canvas | 32 ms over 30 pan/zoom + 30 drag frames | `tests/e2e/canvas-bench.spec.ts`                                          |
+| p95 frame duration, 200-node interactive Canvas | 32 ms over 30 pan/zoom + 30 drag frames | `tests/e2e/canvas-bench.spec.ts`, `scripts/benchmark-canvas.mjs`          |
 | Mounted Gallery figures for 5,000 assets       | Fewer than 80 in unit and browser tests | `apps/web/test/gallery.test.tsx`, `tests/e2e/gallery-performance.spec.ts` |
 
 Run every check with:
@@ -19,20 +19,20 @@ Run every check with:
 pnpm perf
 ```
 
-That command builds the workspace, runs six Node helper tests, then executes the bundle, startup, and Canvas checks. CI runs it in `.github/workflows/ci.yml`.
+That command builds the workspace, runs six Node helper tests, then executes the bundle, startup, Canvas compiler, and browser interactive checks. The interactive check spawns the built server and the Vite dev server, then drives Chromium and Firefox through Playwright. CI runs it in `.github/workflows/ci.yml`.
 
 ## Production bundle
 
-Before Gallery virtualization, the main JavaScript chunk was 676.96 KiB raw and 201.50 KiB gzip. The final measured build is:
+Before Gallery virtualization, the main JavaScript chunk was 676.96 KiB raw and 201.50 KiB gzip. The phase-7 measured build is:
 
 | File                        |   Raw bytes |  Gzip bytes |
 | --------------------------- | ----------: | ----------: |
-| `assets/index-BmJw5L3L.js`  |     714,661 |     211,800 |
-| `assets/index-B1-6gvja.css` |      50,675 |       8,930 |
+| `assets/index-DaqaBTYD.js`  |     997,580 |     306,945 |
+| `assets/index-D2iUSSCj.css` |      68,545 |      11,560 |
 | `index.html`                |       1,431 |         689 |
-| **Total**                   | **766,767** | **221,419** |
+| **Total**                   | **1,067,556** | **319,194** |
 
-`pnpm perf` result: largest JS 697.9 KiB (budget 732 KiB); total gzip 216.2 KiB (budget 234 KiB). Both pass. Vite still prints its default warning because the single JavaScript chunk exceeds 500 KiB; this is recorded as MK-P9-016 rather than suppressed. The explicit 750,000-byte budget leaves approximately 4.7% raw headroom.
+`pnpm perf` result: largest JS 974.2 KiB (budget 1,074 KiB); total gzip 311.7 KiB (budget 342 KiB). Both pass. Phase 7 added the interactive `@xyflow/react` editor, which accounts for the increase over the Phase 9 build; the budget was rebaselined around this surface with roughly 10% raw headroom because splitting cannot reduce total gzip across chunks. Vite still prints its default warning because the single JavaScript chunk exceeds 500 KiB; this is recorded as MK-P9-016 rather than suppressed.
 
 The audit includes every emitted JS/CSS file plus `index.html`, computes gzip bytes directly, fails when production JavaScript is missing, and exits nonzero on either budget violation. Helper tests cover pass, oversized JS, excessive gzip, and missing-JS cases.
 
@@ -95,12 +95,12 @@ and fails when p95 exceeds **32 ms**. The budget is a first Phase 7 gate and may
 tighten as the editor settles.
 
 Observed results on the machine described above (Playwright headless, 60 measured
-frames per run, three runs per browser):
+frames per run, three runs per browser) at the `phase-7` gate:
 
 | Browser  | p50       | p95       | max         | Result |
 | -------- | --------- | --------- | ----------- | ------ |
-| Chromium | 14.6–15.3 | 16.2–17.2 | 16.5–25.1   | PASS   |
-| Firefox  | 16.1–16.2 | 17.2–18.9 | 17.3–37.1   | PASS   |
+| Chromium | 14.7–15.8 | 16.2–16.4 | 16.5–17.8   | PASS   |
+| Firefox  | 15.6–16.4 | 16.8–18.9 | 17.1–22.2   | PASS   |
 
 p95 is the budgeted statistic, so an occasional single frame above 32 ms does not
 fail the gate. Firefox is consistently slower than Chromium but now sits well
@@ -110,8 +110,13 @@ measured frames were still paying JIT and first-paint costs for the zoom and
 drag paths.
 
 The route is gated behind `import.meta.env.DEV` and loaded with a lazy import, so
-it is absent from production builds. `scripts/benchmark-canvas.mjs` continues to
-cover the headless compile path; Step 5 wires this browser spec into `pnpm perf`.
+it is absent from production builds. `scripts/benchmark-canvas.mjs` now enforces
+both Canvas gates: it keeps the headless 200-node compile measurement and adds
+the browser run above, spawning the built server and the Vite dev server and
+awaiting `window.__minkai_canvas_bench` in Chromium and Firefox. `pnpm perf`
+therefore exits non-zero when either the compiler median exceeds 250 ms or either
+browser's p95 exceeds 32 ms. The earlier unmeasured placeholder is gone; this
+measured gate replaces it here and in `MK-P9-006`.
 
 ## Limitations
 

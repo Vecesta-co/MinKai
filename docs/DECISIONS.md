@@ -16,7 +16,7 @@ Newest first. Each ADR records context, decision, and consequences.
 - **Preview before write.** `/api/apps/import/preview` validates and compiles without persistence, returning exact metadata, generated fields/defaults, execution waves, graph counts, and generation model/provider/capabilities. The UI requires an explicit Add App confirmation before `/api/apps/import`.
 - **Presets are versioned data.** A preset stores effective prompt, model, params, tags, favorite, timestamps, and an optional validated 32-bit seed. Browser and server share the same serializer/parser and 512 KiB safety boundary.
 - **Cinema phrasing is data.** Structured controls compile through Zod-validated JSON rule files per model family (SD 1.5, SDXL, Flux, Wan, generic), with stable ordering, an 8,000-character output cap, and per-family snapshots. Tuning wording does not require code changes.
-- **Library is a read model.** Apps, presets, projects, assets, and recent jobs load through existing APIs; one query filters all four content sections. Project mutation remains Phase 7 work.
+- **Library is a read model.** Apps, presets, projects, assets, and recent jobs load through existing APIs; one query filters all four content sections. Project graph mutation lives in the Canvas editor; Library project open/duplicate/export/delete shipped in Phase 7.
 
 **Consequences.**
 
@@ -116,8 +116,8 @@ Newest first. Each ADR records context, decision, and consequences.
 - Zero real network in Phase 4: only `MockProvider` runs. The same engine drives Demo mode — `mock-local` requires no key and serves the catalog's text-to-image models, so a full generation flows through the real UI path with zero keys.
 - Crash recovery is proven two ways: an in-process `recover` test and a real kill-mid-job + restart against a file DB (P4.8 gate).
 - Windows libsql holds file handles until process exit (ADR-004), so in-process tests use a `:memory:` DB but a real temp asset dir (`assetDir` DI) — `':memory:'` is not a valid filesystem path on Windows.
-- `sharp` is server-only (Apache-2.0, libvips prebuilds); thumbnails are best-effort per image. Asset retention/GC, video thumbnails, per-provider concurrency config UI, and SSE reconnect/backfill are parked in BACKLOG.md.
-- SSE is fire-and-forget broadcast with no replay; a reconnecting client re-fetches job state over REST. The web `useJobEvents` hook ignores malformed payloads and lets the next event replace them.
+- `sharp` is server-only (Apache-2.0, libvips prebuilds); thumbnails are best-effort per image. Asset retention/GC, video thumbnails, per-provider concurrency config UI, and SSE replay beyond the ring buffer are parked in BACKLOG.md.
+- SSE broadcasts every state change with a monotonic id. `SseManager` keeps the last 100 events and, when a browser reconnects with `Last-Event-ID`, replays the events newer than that id before adding the client, so a short disconnect resumes without a REST round-trip. A gap larger than the buffer, or a server restart, still falls back to a REST re-fetch. The web `useJobEvents` hook ignores malformed payloads and lets the next event replace them; the Canvas reducer treats replayed duplicates as no-ops.
 
 ## ADR-009 — Key vault: AES-256-GCM envelopes, env/file master key, write-only masked keys, rotate command
 

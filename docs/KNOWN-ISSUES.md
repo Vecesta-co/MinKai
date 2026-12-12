@@ -6,11 +6,11 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | --------- | -----: | -----: | ----: |
 | P0        |      0 |      0 |     0 |
 | P1        |      3 |      3 |     0 |
-| P2        |     14 |     13 |     1 |
+| P2        |     14 |     14 |     0 |
 | P3        |      3 |      1 |     2 |
-| **Total** | **20** | **17** | **3** |
+| **Total** | **20** | **18** | **2** |
 
-Open items are MK-P9-006 (P2, backlog), MK-P9-016 (P3, backlog), and MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
+Open items are MK-P9-016 (P3, backlog) and MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
 
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Open items are MK-P9-006 (P2, backlog), MK-P9-016 (P3, backlog), and MK-P9-020 (
 | MK-P9-003 | P2       | Fixed  | Fix now  | Vulnerable transitive `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).             |
 | MK-P9-004 | P2       | Fixed  | Fix now  | Vulnerable transitive `minimatch@10.2.6` (GHSA-g3hv-75wg-m249).            |
 | MK-P9-005 | P2       | Fixed  | Fix now  | Studio Gallery mounted every asset instead of virtualizing 5,000 items.    |
-| MK-P9-006 | P2       | Open   | Backlog  | Interactive Canvas editor and 200-node UI gate are missing Phase 7 work.   |
+| MK-P9-006 | P2       | Closed | Fix now  | Interactive Canvas editor and 200-node UI gate shipped in Phase 7.         |
 | MK-P9-007 | P2       | Fixed  | Fix now  | Coverage thresholds and CI Playwright enforcement were absent.             |
 | MK-P9-008 | P2       | Fixed  | Fix now  | Studio test raced model reconciliation under coverage.                     |
 | MK-P9-009 | P2       | Fixed  | Fix now  | Hosted uploads/downloads ignored external cancellation signals.            |
@@ -80,12 +80,12 @@ Open items are MK-P9-006 (P2, backlog), MK-P9-016 (P3, backlog), and MK-P9-020 (
 
 ## MK-P9-006 — Canvas editor/performance gate is absent
 
-- **Reproduce:** open `/canvas` and attempt to add, connect, or edit nodes.
-- **Expected:** Phase 7's interactive editor supports graph authoring and a measured 200-node workflow.
-- **Actual:** the route renders an empty state; only graph compilation and server execution APIs exist.
-- **Measured subset:** `pnpm perf:canvas` validates and compiles a deterministic chain of 200 nodes and 199 typed text edges in 2.0 ms median and 5.5 ms maximum over 20 measured runs. This proves the graph core only; it does not measure React rendering, pan/zoom, selection, or editor interaction.
-- **Decision:** backlog to the existing Phase 7 carry-over. Phase 9 tests graph execution through APIs/Apps and reports the interactive 200-node UI gate as not met rather than claim it passed.
-- **Evidence:** `apps/web/src/pages/canvas.tsx`, `scripts/benchmark-canvas.mjs`, `docs/ARCHITECTURE.md`, and `docs/PERFORMANCE.md`.
+- **Status:** CLOSED in Phase 7 (tag `phase-7`).
+- **Reproduce:** open `/canvas?project=<id>` and add, connect, edit, run, and save nodes.
+- **Expected:** the interactive editor supports graph authoring and a measured 200-node workflow.
+- **Actual before Phase 7:** the route rendered an empty state; only graph compilation and server execution APIs existed.
+- **Resolution:** Phase 7 shipped the interactive `@xyflow/react` editor (undo/redo, clipboard, multi-select, snapping, minimap, shortcuts, autosave), project create/open/duplicate/delete plus validated JSON import/export, the server run integration with per-node status, and the Studio "Open in Canvas" bridge. The measured 200-node gate now lives in `tests/e2e/canvas-bench.spec.ts` and `scripts/benchmark-canvas.mjs`, which `pnpm perf` runs for Chromium and Firefox.
+- **Evidence:** the gate and methodology are recorded in [PERFORMANCE.md](PERFORMANCE.md). Phase 7 commits span `36be907..HEAD` and are tagged `phase-7`.
 
 ## MK-P9-007 — Coverage and browser CI gates are absent
 
@@ -166,8 +166,8 @@ Open items are MK-P9-006 (P2, backlog), MK-P9-016 (P3, backlog), and MK-P9-020 (
 
 - **Reproduce:** run `pnpm build`.
 - **Expected:** bundle growth is governed by explicit, tested budgets and any remaining warning is recorded.
-- **Actual:** Vite emits its default warning for the single approximately 715 KB JavaScript chunk; the enforced 750,000-byte project budget passes.
-- **Decision:** backlog. Splitting the application is a follow-up optimization, not required to make the Phase 9 budget enforceable.
+- **Actual:** Vite emits its default warning for the single JavaScript chunk. Phase 7's `@xyflow/react` editor grew the measured build to 997,580 raw / 306,945 gzip bytes for JavaScript, so the enforced ceiling was rebaselined to 1,100,000 raw / 350,000 total gzip bytes; the audit passes.
+- **Decision:** backlog. Splitting the application is a follow-up optimization, not required to make the budget enforceable.
 - **Evidence:** `scripts/check-bundle-size.mjs`, `.github/workflows/ci.yml`, and `docs/PERFORMANCE.md`.
 
 ## MK-P9-017 — Bundle audit truncates Windows paths
