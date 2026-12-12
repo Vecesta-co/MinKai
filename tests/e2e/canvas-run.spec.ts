@@ -148,8 +148,11 @@ test('Cancel stops a running graph and leaves terminal node states visible', asy
   await cancel.click();
 
   await expect(page.getByTestId('run-status')).toContainText('Run cancelled', { timeout: 30000 });
-  await expect(status(page, 'model')).toHaveAttribute('data-status', /^(success|failed|skipped)$/);
-  await expect(status(page, 'output')).toHaveAttribute('data-status', /^(success|failed|skipped)$/);
+  await expect(status(page, 'model')).toHaveAttribute('data-status', /^(success|failed|canceled)$/);
+  // The downstream node never started, so the server marks it canceled rather
+  // than skipped: skipped is reserved for upstream-blocked nodes.
+  await expect(status(page, 'output')).toHaveAttribute('data-status', 'canceled');
+  await expect(page.getByTestId('run-status')).toContainText('canceled');
   await expect(cancel).toBeDisabled();
   // Statuses stay on screen after the run ends rather than auto-clearing.
   await expect(status(page, 'model')).toBeVisible();

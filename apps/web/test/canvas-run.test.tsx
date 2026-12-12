@@ -124,6 +124,9 @@ describe('Canvas run UI', () => {
     emit(source, { runId: 'run-1', nodeId: 'output', status: 'skipped' });
 
     expect(statusOf('node-status-output')).toBe('skipped');
+    expect(screen.getByTestId('node-status-output').getAttribute('aria-label')).toBe(
+      'Status skipped',
+    );
     expect(screen.getByTestId('run-status').textContent).toBe('1/2 succeeded · 1 skipped');
     expect(disabled('Run All')).toBe(false);
   });
@@ -154,7 +157,11 @@ describe('Canvas run UI', () => {
 
     emit(source, { runId: 'run-1', nodeId: 'output', status: 'canceled' });
     expect(screen.getByTestId('run-status').textContent).toContain('Run cancelled');
-    expect(statusOf('node-status-output')).toBe('skipped');
+    expect(statusOf('node-status-output')).toBe('canceled');
+    expect(screen.getByTestId('node-status-output').getAttribute('aria-label')).toBe('Canceled');
+    expect(screen.getByTestId('node-status-output').getAttribute('title')).toBe(
+      'Stopped when the run was cancelled',
+    );
     expect(statusOf('node-status-prompt')).toBe('success');
   });
 });

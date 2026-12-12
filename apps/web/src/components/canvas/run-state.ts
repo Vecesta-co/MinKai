@@ -16,7 +16,8 @@ export const canvasNodeEventSchema = z
   .strict();
 export type CanvasNodeEvent = z.infer<typeof canvasNodeEventSchema>;
 
-export type NodeRunState = 'idle' | 'queued' | 'running' | 'success' | 'failed' | 'skipped';
+export type NodeRunState =
+  'idle' | 'queued' | 'running' | 'success' | 'failed' | 'skipped' | 'canceled';
 export type RunLifecycle = 'idle' | 'running' | 'completed' | 'failed' | 'cancelled';
 
 export interface CanvasRunState {
@@ -51,7 +52,9 @@ export function initialRunState(): CanvasRunState {
 export const IDLE_RUN_STATE: CanvasRunState = initialRunState();
 
 // The runner emits `pending` only as an initial value and `cached`/`canceled`
-// are terminal variants; the editor only needs the five visual states.
+// are terminal variants. `canceled` stays distinct from `skipped`: the former
+// means the user stopped the run, the latter means an upstream failure blocked
+// the node before it could start.
 const STATUS_MAP = {
   pending: 'queued',
   running: 'running',
@@ -59,7 +62,7 @@ const STATUS_MAP = {
   succeeded: 'success',
   failed: 'failed',
   skipped: 'skipped',
-  canceled: 'skipped',
+  canceled: 'canceled',
 } as const satisfies Record<z.infer<typeof appNodeStatusSchema>, NodeRunState>;
 
 const RANK: Record<NodeRunState, number> = {
@@ -69,6 +72,7 @@ const RANK: Record<NodeRunState, number> = {
   success: 3,
   failed: 3,
   skipped: 3,
+  canceled: 3,
 };
 
 export function mapNodeStatus(status: z.infer<typeof appNodeStatusSchema>): NodeRunState {
@@ -175,6 +179,7 @@ export interface NodeStateCounts {
   success: number;
   failed: number;
   skipped: number;
+  canceled: number;
   terminal: number;
 }
 
@@ -186,6 +191,7 @@ export function countNodeStates(state: CanvasRunState): NodeStateCounts {
     success: 0,
     failed: 0,
     skipped: 0,
+    canceled: 0,
     terminal: 0,
   };
   for (const status of Object.values(state.nodes)) {
@@ -223,6 +229,7 @@ export function runToolbarFlags(
 export function runSummary(state: CanvasRunState): string {
   const counts = countNodeStates(state);
   const skipped = counts.skipped > 0 ? ` · ${counts.skipped} skipped` : '';
+  const canceled = counts.canceled > 0 ? ` · ${counts.canceled} canceled` : '';
   switch (state.lifecycle) {
     case 'idle':
       return 'Not run yet';
@@ -239,7 +246,7 @@ export function runSummary(state: CanvasRunState): string {
       return `${counts.success}/${counts.total} succeeded · ${counts.failed} failed${skipped}${reason}`;
     }
     case 'cancelled':
-      return `Run cancelled · ${counts.terminal}/${counts.total} finished${skipped}`;
+      return `Run cancelled · ${counts.terminal}/${counts.total} finished${canceled}${skipped}`;
   }
 }
 

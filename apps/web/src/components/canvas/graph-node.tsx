@@ -12,6 +12,7 @@ const STATUS_STYLES: Record<Exclude<NodeRunState, 'idle'>, string> = {
   success: 'border-primary/40 bg-primary/10 text-primary',
   failed: 'border-destructive/40 bg-destructive/10 text-destructive',
   skipped: 'border-border bg-transparent text-muted-foreground',
+  canceled: 'border-accent-foreground/30 bg-accent text-accent-foreground',
 };
 
 function shorten(text: string, max = 64): string {
@@ -46,6 +47,14 @@ export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode
   const outputs = Object.entries(ports.outputs);
   const { status, error } = useNodeRun(id);
   const failedError = status === 'failed' && error !== null ? compactNodeError(error) : null;
+  const tooltip =
+    failedError ?? (status === 'canceled' ? 'Stopped when the run was cancelled' : null);
+  const statusLabel =
+    failedError !== null
+      ? `Failed: ${failedError}`
+      : status === 'canceled'
+        ? 'Canceled'
+        : `Status ${status}`;
 
   return (
     <div
@@ -63,8 +72,8 @@ export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode
               data-testid={`node-status-${id}`}
               data-status={status}
               role="status"
-              title={failedError ?? undefined}
-              aria-label={failedError === null ? `Status ${status}` : `Failed: ${failedError}`}
+              title={tooltip ?? undefined}
+              aria-label={statusLabel}
               className={cn(
                 'rounded-full border px-2 py-0.5 text-[10px] font-medium',
                 STATUS_STYLES[status],

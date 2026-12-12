@@ -5,6 +5,7 @@ import {
   compactNodeError,
   countNodeStates,
   initialRunState,
+  isTerminal,
   mapNodeStatus,
   runSummary,
   runToolbarFlags,
@@ -51,14 +52,14 @@ describe('canvasRunReducer', () => {
     expect(runSummary(finished)).toBe('3/3 succeeded');
   });
 
-  it('maps every server status into the five visual states', () => {
+  it('maps every server status into a node state', () => {
     expect(mapNodeStatus('pending')).toBe('queued');
     expect(mapNodeStatus('running')).toBe('running');
     expect(mapNodeStatus('cached')).toBe('success');
     expect(mapNodeStatus('succeeded')).toBe('success');
     expect(mapNodeStatus('failed')).toBe('failed');
     expect(mapNodeStatus('skipped')).toBe('skipped');
-    expect(mapNodeStatus('canceled')).toBe('skipped');
+    expect(mapNodeStatus('canceled')).toBe('canceled');
   });
 
   it('propagates failure to skipped downstream nodes and remembers the error', () => {
@@ -89,8 +90,25 @@ describe('canvasRunReducer', () => {
     state = send(state, { nodeId: 'output', status: 'canceled' });
 
     expect(state.lifecycle).toBe('cancelled');
-    expect(state.nodes.model).toBe('skipped');
+    expect(state.nodes.model).toBe('canceled');
+    expect(state.nodes.output).toBe('canceled');
     expect(runSummary(state)).toContain('Run cancelled');
+    expect(runSummary(state)).toContain('2 canceled');
+  });
+
+  it('keeps user cancellation distinct from an upstream skip', () => {
+    let skipped = started();
+    skipped = send(skipped, { nodeId: 'prompt', status: 'failed', error: 'boom' });
+    skipped = send(skipped, { nodeId: 'model', status: 'skipped' });
+
+    let canceled = started();
+    canceled = send(canceled, { nodeId: 'model', status: 'canceled' });
+
+    expect(skipped.nodes.model).toBe('skipped');
+    expect(canceled.nodes.model).toBe('canceled');
+    expect(isTerminal('skipped')).toBe(true);
+    expect(isTerminal('canceled')).toBe(true);
+    expect(runSummary(canceled)).not.toContain('skipped');
   });
 
   it('ignores node events from another run (a different job stream)', () => {
@@ -204,6 +222,7 @@ describe('canvasRunReducer', () => {
       success: 2,
       failed: 0,
       skipped: 1,
+      canceled: 0,
       terminal: 3,
     });
     expect(runSummary(state)).toBe('2/3 succeeded · 1 skipped');
