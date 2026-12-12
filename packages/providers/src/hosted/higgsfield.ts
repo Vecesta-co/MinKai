@@ -2,7 +2,13 @@ import { z } from 'zod';
 import type { Capability } from '@minkai/shared';
 import { ProviderError } from '../errors.js';
 import { requestJson, requestNoContent, uploadBytes } from '../http.js';
-import type { GenerationRequest, ProviderCredentials, ProviderJobRef, ProviderModel, ProviderPollResult } from '../types.js';
+import type {
+  GenerationRequest,
+  ProviderCredentials,
+  ProviderJobRef,
+  ProviderModel,
+  ProviderPollResult,
+} from '../types.js';
 import { HostedProvider, type HostedOptions } from './base.js';
 
 const BASE = 'https://api.higgsfield.ai';
@@ -15,8 +21,18 @@ const BASE = 'https://api.higgsfield.ai';
 // signed reference-upload flow are not documented on the pages reached and have
 // never been run against the live API (contract-tested only).
 const MODELS: (ProviderModel & { endpoint: string })[] = [
-  { id: 'soul-styles', name: 'Higgsfield Soul', capability: 'text-to-image', endpoint: '/v1/text2image/soul' },
-  { id: 'motions', name: 'Higgsfield Motion', capability: 'image-to-video', endpoint: '/v1/image2video/dop' },
+  {
+    id: 'soul-styles',
+    name: 'Higgsfield Soul',
+    capability: 'text-to-image',
+    endpoint: '/v1/text2image/soul',
+  },
+  {
+    id: 'motions',
+    name: 'Higgsfield Motion',
+    capability: 'image-to-video',
+    endpoint: '/v1/image2video/dop',
+  },
 ];
 
 const urlOrObject = z.union([z.string().min(1), z.object({ url: z.string().min(1) })]);
@@ -79,9 +95,11 @@ export class HiggsfieldProvider extends HostedProvider {
 
   async submit(request: GenerationRequest): Promise<ProviderJobRef> {
     const model = MODELS.find((entry) => entry.id === request.modelId);
-    if (!model) throw new ProviderError('unsupported', `Higgsfield does not serve ${request.modelId}.`);
+    if (!model)
+      throw new ProviderError('unsupported', `Higgsfield does not serve ${request.modelId}.`);
     const body: Record<string, unknown> = { prompt: request.prompt };
-    if (typeof request.params.aspect_ratio === 'string') body.aspect_ratio = request.params.aspect_ratio;
+    if (typeof request.params.aspect_ratio === 'string')
+      body.aspect_ratio = request.params.aspect_ratio;
     if (request.seed !== undefined) body.seed = request.seed;
     const reference = request.inputs[0];
     if (reference) body.image_url = await this.uploadReference(reference.data, reference.mimeType);
@@ -90,7 +108,8 @@ export class HiggsfieldProvider extends HostedProvider {
       (value) => v2Schema.parse(value),
       this.httpOptions({ method: 'POST', body }),
     );
-    if (!submitted.request_id) throw new ProviderError('provider-down', 'Higgsfield returned no request id.');
+    if (!submitted.request_id)
+      throw new ProviderError('provider-down', 'Higgsfield returned no request id.');
     if (submitted.cancel_url) this.cancelUrls.set(submitted.request_id, submitted.cancel_url);
     return { providerId: this.id, jobId: submitted.request_id };
   }
@@ -104,9 +123,16 @@ export class HiggsfieldProvider extends HostedProvider {
     const status = state.status ?? 'queued';
     if (status === 'queued') return { status: 'queued', progress: 0 };
     if (status === 'in_progress') return { status: 'running', progress: 0.5 };
-    if (status === 'failed') throw new ProviderError('invalid-input', 'Higgsfield generation failed.', { retryable: false });
+    if (status === 'failed')
+      throw new ProviderError('invalid-input', 'Higgsfield generation failed.', {
+        retryable: false,
+      });
     if (status === 'nsfw') {
-      throw new ProviderError('invalid-input', 'Prompt was rejected by the provider safety filter.', { retryable: false });
+      throw new ProviderError(
+        'invalid-input',
+        'Prompt was rejected by the provider safety filter.',
+        { retryable: false },
+      );
     }
     const items: { url: string }[] = [];
     let kind: 'image' | 'video' = 'image';
@@ -116,10 +142,15 @@ export class HiggsfieldProvider extends HostedProvider {
     } else if (state.images) {
       items.push(...state.images.map((image) => ({ url: urlOf(image) })));
     }
-    if (items.length === 0) throw new ProviderError('provider-down', 'Higgsfield returned no output assets.');
+    if (items.length === 0)
+      throw new ProviderError('provider-down', 'Higgsfield returned no output assets.');
     const assets = await this.downloadAssets(kind, items);
-    const cost = state.credits !== undefined ? { amount: state.credits, currency: 'credits' } : undefined;
-    return { status: 'succeeded', result: { assets, metadata: { provider: this.id, request_id: ref.jobId }, cost } };
+    const cost =
+      state.credits !== undefined ? { amount: state.credits, currency: 'credits' } : undefined;
+    return {
+      status: 'succeeded',
+      result: { assets, metadata: { provider: this.id, request_id: ref.jobId }, cost },
+    };
   }
 
   async cancel(ref: ProviderJobRef): Promise<void> {

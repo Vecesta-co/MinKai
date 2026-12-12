@@ -83,11 +83,21 @@ describe('local and LLM provider definitions', () => {
     expect(comfy?.requiresKey).toBe(false);
     expect(comfy?.verification).toBe('contract');
     const registry = new ProviderRegistry();
-    for (const modelId of ['comfyui-sd15-t2i', 'comfyui-sd15-i2i', 'comfyui-wan22-t2v', 'comfyui-wan22-i2v']) {
+    for (const modelId of [
+      'comfyui-sd15-t2i',
+      'comfyui-sd15-i2i',
+      'comfyui-wan22-t2v',
+      'comfyui-wan22-i2v',
+    ]) {
       expect(registry.servesModel('comfyui', modelId)).toBe(true);
     }
     expect(comfy?.capabilities).toEqual(
-      expect.arrayContaining(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video']),
+      expect.arrayContaining([
+        'text-to-image',
+        'image-to-image',
+        'text-to-video',
+        'image-to-video',
+      ]),
     );
   });
 
@@ -95,10 +105,14 @@ describe('local and LLM provider definitions', () => {
     const registry = new ProviderRegistry();
     const plain = registry.create('comfyui', {});
     expect(plain.id).toBe('comfyui');
-    const configured = registry.create('comfyui', { apiKey: 'header-secret' }, {
-      baseUrl: 'http://127.0.0.1:9999',
-      authHeaderName: 'Authorization',
-    });
+    const configured = registry.create(
+      'comfyui',
+      { apiKey: 'header-secret' },
+      {
+        baseUrl: 'http://127.0.0.1:9999',
+        authHeaderName: 'Authorization',
+      },
+    );
     expect(configured).toBeInstanceOf(ComfyUIProvider);
     const comfy = configured as ComfyUIProvider;
     expect(comfy.client.baseUrl).toBe('http://127.0.0.1:9999');
@@ -114,10 +128,14 @@ describe('local and LLM provider definitions', () => {
     expect(llm?.requiresKey).toBe(false);
     expect(llm?.capabilities).toEqual(['text']);
     expect(llm?.models).toEqual([]);
-    const provider = new ProviderRegistry().create('openai-compatible', { apiKey: 'sk-x' }, {
-      baseUrl: 'http://localhost:1234/v1',
-      model: 'llama3.2',
-    });
+    const provider = new ProviderRegistry().create(
+      'openai-compatible',
+      { apiKey: 'sk-x' },
+      {
+        baseUrl: 'http://localhost:1234/v1',
+        model: 'llama3.2',
+      },
+    );
     expect(provider).toBeInstanceOf(OpenAICompatibleProvider);
     expect((provider as OpenAICompatibleProvider).client.baseUrl).toBe('http://localhost:1234/v1');
   });

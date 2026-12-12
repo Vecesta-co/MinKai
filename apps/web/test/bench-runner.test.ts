@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BENCH_P95_BUDGET_MS,
-  summarizeFrames,
-} from '../src/components/canvas/bench/bench-runner';
+import { BENCH_P95_BUDGET_MS, summarizeFrames } from '../src/components/canvas/bench/bench-runner';
 
 describe('bench runner stats', () => {
   it('reports p50, p95, and max from sorted frame samples', () => {

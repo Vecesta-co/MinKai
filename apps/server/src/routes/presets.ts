@@ -11,7 +11,9 @@ import {
 import type { PresetService } from '../presets/service.js';
 
 export function registerPresetRoutes(app: FastifyInstance, service: PresetService): void {
-  app.get('/api/presets', async (request) => service.list(presetListQuerySchema.parse(request.query)));
+  app.get('/api/presets', async (request) =>
+    service.list(presetListQuerySchema.parse(request.query)),
+  );
 
   app.get('/api/presets/export', async (request, reply) => {
     const query = presetListQuerySchema.parse(request.query);

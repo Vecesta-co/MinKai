@@ -36,8 +36,20 @@ function graphWithText(text: string): CanvasGraph {
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
     ],
     edges: [
-      { id: 'prompt-text', source: 'prompt', sourcePort: 'text', target: 'generate', targetPort: 'prompt' },
-      { id: 'generate-image', source: 'generate', sourcePort: 'result', target: 'output', targetPort: 'image' },
+      {
+        id: 'prompt-text',
+        source: 'prompt',
+        sourcePort: 'text',
+        target: 'generate',
+        targetPort: 'prompt',
+      },
+      {
+        id: 'generate-image',
+        source: 'generate',
+        sourcePort: 'result',
+        target: 'output',
+        targetPort: 'image',
+      },
     ],
   };
 }
@@ -78,7 +90,11 @@ describe('Project persistence API', () => {
     expect(project).toMatchObject({ name: 'Harbor', revision: 0, graph });
     expect(project.id).toEqual(expect.any(String));
 
-    const listed = await ctx.app.inject({ method: 'GET', url: '/api/projects', headers: hostHeader });
+    const listed = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/projects',
+      headers: hostHeader,
+    });
     expect(listed.statusCode).toBe(200);
     expect(projectDocumentSchema.array().parse(listed.json())).toEqual([project]);
 
@@ -241,7 +257,13 @@ describe('Project persistence API', () => {
           { id: 'output', type: 'output', position: { x: 200, y: 0 }, data: {} },
         ],
         edges: [
-          { id: 'bad', source: 'prompt', sourcePort: 'text', target: 'output', targetPort: 'image' },
+          {
+            id: 'bad',
+            source: 'prompt',
+            sourcePort: 'text',
+            target: 'output',
+            targetPort: 'image',
+          },
         ],
       },
     };
@@ -300,7 +322,11 @@ describe('Project persistence API', () => {
     expect(copy.revision).toBe(0);
     expect(copy.graph).toEqual(graphWithText('revised before copy'));
 
-    const listed = await ctx.app.inject({ method: 'GET', url: '/api/projects', headers: hostHeader });
+    const listed = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/projects',
+      headers: hostHeader,
+    });
     expect(projectDocumentSchema.array().parse(listed.json())).toHaveLength(2);
   });
 

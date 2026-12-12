@@ -135,8 +135,7 @@ export function useAutosave({
           }
           toast.error(CONFLICT_TOAST);
         } else {
-          const retryable =
-            !(caught instanceof ApiClientError) || caught.status >= 500;
+          const retryable = !(caught instanceof ApiClientError) || caught.status >= 500;
           if (retryable && !retry && !retryAttemptedRef.current) {
             retryAttemptedRef.current = true;
             timerRef.current = window.setTimeout(() => {

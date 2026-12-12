@@ -36,10 +36,7 @@ function cloneEdge(edge: GraphEdge): GraphEdge {
   return { ...edge };
 }
 
-export function copySelection(
-  graph: CanvasGraph,
-  selectedNodeIds: readonly string[],
-): Clipboard {
+export function copySelection(graph: CanvasGraph, selectedNodeIds: readonly string[]): Clipboard {
   const selected = new Set(selectedNodeIds);
   return {
     nodes: graph.nodes.filter((node) => selected.has(node.id)).map(cloneNode),

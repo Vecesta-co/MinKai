@@ -9,7 +9,9 @@ import { KeyVault } from '../src/vault/store.js';
 
 let cleanup: (() => Promise<void>) | undefined;
 
-async function makeVault(masterKey = randomBytes(MASTER_KEY_BYTES)): Promise<{ vault: KeyVault; db: Db; masterKey: Buffer }> {
+async function makeVault(
+  masterKey = randomBytes(MASTER_KEY_BYTES),
+): Promise<{ vault: KeyVault; db: Db; masterKey: Buffer }> {
   const { db, client } = openDb(':memory:');
   await runMigrations(db, fileURLToPath(new URL('../drizzle', import.meta.url)));
   cleanup = async () => {
@@ -29,7 +31,11 @@ describe('KeyVault', () => {
   it('stores a key and returns only the last 4', async () => {
     const { vault } = await makeVault();
     const masked = await vault.setKey('mock-hosted', SECRET);
-    expect(masked).toEqual({ providerId: 'mock-hosted', last4: '9876', updatedAt: masked.updatedAt });
+    expect(masked).toEqual({
+      providerId: 'mock-hosted',
+      last4: '9876',
+      updatedAt: masked.updatedAt,
+    });
     expect(JSON.stringify(masked)).not.toContain(SECRET);
     expect(await vault.getKey('mock-hosted')).toBe(SECRET);
   });

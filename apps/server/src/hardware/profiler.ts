@@ -1,4 +1,9 @@
-import { hardwareProfileSchema, type HardwareOverride, type HardwareProfile, type Tier } from '@minkai/shared';
+import {
+  hardwareProfileSchema,
+  type HardwareOverride,
+  type HardwareProfile,
+  type Tier,
+} from '@minkai/shared';
 import type { BaseResult, BaseSpecs } from './generic.js';
 import { mergeGpus, type VendorGpus } from './merge.js';
 import type { GpuReading, Probe, ProbeResult } from './probe.js';

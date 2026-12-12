@@ -38,9 +38,13 @@ function catalogModels(providerId: string): ProviderModel[] {
   }));
 }
 
-const localModels: ProviderModel[] = CATALOG.filter(
-  (model) => model.provider === 'mock-local',
-).map((model) => ({ id: model.id, name: model.name, capability: model.capabilities[0] ?? 'text-to-image' }));
+const localModels: ProviderModel[] = CATALOG.filter((model) => model.provider === 'mock-local').map(
+  (model) => ({
+    id: model.id,
+    name: model.name,
+    capability: model.capabilities[0] ?? 'text-to-image',
+  }),
+);
 const localCapabilities = [...new Set(localModels.map((model) => model.capability))];
 
 export function mockProviderDefinitions(): ProviderDefinition[] {
@@ -57,7 +61,13 @@ export function mockProviderDefinitions(): ProviderDefinition[] {
       ],
       verification: 'mock',
       create: () =>
-        new MockProvider({ id: 'mock-hosted', displayName: 'Mock Hosted API', kind: 'hosted', requireKey: true, latencyMs: 800 }),
+        new MockProvider({
+          id: 'mock-hosted',
+          displayName: 'Mock Hosted API',
+          kind: 'hosted',
+          requireKey: true,
+          latencyMs: 800,
+        }),
     },
     {
       id: 'mock-local',
@@ -86,7 +96,13 @@ export function mockProviderDefinitions(): ProviderDefinition[] {
       models: [{ id: 'mock-chat', name: 'Mock Chat 1.0', capability: 'text' }],
       verification: 'mock',
       create: () =>
-        new MockProvider({ id: 'mock-llm', displayName: 'Mock LLM (OpenAI-compatible)', kind: 'llm', requireKey: true, latencyMs: 400 }),
+        new MockProvider({
+          id: 'mock-llm',
+          displayName: 'Mock LLM (OpenAI-compatible)',
+          kind: 'llm',
+          requireKey: true,
+          latencyMs: 400,
+        }),
     },
   ];
 }
@@ -177,7 +193,12 @@ export function llmProviderDefinitions(): ProviderDefinition[] {
 }
 
 export function defaultProviderDefinitions(): ProviderDefinition[] {
-  return [...mockProviderDefinitions(), ...hostedProviderDefinitions(), ...localProviderDefinitions(), ...llmProviderDefinitions()];
+  return [
+    ...mockProviderDefinitions(),
+    ...hostedProviderDefinitions(),
+    ...localProviderDefinitions(),
+    ...llmProviderDefinitions(),
+  ];
 }
 
 export class ProviderRegistry {

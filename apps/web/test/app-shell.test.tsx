@@ -38,7 +38,15 @@ afterEach(cleanup);
 describe('app shell', () => {
   it('shows all seven sections in the sidebar', () => {
     renderApp();
-    for (const label of ['Studio', 'Canvas', 'Apps', 'Library', 'Providers', 'System', 'Settings']) {
+    for (const label of [
+      'Studio',
+      'Canvas',
+      'Apps',
+      'Library',
+      'Providers',
+      'System',
+      'Settings',
+    ]) {
       expect(screen.getByRole('link', { name: label })).toBeDefined();
     }
   });

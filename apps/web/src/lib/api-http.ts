@@ -55,7 +55,12 @@ export async function request<T>(
     throw new ApiClientError(response.status, 'INVALID_RESPONSE', 'Server returned invalid JSON');
   }
   const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new ApiClientError(response.status, 'INVALID_RESPONSE', 'Server response failed validation');
+  if (!parsed.success)
+    throw new ApiClientError(
+      response.status,
+      'INVALID_RESPONSE',
+      'Server response failed validation',
+    );
   return parsed.data;
 }
 

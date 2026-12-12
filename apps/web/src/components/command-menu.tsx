@@ -60,11 +60,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
             </CommandItem>
           ))}
           {accents.map((id) => (
-            <CommandItem
-              key={id}
-              value={`${id} accent`}
-              onSelect={() => run(() => setAccent(id))}
-            >
+            <CommandItem key={id} value={`${id} accent`} onSelect={() => run(() => setAccent(id))}>
               <span
                 data-accent={id}
                 aria-hidden

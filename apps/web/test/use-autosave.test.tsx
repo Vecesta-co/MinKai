@@ -121,9 +121,7 @@ describe('useAutosave', () => {
   it('pauses after a revision conflict and only clears on reload', async () => {
     vi.useFakeTimers();
     const update = updateMock();
-    update.mockRejectedValue(
-      new ApiClientError(409, 'REVISION_CONFLICT', 'stale revision'),
-    );
+    update.mockRejectedValue(new ApiClientError(409, 'REVISION_CONFLICT', 'stale revision'));
     const { result } = setup(update);
 
     act(() => result.current.loaded(PROJECT));

@@ -86,8 +86,7 @@ export interface ConnectionInput {
 }
 
 export type ConnectResult =
-  | { ok: true; graph: CanvasGraph; edge: GraphEdge }
-  | { ok: false; reason: string };
+  { ok: true; graph: CanvasGraph; edge: GraphEdge } | { ok: false; reason: string };
 
 export function connect(graph: CanvasGraph, connection: ConnectionInput): ConnectResult {
   const check = checkConnection(graph.nodes, connection);
@@ -110,9 +109,7 @@ export function withDragPositions(
   nodes: readonly CanvasFlowNode[],
   moved: readonly Pick<CanvasFlowNode, 'id' | 'position'>[],
 ): CanvasFlowNode[] {
-  const finalPositions = new Map(
-    moved.map((node) => [node.id, node.position] as const),
-  );
+  const finalPositions = new Map(moved.map((node) => [node.id, node.position] as const));
   return nodes.map((node) => {
     const position = finalPositions.get(node.id);
     return position === undefined ? node : { ...node, position };

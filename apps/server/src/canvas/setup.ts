@@ -54,7 +54,11 @@ async function enhance(d: CanvasSetupDeps, prompt: string, mode: EnhanceMode): P
     const created = await createConfiguredProvider(d.registry, d.vault, d.db, 'openai-compatible');
     provider = created;
     if (!(created instanceof OpenAICompatibleProvider)) {
-      throw new AppError(500, 'INTERNAL', 'The openai-compatible provider is not configured correctly.');
+      throw new AppError(
+        500,
+        'INTERNAL',
+        'The openai-compatible provider is not configured correctly.',
+      );
     }
     return await created.enhance(prompt, await readSystemPrompt(mode));
   } finally {

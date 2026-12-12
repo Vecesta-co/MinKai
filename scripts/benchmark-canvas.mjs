@@ -82,7 +82,9 @@ async function waitForUrl(url, service, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (service.child.exitCode !== null) {
-      throw new Error(`${service.label} exited with code ${service.child.exitCode}.\n${service.output}`);
+      throw new Error(
+        `${service.label} exited with code ${service.child.exitCode}.\n${service.output}`,
+      );
     }
     try {
       const response = await fetch(url);
@@ -92,7 +94,9 @@ async function waitForUrl(url, service, timeoutMs = 60000) {
     }
     await new Promise((resolveWait) => setTimeout(resolveWait, 100));
   }
-  throw new Error(`${service.label} did not become ready within ${timeoutMs} ms.\n${service.output}`);
+  throw new Error(
+    `${service.label} did not become ready within ${timeoutMs} ms.\n${service.output}`,
+  );
 }
 
 async function stopManaged(service) {
@@ -151,11 +155,9 @@ async function measureBrowser(browserType, name) {
     await page
       .getByRole('heading', { name: 'Interactive Canvas benchmark' })
       .waitFor({ state: 'visible', timeout: 60000 });
-    await page.waitForFunction(
-      () => window.__minkai_canvas_bench !== undefined,
-      undefined,
-      { timeout: 60000 },
-    );
+    await page.waitForFunction(() => window.__minkai_canvas_bench !== undefined, undefined, {
+      timeout: 60000,
+    });
     const result = await page.evaluate(() => window.__minkai_canvas_bench);
     if (pageErrors.length > 0) {
       throw new Error(`${name} reported page errors: ${pageErrors.join('; ')}`);

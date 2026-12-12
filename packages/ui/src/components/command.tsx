@@ -83,7 +83,9 @@ export function CommandSeparator({
   className,
   ...props
 }: ComponentProps<typeof CommandPrimitive.Separator>) {
-  return <CommandPrimitive.Separator className={cn('-mx-1 h-px bg-border', className)} {...props} />;
+  return (
+    <CommandPrimitive.Separator className={cn('-mx-1 h-px bg-border', className)} {...props} />
+  );
 }
 
 export interface CommandPaletteProps extends ComponentProps<typeof CommandPrimitive.Dialog> {

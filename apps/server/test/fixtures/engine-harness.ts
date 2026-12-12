@@ -46,7 +46,9 @@ export function localDefinition(
   failRun?: MockFailure,
   failSubmit?: MockFailure,
 ): ProviderDefinition {
-  const models = [{ id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' as const }];
+  const models = [
+    { id: 'sd-1.5', name: 'Stable Diffusion 1.5', capability: 'text-to-image' as const },
+  ];
   return {
     id: 'mock-local',
     displayName: 'Test Local',
@@ -55,7 +57,16 @@ export function localDefinition(
     capabilities: ['text-to-image'],
     models,
     create: () =>
-      new MockProvider({ id: 'mock-local', kind: 'local', latencyMs, now, failRun, failSubmit, capabilities: ['text-to-image'], models }),
+      new MockProvider({
+        id: 'mock-local',
+        kind: 'local',
+        latencyMs,
+        now,
+        failRun,
+        failSubmit,
+        capabilities: ['text-to-image'],
+        models,
+      }),
   };
 }
 
@@ -75,7 +86,9 @@ export async function makeHarness(options: HarnessOptions = {}): Promise<Harness
     },
   } as unknown as SseManager;
   const registry = new ProviderRegistry(
-    options.defs ?? [localDefinition(now, options.latencyMs ?? 100, options.failRun, options.failSubmit)],
+    options.defs ?? [
+      localDefinition(now, options.latencyMs ?? 100, options.failRun, options.failSubmit),
+    ],
   );
   const engine = new JobEngine({
     db,

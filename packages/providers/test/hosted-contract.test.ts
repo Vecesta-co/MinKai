@@ -9,7 +9,14 @@ const ASSET_ORIGIN = 'https://cdn.example';
 const ASSET_PATH = '/img.png';
 
 function request(modelId: string, capability: GenerationRequest['capability']): GenerationRequest {
-  return { capability, modelId, prompt: 'a serene mountain lake', params: { aspect_ratio: '1:1' }, inputs: [], seed: 7 };
+  return {
+    capability,
+    modelId,
+    prompt: 'a serene mountain lake',
+    params: { aspect_ratio: '1:1' },
+    inputs: [],
+    seed: 7,
+  };
 }
 
 const fal: ContractSpec = {
@@ -23,7 +30,10 @@ const fal: ContractSpec = {
   jobId: 'fal-ai/flux/schnell|req-1',
   pollIntercepts: [
     { path: '/fal-ai/flux/schnell/requests/req-1/status', body: { status: 'COMPLETED' } },
-    { path: '/fal-ai/flux/schnell/requests/req-1', body: { images: [{ url: `${ASSET_ORIGIN}${ASSET_PATH}`, width: 8, height: 8 }] } },
+    {
+      path: '/fal-ai/flux/schnell/requests/req-1',
+      body: { images: [{ url: `${ASSET_ORIGIN}${ASSET_PATH}`, width: 8, height: 8 }] },
+    },
   ],
   assetOrigin: ASSET_ORIGIN,
   assetPath: ASSET_PATH,
@@ -40,7 +50,12 @@ const replicate: ContractSpec = {
   submitMethod: 'POST',
   submitBody: { id: 'pred-1', status: 'starting' },
   jobId: 'pred-1',
-  pollIntercepts: [{ path: '/v1/predictions/pred-1', body: { id: 'pred-1', status: 'succeeded', output: [`${ASSET_ORIGIN}${ASSET_PATH}`] } }],
+  pollIntercepts: [
+    {
+      path: '/v1/predictions/pred-1',
+      body: { id: 'pred-1', status: 'succeeded', output: [`${ASSET_ORIGIN}${ASSET_PATH}`] },
+    },
+  ],
   assetOrigin: ASSET_ORIGIN,
   assetPath: ASSET_PATH,
   cancelPath: '/v1/predictions/pred-1/cancel',
@@ -54,9 +69,18 @@ const higgsfield: ContractSpec = {
   origin: 'https://api.higgsfield.ai',
   submitPath: '/v1/text2image/soul',
   submitMethod: 'POST',
-  submitBody: { request_id: 'hf-1', status: 'queued', cancel_url: 'https://api.higgsfield.ai/requests/hf-1/cancel' },
+  submitBody: {
+    request_id: 'hf-1',
+    status: 'queued',
+    cancel_url: 'https://api.higgsfield.ai/requests/hf-1/cancel',
+  },
   jobId: 'hf-1',
-  pollIntercepts: [{ path: '/requests/hf-1/status', body: { status: 'completed', images: [{ url: `${ASSET_ORIGIN}${ASSET_PATH}` }], credits: 3 } }],
+  pollIntercepts: [
+    {
+      path: '/requests/hf-1/status',
+      body: { status: 'completed', images: [{ url: `${ASSET_ORIGIN}${ASSET_PATH}` }], credits: 3 },
+    },
+  ],
   assetOrigin: ASSET_ORIGIN,
   assetPath: ASSET_PATH,
   cancelPath: '/requests/hf-1/cancel',
@@ -70,13 +94,19 @@ runContractSuite(higgsfield);
 describe('hosted credential formats', () => {
   it('Higgsfield requires an id:secret key pair', async () => {
     const provider = new HiggsfieldProvider({ apiKey: 'only-one-part' });
-    await expect(provider.validateCredentials({ apiKey: 'only-one-part' })).rejects.toMatchObject({ code: 'auth' });
+    await expect(provider.validateCredentials({ apiKey: 'only-one-part' })).rejects.toMatchObject({
+      code: 'auth',
+    });
     await expect(provider.validateCredentials({ apiKey: 'id:secret' })).resolves.toBeUndefined();
   });
 
   it('fal and Replicate reject an empty key', async () => {
-    await expect(new FalProvider({}).validateCredentials({})).rejects.toMatchObject({ code: 'auth' });
-    await expect(new ReplicateProvider({}).validateCredentials({})).rejects.toMatchObject({ code: 'auth' });
+    await expect(new FalProvider({}).validateCredentials({})).rejects.toMatchObject({
+      code: 'auth',
+    });
+    await expect(new ReplicateProvider({}).validateCredentials({})).rejects.toMatchObject({
+      code: 'auth',
+    });
   });
 
   it('Higgsfield surfaces provider credits as a cost hint', async () => {

@@ -1,4 +1,10 @@
-import { MIB_PER_GB, asFiniteNumber, type GpuReading, type Probe, type ProbeResult } from './probe.js';
+import {
+  MIB_PER_GB,
+  asFiniteNumber,
+  type GpuReading,
+  type Probe,
+  type ProbeResult,
+} from './probe.js';
 import type { CommandRunner } from './runner.js';
 
 // Verified against the NVIDIA nvidia-smi man page: memory.total/memory.free

@@ -57,23 +57,27 @@ export const CINEMA_MOODS = [
   'energetic',
 ] as const;
 
-export const cinemaSettingsSchema = z.object({
-  shotType: z.enum(CINEMA_SHOT_TYPES).optional(),
-  lens: z.enum(CINEMA_LENSES).optional(),
-  focalLength: z.number().int().min(6).max(1_200).optional(),
-  aperture: z.number().min(0.7).max(64).optional(),
-  cameraMovement: z.enum(CINEMA_MOVEMENTS).optional(),
-  lighting: z.enum(CINEMA_LIGHTING).optional(),
-  mood: z.enum(CINEMA_MOODS).optional(),
-}).strict();
+export const cinemaSettingsSchema = z
+  .object({
+    shotType: z.enum(CINEMA_SHOT_TYPES).optional(),
+    lens: z.enum(CINEMA_LENSES).optional(),
+    focalLength: z.number().int().min(6).max(1_200).optional(),
+    aperture: z.number().min(0.7).max(64).optional(),
+    cameraMovement: z.enum(CINEMA_MOVEMENTS).optional(),
+    lighting: z.enum(CINEMA_LIGHTING).optional(),
+    mood: z.enum(CINEMA_MOODS).optional(),
+  })
+  .strict();
 export type CinemaSettings = z.infer<typeof cinemaSettingsSchema>;
 
 export const CINEMA_MAX_PROMPT_CHARS = 8_000;
 
-export const cinemaPromptSchema = z.object({
-  prompt: z.string().trim().min(1).max(CINEMA_MAX_PROMPT_CHARS),
-  settings: cinemaSettingsSchema.default({}),
-}).strict();
+export const cinemaPromptSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(CINEMA_MAX_PROMPT_CHARS),
+    settings: cinemaSettingsSchema.default({}),
+  })
+  .strict();
 export type CinemaPrompt = z.infer<typeof cinemaPromptSchema>;
 export type CinemaPromptInput = z.input<typeof cinemaPromptSchema>;
 

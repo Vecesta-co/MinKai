@@ -52,7 +52,9 @@ export function useStudioHistory(): StudioHistory {
       ]);
       setJobs([...nextJobs].sort(byNewest));
       // A refresh inside the undo window must not resurrect a pending delete.
-      setAssets([...nextAssets].filter((asset) => !pendingDeletes.current.has(asset.id)).sort(byNewest));
+      setAssets(
+        [...nextAssets].filter((asset) => !pendingDeletes.current.has(asset.id)).sort(byNewest),
+      );
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load history');
@@ -80,7 +82,12 @@ export function useStudioHistory(): StudioHistory {
       createApiClient()
         .assets(job.id)
         .then((fetched) =>
-          setAssets((prev) => mergeAssets(prev, fetched.filter((asset) => !pendingDeletes.current.has(asset.id)))),
+          setAssets((prev) =>
+            mergeAssets(
+              prev,
+              fetched.filter((asset) => !pendingDeletes.current.has(asset.id)),
+            ),
+          ),
         )
         .catch(() => toast.error('Could not load the new images.'));
     }
@@ -88,11 +95,15 @@ export function useStudioHistory(): StudioHistory {
   useJobEvents(handleJob);
 
   const favorite = useCallback(async (id: string, value: boolean): Promise<void> => {
-    setAssets((prev) => prev.map((asset) => (asset.id === id ? { ...asset, favorite: value } : asset)));
+    setAssets((prev) =>
+      prev.map((asset) => (asset.id === id ? { ...asset, favorite: value } : asset)),
+    );
     try {
       await createApiClient().setFavorite(id, value);
     } catch {
-      setAssets((prev) => prev.map((asset) => (asset.id === id ? { ...asset, favorite: !value } : asset)));
+      setAssets((prev) =>
+        prev.map((asset) => (asset.id === id ? { ...asset, favorite: !value } : asset)),
+      );
       toast.error('Could not update favorite.');
     }
   }, []);
@@ -142,5 +153,16 @@ export function useStudioHistory(): StudioHistory {
     [jobs],
   );
 
-  return { jobs, assets, galleryItems, activeJobs, loading, error, ingest, refresh, favorite, remove };
+  return {
+    jobs,
+    assets,
+    galleryItems,
+    activeJobs,
+    loading,
+    error,
+    ingest,
+    refresh,
+    favorite,
+    remove,
+  };
 }

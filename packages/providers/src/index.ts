@@ -14,9 +14,19 @@ export { FalProvider } from './hosted/fal.js';
 export { ReplicateProvider } from './hosted/replicate.js';
 export { HiggsfieldProvider } from './hosted/higgsfield.js';
 export { ComfyUIProvider, type ComfyUIProviderOptions } from './comfyui/provider.js';
-export { ComfyClient, DEFAULT_COMFYUI_URL, type ComfyAuthHeader, type ComfyClientOptions } from './comfyui/client.js';
+export {
+  ComfyClient,
+  DEFAULT_COMFYUI_URL,
+  type ComfyAuthHeader,
+  type ComfyClientOptions,
+} from './comfyui/client.js';
 export type { ComfyDevice, ComfyDiscovery, TemplateReadiness } from './comfyui/discover.js';
-export { describeMissing, preflight, type MissingModel, type PreflightResult } from './comfyui/preflight.js';
+export {
+  describeMissing,
+  preflight,
+  type MissingModel,
+  type PreflightResult,
+} from './comfyui/preflight.js';
 export { defaultSocketFactory, type SocketFactory, type SocketLike } from './comfyui/socket.js';
 export { progressOf, reduce, initialState, type PromptState } from './comfyui/tracker.js';
 export { comboOptions, parseWsEvent, type ComfyEvent, type ObjectInfo } from './comfyui/schemas.js';

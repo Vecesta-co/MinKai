@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { ProviderSettings } from '@minkai/shared';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton, toast } from '@minkai/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Skeleton,
+  toast,
+} from '@minkai/ui';
 import { useComfyStatus } from '@/lib/use-comfy-status';
 import { ComfyReadiness } from './comfy-readiness';
 import { ComfySettingsForm } from './comfy-settings-form';
@@ -58,7 +68,10 @@ export function ComfyPanel() {
         {loading ? (
           <Skeleton className="h-24" />
         ) : error ? (
-          <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+          >
             {error}
           </div>
         ) : reachable && status ? (
@@ -77,7 +90,9 @@ export function ComfyPanel() {
                 <dd className="font-medium">
                   {status.devices.length === 0
                     ? 'none reported'
-                    : status.devices.map((device) => `${device.name} (${vramLabel(device.vramTotalBytes)})`).join(', ')}
+                    : status.devices
+                        .map((device) => `${device.name} (${vramLabel(device.vramTotalBytes)})`)
+                        .join(', ')}
                 </dd>
               </div>
             </dl>
@@ -93,7 +108,14 @@ export function ComfyPanel() {
           </div>
         )}
 
-        <Button type="button" variant="ghost" size="sm" className="self-start" disabled={loading} onClick={() => void reload()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          disabled={loading}
+          onClick={() => void reload()}
+        >
           <RefreshCw aria-hidden />
           Check connection
         </Button>

@@ -1,5 +1,14 @@
 import { Cpu, RefreshCw, TriangleAlert } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Skeleton } from '@minkai/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Skeleton,
+} from '@minkai/ui';
 import { TIER_LABELS } from '@/lib/hardware';
 import { useHardwareProfile } from '@/lib/use-hardware-profile';
 import { CpuCard, GpuCard, MemoryCard, StorageCard } from '@/components/system/hardware-cards';
@@ -33,7 +42,10 @@ export function SystemPage() {
           <CardTitle>Hardware detection failed</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+          >
             {state.message}
           </div>
           <Button variant="outline" onClick={() => void refresh()} disabled={refreshing}>

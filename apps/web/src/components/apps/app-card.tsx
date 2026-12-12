@@ -24,14 +24,26 @@ export function AppCard({
       <CardContent className="flex flex-1 flex-col gap-3">
         <p className="flex-1 text-sm text-muted-foreground">{app.description}</p>
         <div className="flex flex-wrap gap-1">
-          <Badge variant="outline"><LayoutGrid aria-hidden /> {app.fieldCount} fields</Badge>
-          {app.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+          <Badge variant="outline">
+            <LayoutGrid aria-hidden /> {app.fieldCount} fields
+          </Badge>
+          {app.tags.map((tag) => (
+            <Badge key={tag} variant="outline">
+              {tag}
+            </Badge>
+          ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={onOpen}>Open App</Button>
-          <Button size="sm" variant="outline" aria-label={`Export ${app.name}`} onClick={onExport}><Download aria-hidden /> Export</Button>
+          <Button size="sm" onClick={onOpen}>
+            Open App
+          </Button>
+          <Button size="sm" variant="outline" aria-label={`Export ${app.name}`} onClick={onExport}>
+            <Download aria-hidden /> Export
+          </Button>
           {app.source !== 'builtin' ? (
-            <Button size="sm" variant="ghost" aria-label={`Delete ${app.name}`} onClick={onDelete}><Trash2 aria-hidden /> Delete</Button>
+            <Button size="sm" variant="ghost" aria-label={`Delete ${app.name}`} onClick={onDelete}>
+              <Trash2 aria-hidden /> Delete
+            </Button>
           ) : null}
         </div>
       </CardContent>

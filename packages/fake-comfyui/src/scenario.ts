@@ -25,7 +25,13 @@ export const scenarioSchema = z.object({
   description: z.string().default(''),
   steps: z.array(stepSchema).min(1),
   outputs: z
-    .record(z.string(), z.object({ images: z.array(fileRefSchema).default([]), animated: z.array(z.boolean()).optional() }))
+    .record(
+      z.string(),
+      z.object({
+        images: z.array(fileRefSchema).default([]),
+        animated: z.array(z.boolean()).optional(),
+      }),
+    )
     .default({}),
 });
 export type Scenario = z.infer<typeof scenarioSchema>;

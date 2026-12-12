@@ -19,7 +19,12 @@ export function useStudioReference(
   assets: Asset[],
   update: (patch: { referenceAssetId: string | null }) => void,
   reportError: (error: unknown) => void,
-): { reference: Asset | null; uploading: boolean; uploadReference: (file: File) => Promise<void>; clearReference: () => void } {
+): {
+  reference: Asset | null;
+  uploading: boolean;
+  uploadReference: (file: File) => Promise<void>;
+  clearReference: () => void;
+} {
   const [reference, setReference] = useState<Asset | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -48,19 +53,22 @@ export function useStudioReference(
     };
   }, [referenceId, reference?.id, assets]);
 
-  const uploadReference = useCallback(async (file: File): Promise<void> => {
-    setUploading(true);
-    try {
-      const dataBase64 = await fileToBase64(file);
-      const asset = await createApiClient().uploadAsset(file.type, dataBase64);
-      setReference(asset);
-      update({ referenceAssetId: asset.id });
-    } catch (error) {
-      reportError(error);
-    } finally {
-      setUploading(false);
-    }
-  }, [reportError, update]);
+  const uploadReference = useCallback(
+    async (file: File): Promise<void> => {
+      setUploading(true);
+      try {
+        const dataBase64 = await fileToBase64(file);
+        const asset = await createApiClient().uploadAsset(file.type, dataBase64);
+        setReference(asset);
+        update({ referenceAssetId: asset.id });
+      } catch (error) {
+        reportError(error);
+      } finally {
+        setUploading(false);
+      }
+    },
+    [reportError, update],
+  );
 
   const clearReference = useCallback((): void => {
     setReference(null);

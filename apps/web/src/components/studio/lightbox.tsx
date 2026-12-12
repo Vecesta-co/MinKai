@@ -1,5 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Download, RotateCcw, Star, Trash2, Workflow, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  RotateCcw,
+  Star,
+  Trash2,
+  Workflow,
+  X,
+} from 'lucide-react';
 import type { Job } from '@minkai/shared';
 import { Button, buttonVariants, cn } from '@minkai/ui';
 import type { GalleryItem } from '@/lib/use-studio-history';

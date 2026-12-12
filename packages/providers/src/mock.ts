@@ -65,8 +65,16 @@ function defaultSleep(ms: number): Promise<void> {
 
 function readSize(params: Record<string, unknown>, key: 'width' | 'height'): number {
   const value = params[key] ?? 512;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < MIN_SIZE || value > MAX_SIZE) {
-    throw new ProviderError('invalid-input', `params.${key} must be an integer in ${MIN_SIZE}..${MAX_SIZE}`);
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < MIN_SIZE ||
+    value > MAX_SIZE
+  ) {
+    throw new ProviderError(
+      'invalid-input',
+      `params.${key} must be an integer in ${MIN_SIZE}..${MAX_SIZE}`,
+    );
   }
   return value;
 }
@@ -125,19 +133,31 @@ export class MockProvider implements Provider {
       throw new ProviderError('invalid-input', `Unknown model: ${request.modelId}`);
     }
     if (model.capability !== request.capability) {
-      throw new ProviderError('unsupported', `Model ${model.id} does not support ${request.capability}.`);
+      throw new ProviderError(
+        'unsupported',
+        `Model ${model.id} does not support ${request.capability}.`,
+      );
     }
     if (request.prompt.trim().length === 0) {
       throw new ProviderError('invalid-input', 'Prompt must not be empty.');
     }
-    if ((request.capability === 'image-to-image' || request.capability === 'image-to-video') && request.inputs.length === 0) {
-      throw new ProviderError('invalid-input', `${request.capability} requires at least one input asset.`);
+    if (
+      (request.capability === 'image-to-image' || request.capability === 'image-to-video') &&
+      request.inputs.length === 0
+    ) {
+      throw new ProviderError(
+        'invalid-input',
+        `${request.capability} requires at least one input asset.`,
+      );
     }
     readSize(request.params, 'width');
     readSize(request.params, 'height');
     if (this.failSubmit.count > 0) {
       this.failSubmit.count -= 1;
-      throw new ProviderError(this.failSubmit.code, `Mock submit failure (${this.failSubmit.code}).`);
+      throw new ProviderError(
+        this.failSubmit.code,
+        `Mock submit failure (${this.failSubmit.code}).`,
+      );
     }
     const jobId = `mock-job-${this.nextJobId}`;
     this.nextJobId += 1;
@@ -154,7 +174,8 @@ export class MockProvider implements Provider {
       }
       this.complete(job);
     }
-    if (job.status === 'succeeded' && job.result) return { status: 'succeeded', result: job.result };
+    if (job.status === 'succeeded' && job.result)
+      return { status: 'succeeded', result: job.result };
     if (job.status === 'failed' && job.error) return { status: 'failed', error: job.error };
     return { status: 'canceled' };
   }
@@ -192,7 +213,10 @@ export class MockProvider implements Provider {
     if (this.failRun.count > 0) {
       this.failRun.count -= 1;
       job.status = 'failed';
-      job.error = new ProviderError(this.failRun.code, `Mock run failure (${this.failRun.code}).`).toInfo();
+      job.error = new ProviderError(
+        this.failRun.code,
+        `Mock run failure (${this.failRun.code}).`,
+      ).toInfo();
       return;
     }
     job.status = 'succeeded';

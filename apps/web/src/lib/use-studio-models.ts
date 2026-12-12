@@ -40,7 +40,8 @@ export function useStudioModels(): StudioModels {
   }, [reload]);
 
   const providerFor = useCallback(
-    (model: ModelInfo): ProviderInfo | undefined => providers.find((provider) => provider.id === model.provider),
+    (model: ModelInfo): ProviderInfo | undefined =>
+      providers.find((provider) => provider.id === model.provider),
     [providers],
   );
 
@@ -57,7 +58,10 @@ export function useStudioModels(): StudioModels {
     (mode: StudioMode): ModelInfo[] =>
       models
         .filter((model) => modelSupportsMode(model, mode))
-        .sort((a, b) => Number(modelAvailable(b)) - Number(modelAvailable(a)) || a.name.localeCompare(b.name)),
+        .sort(
+          (a, b) =>
+            Number(modelAvailable(b)) - Number(modelAvailable(a)) || a.name.localeCompare(b.name),
+        ),
     [models, modelAvailable],
   );
 

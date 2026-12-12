@@ -29,8 +29,14 @@ describe('provider settings store', () => {
 
   it('round-trips settings and keeps providers isolated', async () => {
     const db = await makeDb();
-    await writeProviderSettings(db, 'comfyui', { baseUrl: 'http://127.0.0.1:8188', authHeaderName: 'Authorization' });
-    await writeProviderSettings(db, 'openai-compatible', { baseUrl: 'http://localhost:11434/v1', model: 'llama3.2' });
+    await writeProviderSettings(db, 'comfyui', {
+      baseUrl: 'http://127.0.0.1:8188',
+      authHeaderName: 'Authorization',
+    });
+    await writeProviderSettings(db, 'openai-compatible', {
+      baseUrl: 'http://localhost:11434/v1',
+      model: 'llama3.2',
+    });
     expect(await readProviderSettings(db, 'comfyui')).toEqual({
       baseUrl: 'http://127.0.0.1:8188',
       authHeaderName: 'Authorization',
@@ -57,6 +63,8 @@ describe('provider settings store', () => {
 
   it('rejects an over-long base URL at the schema boundary', async () => {
     const db = await makeDb();
-    await expect(writeProviderSettings(db, 'comfyui', { baseUrl: 'x'.repeat(3000) })).rejects.toThrow();
+    await expect(
+      writeProviderSettings(db, 'comfyui', { baseUrl: 'x'.repeat(3000) }),
+    ).rejects.toThrow();
   });
 });

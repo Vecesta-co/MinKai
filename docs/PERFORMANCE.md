@@ -4,14 +4,14 @@ Measured 2026-11-28 on Windows (`win32`, x64, build 10.0.26300), Node v26.12.1, 
 
 ## Enforced budgets
 
-| Check                                          | Budget                                  | Enforced by                                                               |
-| ---------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
-| Largest production JavaScript chunk            | 480,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
-| Total gzip for production JS, CSS, and HTML    | 345,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
-| Median server startup to healthy `/api/health` | 5,000 ms across 3 fresh processes       | `scripts/check-cold-start.mjs`                                            |
-| Median 200-node graph validation + compilation | 250 ms across 20 measured runs          | `scripts/benchmark-canvas.mjs`                                            |
+| Check                                           | Budget                                  | Enforced by                                                               |
+| ----------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
+| Largest production JavaScript chunk             | 480,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
+| Total gzip for production JS, CSS, and HTML     | 345,000 bytes                           | `scripts/check-bundle-size.mjs`                                           |
+| Median server startup to healthy `/api/health`  | 5,000 ms across 3 fresh processes       | `scripts/check-cold-start.mjs`                                            |
+| Median 200-node graph validation + compilation  | 250 ms across 20 measured runs          | `scripts/benchmark-canvas.mjs`                                            |
 | p95 frame duration, 200-node interactive Canvas | 32 ms over 30 pan/zoom + 30 drag frames | `tests/e2e/canvas-bench.spec.ts`, `scripts/benchmark-canvas.mjs`          |
-| Mounted Gallery figures for 5,000 assets       | Fewer than 80 in unit and browser tests | `apps/web/test/gallery.test.tsx`, `tests/e2e/gallery-performance.spec.ts` |
+| Mounted Gallery figures for 5,000 assets        | Fewer than 80 in unit and browser tests | `apps/web/test/gallery.test.tsx`, `tests/e2e/gallery-performance.spec.ts` |
 
 Run every check with:
 
@@ -25,20 +25,20 @@ That command builds the workspace, runs six Node helper tests, then executes the
 
 Before Gallery virtualization, the main JavaScript chunk was 676.96 KiB raw and 201.50 KiB gzip. Phase 7 then added the interactive `@xyflow/react` editor inside that single chunk, producing 997,580 raw / 306,945 gzip bytes for JavaScript and the temporary Step 5 rebaseline (1,100,000 / 350,000). MK-P9-016 replaced that with route-based splitting: only Studio stays eager, and every other top-level page loads on navigation. The measured build is:
 
-| File                          |   Raw bytes |  Gzip bytes | Loaded                        |
-| ----------------------------- | ----------: | ----------: | ----------------------------- |
-| `assets/index-DTdvMQyq.js`    |     433,687 |     132,074 | entry (Studio + shell)        |
-| `assets/src-iDnNIxph.js`      |     233,441 |      71,903 | entry (shared UI and schemas) |
-| `assets/index-CWWOp-_9.css`   |      47,976 |       8,744 | entry                         |
-| `assets/canvas-DVl1EZXm.js`   |     275,372 |      92,741 | `/canvas`                     |
-| `assets/canvas-bSyOAvy0.css`  |      15,990 |       2,690 | `/canvas`                     |
-| `assets/apps-ChqM7p0F.js`     |      18,859 |       5,463 | `/apps`                       |
-| `assets/library-Dpi1FzwI.js`  |      15,296 |       4,258 | `/library`                    |
-| `assets/providers-DY4_pJnP.js`|      11,027 |       3,396 | `/providers`                  |
-| `assets/system-CkHyi_kQ.js`   |       8,830 |       2,866 | `/system`                     |
-| `assets/settings-Cs2ktVMm.js` |       1,278 |         529 | `/settings`                   |
-| `index.html`                  |       1,577 |         729 | entry                         |
-| **Total emitted**             | **1,072,987** | **328,122** | all routes            |
+| File                           |     Raw bytes |  Gzip bytes | Loaded                        |
+| ------------------------------ | ------------: | ----------: | ----------------------------- |
+| `assets/index-DTdvMQyq.js`     |       433,687 |     132,074 | entry (Studio + shell)        |
+| `assets/src-iDnNIxph.js`       |       233,441 |      71,903 | entry (shared UI and schemas) |
+| `assets/index-CWWOp-_9.css`    |        47,976 |       8,744 | entry                         |
+| `assets/canvas-DVl1EZXm.js`    |       275,372 |      92,741 | `/canvas`                     |
+| `assets/canvas-bSyOAvy0.css`   |        15,990 |       2,690 | `/canvas`                     |
+| `assets/apps-ChqM7p0F.js`      |        18,859 |       5,463 | `/apps`                       |
+| `assets/library-Dpi1FzwI.js`   |        15,296 |       4,258 | `/library`                    |
+| `assets/providers-DY4_pJnP.js` |        11,027 |       3,396 | `/providers`                  |
+| `assets/system-CkHyi_kQ.js`    |         8,830 |       2,866 | `/system`                     |
+| `assets/settings-Cs2ktVMm.js`  |         1,278 |         529 | `/settings`                   |
+| `index.html`                   |         1,577 |         729 | entry                         |
+| **Total emitted**              | **1,072,987** | **328,122** | all routes                    |
 
 The entry now loads about 213 KiB gzip (index + shared chunk + CSS) instead of the previous 300 KiB JavaScript payload, and `/canvas` adds its 95 KiB editor bundle only when opened. The largest JavaScript chunk fell from 997,580 to 433,687 bytes (−56.5%), which is also below Vite's 500 KiB warning threshold, so the warning is no longer emitted. Total gzip is essentially flat because each lazy chunk carries its own compression framing; the enforced largest-chunk budget is where the improvement is captured.
 
@@ -107,10 +107,10 @@ tighten as the editor settles.
 Observed results on the machine described above (Playwright headless, 60 measured
 frames per run, three runs per browser) at the `phase-7` gate:
 
-| Browser  | p50       | p95       | max         | Result |
-| -------- | --------- | --------- | ----------- | ------ |
-| Chromium | 14.7–15.8 | 16.2–16.4 | 16.5–17.8   | PASS   |
-| Firefox  | 15.6–16.4 | 16.8–18.9 | 17.1–22.2   | PASS   |
+| Browser  | p50       | p95       | max       | Result |
+| -------- | --------- | --------- | --------- | ------ |
+| Chromium | 14.7–15.8 | 16.2–16.4 | 16.5–17.8 | PASS   |
+| Firefox  | 15.6–16.4 | 16.8–18.9 | 17.1–22.2 | PASS   |
 
 p95 is the budgeted statistic, so an occasional single frame above 32 ms does not
 fail the gate. Firefox is consistently slower than Chromium but now sits well

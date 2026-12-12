@@ -89,7 +89,10 @@ function stubApi(opts: { favoriteStatus?: number } = {}): FetchCall[] {
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
       calls.push({ url, method, body });
       const json = (data: unknown, status = 200): Response =>
-        new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/jobs?limit=100') return json([]);
       if (url === '/api/assets') return json([A1, A2]);
       if (url === '/api/assets?jobId=j3') return json([A3]);
@@ -99,7 +102,8 @@ function stubApi(opts: { favoriteStatus?: number } = {}): FetchCall[] {
         if (status >= 400) return json({ error: { code: 'INTERNAL', message: 'nope' } }, status);
         return json({ ...A1, favorite: (body as { favorite: boolean }).favorite });
       }
-      if (url === '/api/assets/a1' && method === 'DELETE') return new Response(null, { status: 204 });
+      if (url === '/api/assets/a1' && method === 'DELETE')
+        return new Response(null, { status: 204 });
       return json({ error: { code: 'NOT_FOUND', message: `Unexpected ${method} ${url}` } }, 404);
     }),
   );

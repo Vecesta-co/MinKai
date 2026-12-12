@@ -47,7 +47,12 @@ test('Run All drives every node queued, running, success and reports completion'
       // Distinct from canvas-api.spec's graph: the server cache is process-wide,
       // and an identical prompt/params would satisfy this run from cache before
       // the queued/running states could render.
-      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'a quiet harbor at dusk' } },
+      {
+        id: 'prompt',
+        type: 'prompt',
+        position: { x: 0, y: 0 },
+        data: { text: 'a quiet harbor at dusk' },
+      },
       model('model', 260, 0),
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
     ],
@@ -79,7 +84,12 @@ test('Run Selected runs the selection plus its upstream nodes and skips the rest
   await openProject(page, request, 'Canvas Run Selected', {
     version: 2,
     nodes: [
-      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'a brass lantern in the rain' } },
+      {
+        id: 'prompt',
+        type: 'prompt',
+        position: { x: 0, y: 0 },
+        data: { text: 'a brass lantern in the rain' },
+      },
       model('m1', 260, 0),
       model('m2', 260, 200),
       { id: 'out1', type: 'output', position: { x: 520, y: 0 }, data: {} },
@@ -116,7 +126,12 @@ test('Cancel stops a running graph and leaves terminal node states visible', asy
   await openProject(page, request, 'Canvas Cancel', {
     version: 2,
     nodes: [
-      { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'a glass lantern on a windowsill' } },
+      {
+        id: 'prompt',
+        type: 'prompt',
+        position: { x: 0, y: 0 },
+        data: { text: 'a glass lantern on a windowsill' },
+      },
       model('model', 260, 0),
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
     ],

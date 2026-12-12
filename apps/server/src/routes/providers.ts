@@ -84,7 +84,11 @@ export function registerProviderRoutes(
     if (!def) throw new AppError(404, 'UNKNOWN_PROVIDER', `Unknown provider: ${id}`);
     const apiKey = await vault.getKey(id);
     if (def.requiresKey && apiKey === null) {
-      return providerTestResultSchema.parse({ ok: false, code: 'auth', message: `No API key configured for ${id}.` });
+      return providerTestResultSchema.parse({
+        ok: false,
+        code: 'auth',
+        message: `No API key configured for ${id}.`,
+      });
     }
     const settings = await readProviderSettings(db, id);
     const credentials = apiKey ? { apiKey } : {};
@@ -96,10 +100,18 @@ export function registerProviderRoutes(
       return providerTestResultSchema.parse({ ok: true });
     } catch (error) {
       if (error instanceof AppError) {
-        return providerTestResultSchema.parse({ ok: false, code: 'invalid-input', message: redact(error.message, apiKey) });
+        return providerTestResultSchema.parse({
+          ok: false,
+          code: 'invalid-input',
+          message: redact(error.message, apiKey),
+        });
       }
       const failure = asProviderError(error);
-      return providerTestResultSchema.parse({ ok: false, code: failure.code, message: redact(failure.message, apiKey) });
+      return providerTestResultSchema.parse({
+        ok: false,
+        code: failure.code,
+        message: redact(failure.message, apiKey),
+      });
     } finally {
       provider?.dispose?.();
     }

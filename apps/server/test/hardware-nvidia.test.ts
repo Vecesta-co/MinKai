@@ -52,7 +52,9 @@ describe('createNvidiaProbe', () => {
   });
 
   it('fails structured on garbage output', async () => {
-    const probe = createNvidiaProbe(fakeRunner({ 'nvidia-smi': ok(fixture('nvidia-garbage.txt')) }));
+    const probe = createNvidiaProbe(
+      fakeRunner({ 'nvidia-smi': ok(fixture('nvidia-garbage.txt')) }),
+    );
     const result = await probe.run();
     expect(result).toEqual({ ok: false, reason: 'no valid GPU rows in nvidia-smi output' });
   });

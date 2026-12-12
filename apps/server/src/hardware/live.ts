@@ -12,7 +12,10 @@ export interface LiveReaderOptions {
 }
 
 async function nvidiaFreeVramGb(run: CommandRunner): Promise<number | null> {
-  const result = await run('nvidia-smi', ['--query-gpu=memory.free', '--format=csv,noheader,nounits']);
+  const result = await run('nvidia-smi', [
+    '--query-gpu=memory.free',
+    '--format=csv,noheader,nounits',
+  ]);
   if (!result.ok) return null;
   let max: number | null = null;
   for (const line of result.stdout.split('\n')) {

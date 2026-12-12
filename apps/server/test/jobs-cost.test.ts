@@ -30,7 +30,10 @@ class CostProvider implements Provider {
     return { providerId: this.id, jobId: 'job-1' };
   }
   async poll(_ref: ProviderJobRef): Promise<ProviderPollResult> {
-    return { status: 'succeeded', result: { assets: [], metadata: {}, cost: { amount: 3, currency: 'credits' } } };
+    return {
+      status: 'succeeded',
+      result: { assets: [], metadata: {}, cost: { amount: 3, currency: 'credits' } },
+    };
   }
   async cancel(_ref: ProviderJobRef): Promise<void> {}
 }
@@ -48,7 +51,9 @@ const costDef: ProviderDefinition = {
 describe('JobEngine cost surfacing', () => {
   it('persists a provider-reported cost and exposes it on the Job contract', async () => {
     const h = await makeHarness({ defs: [costDef], concurrency: { 'cost-provider': 1 } });
-    const job = await h.engine.createJob(body({ providerId: 'cost-provider', modelId: 'cost-model', params: {} }));
+    const job = await h.engine.createJob(
+      body({ providerId: 'cost-provider', modelId: 'cost-model', params: {} }),
+    );
     await h.engine.tick();
     await h.engine.tick();
     const done = await status(h.db, job.id);

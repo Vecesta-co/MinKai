@@ -60,12 +60,20 @@ export function PromptEnhancer({
         disabled={empty || phase === 'loading'}
         onClick={() => void enhance()}
       >
-        {phase === 'loading' ? <Loader2 aria-hidden className="animate-spin" /> : <Wand2 aria-hidden />}
+        {phase === 'loading' ? (
+          <Loader2 aria-hidden className="animate-spin" />
+        ) : (
+          <Wand2 aria-hidden />
+        )}
         {phase === 'loading' ? 'Enhancing…' : 'Enhance prompt'}
       </Button>
 
       {phase === 'done' && result ? (
-        <div role="region" aria-label="Enhanced prompt" className="flex flex-col gap-2 rounded-lg border p-3">
+        <div
+          role="region"
+          aria-label="Enhanced prompt"
+          className="flex flex-col gap-2 rounded-lg border p-3"
+        >
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">Before</span>
             <p className="text-sm text-muted-foreground">{result.original}</p>

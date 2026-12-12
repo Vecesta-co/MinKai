@@ -157,7 +157,9 @@ export function Slider({
         onChange={(event) => onChange(Number(event.target.value))}
         className="studio-range h-2 flex-1 cursor-pointer"
       />
-      <span className="w-12 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{value}</span>
+      <span className="w-12 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+        {value}
+      </span>
     </div>
   );
 }

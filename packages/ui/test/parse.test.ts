@@ -42,8 +42,7 @@ describe('parseTokenPairs', () => {
   });
 
   it('throws on duplicate token declarations', () => {
-    const css =
-      '--primary: light-dark(#111111, #eeeeee); --primary: light-dark(#222222, #dddddd);';
+    const css = '--primary: light-dark(#111111, #eeeeee); --primary: light-dark(#222222, #dddddd);';
     expect(() => parseTokenPairs(css)).toThrow(ThemeError);
   });
 });

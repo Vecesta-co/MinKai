@@ -25,7 +25,9 @@ function ErrorView({
       <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
         <p className="text-sm font-medium text-destructive">{title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
-        {guidance?.detail ? <p className="mt-2 font-mono text-xs text-muted-foreground">{guidance.detail}</p> : null}
+        {guidance?.detail ? (
+          <p className="mt-2 font-mono text-xs text-muted-foreground">{guidance.detail}</p>
+        ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         {guidance?.action === 'fix-key' ? (
@@ -71,7 +73,9 @@ export function DemoStep({
         </Button>
         <div className="flex flex-col">
           <h3 className="text-lg font-semibold tracking-tight">Try a demo</h3>
-          <p className="text-xs text-muted-foreground">Runs instantly on the local Mock provider — no keys, no GPU.</p>
+          <p className="text-xs text-muted-foreground">
+            Runs instantly on the local Mock provider — no keys, no GPU.
+          </p>
         </div>
         <span className="ml-auto">
           <VerificationBadge verification="mock" />
@@ -112,12 +116,20 @@ export function DemoStep({
       ) : null}
 
       {demo.status === 'error' ? (
-        <ErrorView guidance={demo.guidance} onRetry={() => void demo.generate(prompt)} onFixKey={onFixKey} />
+        <ErrorView
+          guidance={demo.guidance}
+          onRetry={() => void demo.generate(prompt)}
+          onFixKey={onFixKey}
+        />
       ) : null}
 
       {demo.status === 'ready' || running ? (
         <div className="flex flex-col gap-4">
-          <Field label="Prompt" htmlFor="demo-prompt" hint="Edit it, or keep the suggestion and generate.">
+          <Field
+            label="Prompt"
+            htmlFor="demo-prompt"
+            hint="Edit it, or keep the suggestion and generate."
+          >
             <TextArea
               id="demo-prompt"
               value={prompt}
@@ -141,7 +153,12 @@ export function DemoStep({
               />
             </div>
           ) : null}
-          <Button size="lg" className="w-full" disabled={!canGenerate} onClick={() => void demo.generate(prompt)}>
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={!canGenerate}
+            onClick={() => void demo.generate(prompt)}
+          >
             {running ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
             {running ? 'Generating…' : 'Generate'}
           </Button>

@@ -57,10 +57,7 @@ describe('pre-paint theme bootstrap (the actual inline script)', () => {
   });
 
   it('rejects accent values that are not safe slugs', () => {
-    localStorage.setItem(
-      'minkai.theme',
-      '{"mode":"light","accent":"\\" onload=\\"alert(1)"}',
-    );
+    localStorage.setItem('minkai.theme', '{"mode":"light","accent":"\\" onload=\\"alert(1)"}');
     runBootstrap();
     expect(document.documentElement.getAttribute('data-accent')).toBe('minkai-green');
   });

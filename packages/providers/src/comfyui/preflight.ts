@@ -39,7 +39,10 @@ function findModel(options: string[], filename: string): string | null {
   return null;
 }
 
-export function describeMissing(missingNodes: string[], missingModels: MissingModel[]): string | null {
+export function describeMissing(
+  missingNodes: string[],
+  missingModels: MissingModel[],
+): string | null {
   if (missingNodes.length === 0 && missingModels.length === 0) return null;
   const lines = ['ComfyUI is missing what this workflow needs.'];
   if (missingNodes.length > 0) {
@@ -52,7 +55,9 @@ export function describeMissing(missingNodes: string[], missingModels: MissingMo
     lines.push(`Missing model file ${model.filename}: place it in ${model.path}.${from}`);
   }
   if (missingModels.length > 0) {
-    lines.push('MinKai never downloads model weights. Copy the files yourself, then refresh or restart ComfyUI.');
+    lines.push(
+      'MinKai never downloads model weights. Copy the files yourself, then refresh or restart ComfyUI.',
+    );
   }
   return lines.join('\n');
 }
@@ -60,7 +65,9 @@ export function describeMissing(missingNodes: string[], missingModels: MissingMo
 // Pure check of a template against the server's object_info: every node class
 // must exist and every model file must appear in its loader's combo list.
 export function preflight(template: WorkflowTemplate, objectInfo: ObjectInfo): PreflightResult {
-  const missingNodes = requiredNodeClasses(template).filter((classType) => objectInfo[classType] === undefined);
+  const missingNodes = requiredNodeClasses(template).filter(
+    (classType) => objectInfo[classType] === undefined,
+  );
   const missingModels: MissingModel[] = [];
   const resolved: ResolvedModel[] = [];
   for (const spec of template.models) {

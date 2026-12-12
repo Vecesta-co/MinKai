@@ -1,6 +1,7 @@
 import type { CreateJobBody, EnhanceMode, Job } from '@minkai/shared';
 
-export type NodeStatus = 'pending' | 'running' | 'cached' | 'succeeded' | 'failed' | 'skipped' | 'canceled';
+export type NodeStatus =
+  'pending' | 'running' | 'cached' | 'succeeded' | 'failed' | 'skipped' | 'canceled';
 
 // What flows along an edge. A text port carries `text`; an image/video port carries
 // `assetIds` + `kind`; number/seed ports carry `number`. Only the fields a port

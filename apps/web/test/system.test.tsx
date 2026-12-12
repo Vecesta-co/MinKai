@@ -53,9 +53,17 @@ function stubApi(initial: HardwareProfile) {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      state.calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+      state.calls.push({
+        url,
+        method,
+        body,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+      });
       const json = (data: unknown, status = 200): Response =>
-        new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/system/profile') return json(state.profile);
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
       if (url === '/api/system/refresh') return json(state.profile);
@@ -235,7 +243,9 @@ describe('SystemPage behavior', () => {
     fireEvent.change(screen.getByLabelText('Primary GPU VRAM (GB)'), { target: { value: '24' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save override' }));
     await waitFor(() => {
-      const put = state.calls.find((call) => call.url === '/api/system/override' && call.method === 'PUT');
+      const put = state.calls.find(
+        (call) => call.url === '/api/system/override' && call.method === 'PUT',
+      );
       expect(put?.body).toEqual({ tier: 'high', memoryTotalGb: 64, primaryVramGb: 24 });
       expect(put?.headers['x-session-token']).toBe('test-token');
     });
@@ -260,7 +270,9 @@ describe('SystemPage behavior', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
     await waitFor(() => {
-      const put = state.calls.find((call) => call.url === '/api/system/override' && call.method === 'PUT');
+      const put = state.calls.find(
+        (call) => call.url === '/api/system/override' && call.method === 'PUT',
+      );
       expect(put?.body).toEqual({});
     });
   });
@@ -268,7 +280,12 @@ describe('SystemPage behavior', () => {
   it('shows an error state with a retry button when detection fails', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'probe exploded' } }), { status: 500 })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'probe exploded' } }), {
+            status: 500,
+          }),
+      ),
     );
     renderPage();
     const alert = await screen.findByRole('alert');

@@ -19,12 +19,15 @@ const MAX_NAME_LENGTH = 200;
 
 function assertDocumentSize(value: unknown): void {
   const encoded = JSON.stringify(value);
-  if (encoded === undefined) throw new AppError(400, PROJECT_ERROR_CODES.invalid, 'Project document is not serializable.');
+  if (encoded === undefined)
+    throw new AppError(400, PROJECT_ERROR_CODES.invalid, 'Project document is not serializable.');
   try {
     assertTextSize(encoded, MAX_DOCUMENT_BYTES);
   } catch (error) {
     if (error instanceof SafeJsonError) {
-      throw new AppError(400, PROJECT_ERROR_CODES.tooLarge, error.message, { limit: MAX_DOCUMENT_BYTES });
+      throw new AppError(400, PROJECT_ERROR_CODES.tooLarge, error.message, {
+        limit: MAX_DOCUMENT_BYTES,
+      });
     }
     throw error;
   }
@@ -91,14 +94,15 @@ export class ProjectService {
     // A deleted row and a concurrent writer both return no row; distinguish so
     // the caller sees 404 for the former and the optimistic-concurrency 409 for
     // the latter.
-    if (await this.store.findById(id) === null) {
+    if ((await this.store.findById(id)) === null) {
       throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
     }
     throw new ConflictError(`Project ${id} changed while it was being saved. Reload and retry.`);
   }
 
   async remove(id: string): Promise<void> {
-    if (!await this.store.delete(id)) throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
+    if (!(await this.store.delete(id)))
+      throw new AppError(404, PROJECT_ERROR_CODES.notFound, `Unknown project: ${id}`);
   }
 
   async duplicate(id: string): Promise<ProjectDocument> {

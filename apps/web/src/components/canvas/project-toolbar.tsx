@@ -1,10 +1,6 @@
 import { ListChecks, Play, RefreshCw, Save, Square } from 'lucide-react';
 import { Badge, Button } from '@minkai/ui';
-import {
-  runSummary,
-  runToolbarFlags,
-  type CanvasRunState,
-} from './run-state';
+import { runSummary, runToolbarFlags, type CanvasRunState } from './run-state';
 
 export interface ProjectRunControls {
   state: CanvasRunState;
@@ -69,12 +65,7 @@ export function ProjectToolbar({
         </p>
       ) : null}
       <div className="ml-auto flex items-center gap-2">
-        <Button
-          data-testid="run-all"
-          size="sm"
-          onClick={run.onRunAll}
-          disabled={!flags.runAll}
-        >
+        <Button data-testid="run-all" size="sm" onClick={run.onRunAll} disabled={!flags.runAll}>
           <Play aria-hidden />
           Run All
         </Button>

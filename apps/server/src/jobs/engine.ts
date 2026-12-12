@@ -120,10 +120,18 @@ export class JobEngine {
     const def = this.registry.get(body.providerId);
     if (!def) throw new AppError(404, 'UNKNOWN_PROVIDER', `Unknown provider: ${body.providerId}`);
     if (!this.registry.servesModel(body.providerId, body.modelId)) {
-      throw new AppError(400, 'MODEL_NOT_SERVED', `Provider ${body.providerId} does not serve ${body.modelId}.`);
+      throw new AppError(
+        400,
+        'MODEL_NOT_SERVED',
+        `Provider ${body.providerId} does not serve ${body.modelId}.`,
+      );
     }
     if (!def.capabilities.includes(body.capability)) {
-      throw new AppError(400, 'UNSUPPORTED_CAPABILITY', `Provider ${body.providerId} does not support ${body.capability}.`);
+      throw new AppError(
+        400,
+        'UNSUPPORTED_CAPABILITY',
+        `Provider ${body.providerId} does not support ${body.capability}.`,
+      );
     }
     const catalogModel = CATALOG.find((model) => model.id === body.modelId);
     const params = catalogModel ? catalogModel.paramsSchema.parse(body.params) : body.params;
@@ -166,7 +174,9 @@ export class JobEngine {
     if (row.status === 'queued' || row.status === 'running') {
       if (row.status === 'running' && row.providerJobId) {
         const provider = await this.providerFor(row.providerId).catch(() => null);
-        await provider?.cancel({ providerId: row.providerId, jobId: row.providerJobId }).catch(() => undefined);
+        await provider
+          ?.cancel({ providerId: row.providerId, jobId: row.providerJobId })
+          .catch(() => undefined);
       }
       return this.setJob(id, { status: 'canceled', providerJobId: null });
     }
@@ -222,7 +232,9 @@ export class JobEngine {
           await this.handleFailure(
             row.id,
             row.attempts,
-            new ProviderError(state.error.code, state.error.message, { retryable: state.error.retryable }),
+            new ProviderError(state.error.code, state.error.message, {
+              retryable: state.error.retryable,
+            }),
           );
         } else {
           await this.setJob(row.id, { status: 'canceled', providerJobId: null });
@@ -269,10 +281,24 @@ export class JobEngine {
 
   private async handleFailure(id: string, attempts: number, error: ProviderError): Promise<void> {
     if (error.retryable && attempts < this.maxAttempts) {
-      const nextRunAt = new Date(this.now() + backoffDelay(attempts, this.backoffBaseMs, this.backoffCapMs)).toISOString();
-      await this.setJob(id, { status: 'queued', providerJobId: null, nextRunAt, error: error.message, errorCode: error.code });
+      const nextRunAt = new Date(
+        this.now() + backoffDelay(attempts, this.backoffBaseMs, this.backoffCapMs),
+      ).toISOString();
+      await this.setJob(id, {
+        status: 'queued',
+        providerJobId: null,
+        nextRunAt,
+        error: error.message,
+        errorCode: error.code,
+      });
     } else {
-      await this.setJob(id, { status: 'failed', providerJobId: null, nextRunAt: null, error: error.message, errorCode: error.code });
+      await this.setJob(id, {
+        status: 'failed',
+        providerJobId: null,
+        nextRunAt: null,
+        error: error.message,
+        errorCode: error.code,
+      });
     }
   }
 
@@ -302,7 +328,12 @@ export class JobEngine {
     for (const assetId of input.inputs) {
       const asset = await this.assets.get(assetId);
       if (!asset) throw new ProviderError('invalid-input', `Unknown input asset: ${assetId}`);
-      inputs.push({ assetId, kind: asset.kind, mimeType: asset.mimeType, data: this.assets.readBytes(asset) });
+      inputs.push({
+        assetId,
+        kind: asset.kind,
+        mimeType: asset.mimeType,
+        data: this.assets.readBytes(asset),
+      });
     }
     return {
       capability: row.capability as GenerationRequest['capability'],

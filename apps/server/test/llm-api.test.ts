@@ -29,11 +29,16 @@ function auth(): Record<string, string> {
   return { ...host, 'x-session-token': ctx?.sessionToken ?? '' };
 }
 
-const completion = (content: string | null) => ({ choices: [{ message: { role: 'assistant', content } }] });
+const completion = (content: string | null) => ({
+  choices: [{ message: { role: 'assistant', content } }],
+});
 
 async function configure(settings: Record<string, unknown>): Promise<void> {
   const res = await ctx?.app.inject({
-    method: 'PUT', url: '/api/providers/openai-compatible/settings', headers: auth(), payload: settings,
+    method: 'PUT',
+    url: '/api/providers/openai-compatible/settings',
+    headers: auth(),
+    payload: settings,
   });
   expect(res?.statusCode).toBe(200);
 }
@@ -47,14 +52,21 @@ describe('POST /api/llm/enhance', () => {
     ctx = await createTestApp();
     await configure({ baseUrl: BASE, model: 'llama3.2' });
     let sent: { model?: string; messages?: { role: string; content: string }[] } = {};
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(200, (opts) => {
-      sent = JSON.parse(opts.body as string) as typeof sent;
-      return completion('a majestic red panda, cinematic lighting');
-    });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(200, (opts) => {
+        sent = JSON.parse(opts.body as string) as typeof sent;
+        return completion('a majestic red panda, cinematic lighting');
+      });
     const res = await enhance({ prompt: 'red panda', mode: 'image' });
     expect(res?.statusCode).toBe(200);
     const result = enhanceResultSchema.parse(res?.json());
-    expect(result).toEqual({ original: 'red panda', enhanced: 'a majestic red panda, cinematic lighting', model: 'llama3.2' });
+    expect(result).toEqual({
+      original: 'red panda',
+      enhanced: 'a majestic red panda, cinematic lighting',
+      model: 'llama3.2',
+    });
     expect(sent.model).toBe('llama3.2');
     expect(sent.messages?.[0]?.role).toBe('system');
     expect(sent.messages?.[0]?.content).toContain('image generation');
@@ -66,11 +78,16 @@ describe('POST /api/llm/enhance', () => {
     ctx = await createTestApp();
     await configure({ baseUrl: BASE, model: 'llama3.2' });
     let system = '';
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(200, (opts) => {
-      const body = JSON.parse(opts.body as string) as { messages: { role: string; content: string }[] };
-      system = body.messages[0]?.content ?? '';
-      return completion('a slow dolly across a misty valley at dawn');
-    });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(200, (opts) => {
+        const body = JSON.parse(opts.body as string) as {
+          messages: { role: string; content: string }[];
+        };
+        system = body.messages[0]?.content ?? '';
+        return completion('a slow dolly across a misty valley at dawn');
+      });
     const res = await enhance({ prompt: 'valley', mode: 'video' });
     expect(res?.statusCode).toBe(200);
     expect(system).toContain('video generation');
@@ -96,12 +113,18 @@ describe('POST /api/llm/enhance', () => {
   it('maps an auth failure to a 400 and an empty enhancement to a 503', async () => {
     ctx = await createTestApp();
     await configure({ baseUrl: BASE, model: 'llama3.2' });
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(401, { message: 'bad key' });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(401, { message: 'bad key' });
     const unauthorized = await enhance({ prompt: 'cat' });
     expect(unauthorized?.statusCode).toBe(400);
     expect(apiErrorSchema.parse(unauthorized?.json()).error.code).toBe('auth');
 
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(200, completion('   '));
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(200, completion('   '));
     const empty = await enhance({ prompt: 'cat' });
     expect(empty?.statusCode).toBe(503);
     expect(apiErrorSchema.parse(empty?.json()).error.code).toBe('provider-down');

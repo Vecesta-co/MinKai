@@ -22,7 +22,15 @@ export const SAMPLERS = [
   'uni_pc',
   'uni_pc_bh2',
 ];
-export const SCHEDULERS = ['normal', 'karras', 'exponential', 'sgm_uniform', 'simple', 'ddim_uniform', 'beta'];
+export const SCHEDULERS = [
+  'normal',
+  'karras',
+  'exponential',
+  'sgm_uniform',
+  'simple',
+  'ddim_uniform',
+  'beta',
+];
 
 type FolderRef = { folder: string };
 type StaticCombo = { options: string[] };
@@ -39,7 +47,10 @@ interface NodeDef {
 const NODES: Record<string, NodeDef> = {
   CheckpointLoaderSimple: { combos: { ckpt_name: { folder: 'checkpoints' } } },
   UNETLoader: {
-    combos: { unet_name: { folder: 'diffusion_models' }, weight_dtype: { options: ['default', 'fp8_e4m3fn', 'fp8_e5m2'] } },
+    combos: {
+      unet_name: { folder: 'diffusion_models' },
+      weight_dtype: { options: ['default', 'fp8_e4m3fn', 'fp8_e5m2'] },
+    },
   },
   CLIPLoader: {
     combos: {
@@ -67,12 +78,23 @@ const NODES: Record<string, NodeDef> = {
       cfg: ['FLOAT', { default: 8, min: 0, max: 100, step: 0.1 }],
       denoise: ['FLOAT', { default: 1, min: 0, max: 1, step: 0.01 }],
     },
-    links: { model: 'MODEL', positive: 'CONDITIONING', negative: 'CONDITIONING', latent_image: 'LATENT' },
+    links: {
+      model: 'MODEL',
+      positive: 'CONDITIONING',
+      negative: 'CONDITIONING',
+      latent_image: 'LATENT',
+    },
   },
   VAEDecode: { links: { samples: 'LATENT', vae: 'VAE' } },
   VAEEncode: { links: { pixels: 'IMAGE', vae: 'VAE' } },
-  SaveImage: { scalars: { filename_prefix: ['STRING', { default: 'ComfyUI' }] }, links: { images: 'IMAGE' } },
-  ModelSamplingSD3: { scalars: { shift: ['FLOAT', { default: 3, min: 0, max: 100, step: 0.01 }] }, links: { model: 'MODEL' } },
+  SaveImage: {
+    scalars: { filename_prefix: ['STRING', { default: 'ComfyUI' }] },
+    links: { images: 'IMAGE' },
+  },
+  ModelSamplingSD3: {
+    scalars: { shift: ['FLOAT', { default: 3, min: 0, max: 100, step: 0.01 }] },
+    links: { model: 'MODEL' },
+  },
   Wan22ImageToVideoLatent: {
     scalars: {
       width: ['INT', { default: 1280, min: 32, max: 16384, step: 32 }],
@@ -146,10 +168,21 @@ export function validatePrompt(
   const nodeErrors: Record<string, unknown> = {};
   for (const [nodeId, node] of Object.entries(graph)) {
     const classType = typeof node.class_type === 'string' ? node.class_type : '';
-    const info = objectInfo[classType] as { input?: { required?: Record<string, unknown> } } | undefined;
-    const errors: { type: string; message: string; details: string; extra_info: Record<string, unknown> }[] = [];
+    const info = objectInfo[classType] as
+      { input?: { required?: Record<string, unknown> } } | undefined;
+    const errors: {
+      type: string;
+      message: string;
+      details: string;
+      extra_info: Record<string, unknown>;
+    }[] = [];
     if (!info) {
-      errors.push({ type: 'missing_node_type', message: `Node type '${classType}' not found`, details: '', extra_info: {} });
+      errors.push({
+        type: 'missing_node_type',
+        message: `Node type '${classType}' not found`,
+        details: '',
+        extra_info: {},
+      });
     } else {
       const required = info.input?.required ?? {};
       for (const [input, value] of Object.entries(node.inputs ?? {})) {

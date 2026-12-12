@@ -33,7 +33,11 @@ function ParamControl({
   if (field.kind === 'enum') {
     return (
       <Field label={field.label} htmlFor={id}>
-        <Select id={id} value={String(value ?? '')} onChange={(event) => onChange(coerceEnum(field, event.target.value))}>
+        <Select
+          id={id}
+          value={String(value ?? '')}
+          onChange={(event) => onChange(coerceEnum(field, event.target.value))}
+        >
           {field.options?.map((option) => (
             <option key={String(option.value)} value={String(option.value)}>
               {option.label}
@@ -44,7 +48,11 @@ function ParamControl({
     );
   }
 
-  if ((field.kind === 'integer' || field.kind === 'number') && field.min !== undefined && field.max !== undefined) {
+  if (
+    (field.kind === 'integer' || field.kind === 'number') &&
+    field.min !== undefined &&
+    field.max !== undefined
+  ) {
     const numeric = typeof value === 'number' ? value : field.min;
     return (
       <Field label={field.label} htmlFor={id}>
@@ -72,7 +80,9 @@ function ParamControl({
           min={field.min}
           max={field.max}
           step={field.step}
-          onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+          onChange={(event) =>
+            onChange(event.target.value === '' ? undefined : Number(event.target.value))
+          }
         />
       </Field>
     );
@@ -106,9 +116,16 @@ export function ParamForm({
   if (fields.length === 0) return null;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Model parameters</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Model parameters
+      </p>
       {fields.map((field) => (
-        <ParamControl key={field.key} field={field} value={values[field.key]} onChange={(value) => onChange(field.key, value)} />
+        <ParamControl
+          key={field.key}
+          field={field}
+          value={values[field.key]}
+          onChange={(value) => onChange(field.key, value)}
+        />
       ))}
     </div>
   );

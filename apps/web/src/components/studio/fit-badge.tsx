@@ -12,11 +12,20 @@ const VERDICT_VARIANT: Record<FitVerdict, NonNullable<BadgeProps['variant']>> = 
 
 // Hardware-fit verdict for local models (Phase 3 engine). Hosted models have no
 // requirement, so they render nothing here.
-export function FitBadge({ model, profile }: { model: ModelInfo; profile: HardwareProfile | null }) {
+export function FitBadge({
+  model,
+  profile,
+}: {
+  model: ModelInfo;
+  profile: HardwareProfile | null;
+}) {
   if (!model.requirement) return null;
   if (!profile) {
     return (
-      <Badge variant="secondary" title="Run a hardware scan to see how this model fits this machine.">
+      <Badge
+        variant="secondary"
+        title="Run a hardware scan to see how this model fits this machine."
+      >
         Fit unknown
       </Badge>
     );

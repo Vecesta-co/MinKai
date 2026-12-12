@@ -104,10 +104,13 @@ describe('JobEngine validation and dedupe', () => {
       requiresKey: true,
       capabilities: ['text-to-image'],
       models: [{ id: 'mock-image', name: 'Mock Image', capability: 'text-to-image' }],
-      create: () => new MockProvider({ id: 'mock-hosted', kind: 'hosted', requireKey: true, latencyMs: 10 }),
+      create: () =>
+        new MockProvider({ id: 'mock-hosted', kind: 'hosted', requireKey: true, latencyMs: 10 }),
     };
     const h = await makeHarness({ defs: [def], concurrency: { 'mock-hosted': 1 } });
-    const job = await h.engine.createJob(body({ providerId: 'mock-hosted', modelId: 'mock-image', params: {} }));
+    const job = await h.engine.createJob(
+      body({ providerId: 'mock-hosted', modelId: 'mock-image', params: {} }),
+    );
     await h.engine.tick();
     const failed = await status(h.db, job.id);
     expect(failed.status).toBe('failed');
@@ -116,9 +119,15 @@ describe('JobEngine validation and dedupe', () => {
 
   it('rejects unknown providers, unserved models, and invalid params', async () => {
     const h = await makeHarness();
-    await expect(h.engine.createJob(body({ providerId: 'nope' }))).rejects.toMatchObject({ code: 'UNKNOWN_PROVIDER' });
-    await expect(h.engine.createJob(body({ modelId: 'not-served' }))).rejects.toMatchObject({ code: 'MODEL_NOT_SERVED' });
-    await expect(h.engine.createJob(body({ params: { width: 4, height: 64, steps: 4, guidance: 7 } }))).rejects.toThrow();
+    await expect(h.engine.createJob(body({ providerId: 'nope' }))).rejects.toMatchObject({
+      code: 'UNKNOWN_PROVIDER',
+    });
+    await expect(h.engine.createJob(body({ modelId: 'not-served' }))).rejects.toMatchObject({
+      code: 'MODEL_NOT_SERVED',
+    });
+    await expect(
+      h.engine.createJob(body({ params: { width: 4, height: 64, steps: 4, guidance: 7 } })),
+    ).rejects.toThrow();
   });
 
   it('cancel of an unknown job throws', async () => {

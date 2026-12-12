@@ -41,7 +41,10 @@ function guidance(
   };
 }
 
-export function describeError(code: string | null | undefined, rawMessage?: string | null): ErrorGuidance {
+export function describeError(
+  code: string | null | undefined,
+  rawMessage?: string | null,
+): ErrorGuidance {
   const detail = cleanDetail(rawMessage);
   switch (code) {
     case 'auth':

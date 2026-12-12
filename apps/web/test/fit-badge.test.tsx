@@ -20,7 +20,12 @@ const LOCAL_MODEL: ModelInfo = {
   requirement: { minVramGb: 4, recommendedVramGb: 6, minRamGb: 8, diskGb: 2.2 },
 };
 
-const HOSTED_MODEL: ModelInfo = { ...LOCAL_MODEL, id: 'fal-flux-dev', provider: 'fal', requirement: null };
+const HOSTED_MODEL: ModelInfo = {
+  ...LOCAL_MODEL,
+  id: 'fal-flux-dev',
+  provider: 'fal',
+  requirement: null,
+};
 
 function profile(vramTotalGb: number): HardwareProfile {
   return {

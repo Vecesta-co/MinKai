@@ -23,7 +23,12 @@ function rawApp() {
     graph: {
       version: 2,
       nodes: [
-        { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'A paper lantern at dusk' } },
+        {
+          id: 'prompt',
+          type: 'prompt',
+          position: { x: 0, y: 0 },
+          data: { text: 'A paper lantern at dusk' },
+        },
         {
           id: 'model',
           type: 'model',
@@ -39,22 +44,53 @@ function rawApp() {
     },
     fields: [
       {
-        id: 'prompt', nodeId: 'prompt', path: 'text', type: 'textarea' as const, label: 'Scene',
-        defaultValue: 'A paper lantern at dusk', required: true, help: 'Describe the subject and setting.',
-        minLength: 3, maxLength: 8000,
+        id: 'prompt',
+        nodeId: 'prompt',
+        path: 'text',
+        type: 'textarea' as const,
+        label: 'Scene',
+        defaultValue: 'A paper lantern at dusk',
+        required: true,
+        help: 'Describe the subject and setting.',
+        minLength: 3,
+        maxLength: 8000,
       },
       {
-        id: 'steps', nodeId: 'model', path: 'params.steps', type: 'number' as const, label: 'Steps',
-        defaultValue: 20, required: true, help: 'More steps take longer.', min: 1, max: 50, step: 1,
+        id: 'steps',
+        nodeId: 'model',
+        path: 'params.steps',
+        type: 'number' as const,
+        label: 'Steps',
+        defaultValue: 20,
+        required: true,
+        help: 'More steps take longer.',
+        min: 1,
+        max: 50,
+        step: 1,
       },
       {
-        id: 'style', nodeId: 'model', path: 'params.style', type: 'select' as const, label: 'Style',
-        defaultValue: 'cinematic', required: true, help: 'Choose a visual treatment.',
-        options: [{ label: 'Cinematic', value: 'cinematic' }, { label: 'Natural', value: 'natural' }],
+        id: 'style',
+        nodeId: 'model',
+        path: 'params.style',
+        type: 'select' as const,
+        label: 'Style',
+        defaultValue: 'cinematic',
+        required: true,
+        help: 'Choose a visual treatment.',
+        options: [
+          { label: 'Cinematic', value: 'cinematic' },
+          { label: 'Natural', value: 'natural' },
+        ],
       },
       {
-        id: 'seed', nodeId: 'model', path: 'seed', type: 'seed' as const, label: 'Seed',
-        defaultValue: 42, required: false, help: 'Use the same seed to repeat a composition.',
+        id: 'seed',
+        nodeId: 'model',
+        path: 'seed',
+        type: 'seed' as const,
+        label: 'Seed',
+        defaultValue: 42,
+        required: false,
+        help: 'Use the same seed to repeat a composition.',
       },
     ],
   };
@@ -69,9 +105,18 @@ describe('App definitions and forms', () => {
     const app = validApp();
     const form = buildAppForm(app);
     expect(form).toHaveLength(4);
-    expect(form[0]).toMatchObject({ id: 'prompt', label: 'Scene', type: 'textarea', minLength: 3, help: 'Describe the subject and setting.' });
+    expect(form[0]).toMatchObject({
+      id: 'prompt',
+      label: 'Scene',
+      type: 'textarea',
+      minLength: 3,
+      help: 'Describe the subject and setting.',
+    });
     expect(form[1]).toMatchObject({ id: 'steps', defaultValue: 20, min: 1, max: 50, step: 1 });
-    expect(form[2]?.options).toEqual([{ label: 'Cinematic', value: 'cinematic' }, { label: 'Natural', value: 'natural' }]);
+    expect(form[2]?.options).toEqual([
+      { label: 'Cinematic', value: 'cinematic' },
+      { label: 'Natural', value: 'natural' },
+    ]);
   });
 
   it('rejects defaults that violate type or constraints', () => {
@@ -104,11 +149,23 @@ describe('App definitions and forms', () => {
 
   it('applies typed values to a cloned graph without mutating the App', () => {
     const app = validApp();
-    const graph = applyAppValues(app, { prompt: 'A brass lantern in the rain', steps: 32, style: 'natural', seed: 7 });
-    expect(graph.nodes.find((node) => node.id === 'prompt')?.data.text).toBe('A brass lantern in the rain');
-    expect(graph.nodes.find((node) => node.id === 'model')?.data.params).toEqual({ steps: 32, style: 'natural' });
+    const graph = applyAppValues(app, {
+      prompt: 'A brass lantern in the rain',
+      steps: 32,
+      style: 'natural',
+      seed: 7,
+    });
+    expect(graph.nodes.find((node) => node.id === 'prompt')?.data.text).toBe(
+      'A brass lantern in the rain',
+    );
+    expect(graph.nodes.find((node) => node.id === 'model')?.data.params).toEqual({
+      steps: 32,
+      style: 'natural',
+    });
     expect(graph.nodes.find((node) => node.id === 'model')?.data.seed).toBe(7);
-    expect(app.graph.nodes.find((node) => node.id === 'prompt')?.data.text).toBe('A paper lantern at dusk');
+    expect(app.graph.nodes.find((node) => node.id === 'prompt')?.data.text).toBe(
+      'A paper lantern at dusk',
+    );
   });
 
   it('uses defaults for omitted fields and rejects unknown or invalid input', () => {
@@ -116,7 +173,9 @@ describe('App definitions and forms', () => {
     expect(applyAppValues(app, {}).nodes.find((node) => node.id === 'model')?.data.seed).toBe(42);
     expect(() => applyAppValues(app, { surprise: true })).toThrow(AppValidationError);
     expect(() => applyAppValues(app, { steps: 99 })).toThrow(/Steps: Must be at most 50/);
-    expect(() => applyAppValues(app, { seed: 1.5 })).toThrow(/Seed: Expected a non-negative 32-bit integer/);
+    expect(() => applyAppValues(app, { seed: 1.5 })).toThrow(
+      /Seed: Expected a non-negative 32-bit integer/,
+    );
   });
 
   it('migrates legacy graphs and round-trips canonical App files', () => {
@@ -125,8 +184,18 @@ describe('App definitions and forms', () => {
       ...legacy,
       graph: {
         version: 1,
-        nodes: legacy.graph.nodes.map(({ position, ...node }) => ({ ...node, x: position.x, y: position.y })),
-        edges: legacy.graph.edges.map(({ source, sourcePort, target, targetPort, ...edge }) => ({ ...edge, from: source, fromPort: sourcePort, to: target, toPort: targetPort })),
+        nodes: legacy.graph.nodes.map(({ position, ...node }) => ({
+          ...node,
+          x: position.x,
+          y: position.y,
+        })),
+        edges: legacy.graph.edges.map(({ source, sourcePort, target, targetPort, ...edge }) => ({
+          ...edge,
+          from: source,
+          fromPort: sourcePort,
+          to: target,
+          toPort: targetPort,
+        })),
       },
     });
     expect(migrated.graph.version).toBe(2);
@@ -137,7 +206,9 @@ describe('App definitions and forms', () => {
   it('rejects unknown App and graph versions', () => {
     expect(() => parseAppDefinition({ ...rawApp(), version: 99 })).toThrow();
     const raw = rawApp();
-    expect(() => parseAppDefinition({ ...raw, graph: { ...raw.graph, version: 99 } })).toThrow(/Unsupported graph version/);
+    expect(() => parseAppDefinition({ ...raw, graph: { ...raw.graph, version: 99 } })).toThrow(
+      /Unsupported graph version/,
+    );
   });
 });
 
@@ -159,7 +230,10 @@ describe('App file safety', () => {
     expect(() => parseAppDefinition(script)).toThrow(/executable-looking content/);
 
     const polluted = rawApp();
-    const unsafeData: Record<string, unknown> = { ...polluted.graph.nodes[0]!.data, ['__proto__']: 'owned' };
+    const unsafeData: Record<string, unknown> = {
+      ...polluted.graph.nodes[0]!.data,
+      ['__proto__']: 'owned',
+    };
     polluted.graph.nodes[0]!.data = unsafeData;
     expect(() => parseAppDefinition(polluted)).toThrow(/Unsafe object key/);
   });

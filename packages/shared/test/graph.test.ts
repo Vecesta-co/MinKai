@@ -13,14 +13,24 @@ import {
   type PortType,
 } from '../src/graph.js';
 
-const node = (id: string, type: GraphNode['type'], data: Record<string, unknown> = {}): GraphNode => ({
+const node = (
+  id: string,
+  type: GraphNode['type'],
+  data: Record<string, unknown> = {},
+): GraphNode => ({
   id,
   type,
   position: { x: 0, y: 0 },
   data,
 });
 
-const edge = (id: string, source: string, sourcePort: string, target: string, targetPort: string) => ({
+const edge = (
+  id: string,
+  source: string,
+  sourcePort: string,
+  target: string,
+  targetPort: string,
+) => ({
   id,
   source,
   sourcePort,
@@ -99,13 +109,26 @@ describe('graphV2Schema', () => {
   });
 
   it('rejects duplicate node ids and duplicate edge ids', () => {
-    expect(graphV2Schema.safeParse({ ...valid, nodes: [node('p', 'prompt'), node('p', 'model')] }).success).toBe(false);
-    expect(graphV2Schema.safeParse({ ...valid, edges: [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e1', 'p', 'text', 'm', 'prompt')] }).success).toBe(false);
+    expect(
+      graphV2Schema.safeParse({ ...valid, nodes: [node('p', 'prompt'), node('p', 'model')] })
+        .success,
+    ).toBe(false);
+    expect(
+      graphV2Schema.safeParse({
+        ...valid,
+        edges: [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e1', 'p', 'text', 'm', 'prompt')],
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects edges with incompatible types or dangling endpoints', () => {
-    expect(graphV2Schema.safeParse({ ...valid, edges: [edge('e1', 'p', 'text', 'm', 'image')] }).success).toBe(false);
-    expect(graphV2Schema.safeParse({ ...valid, edges: [edge('e1', 'p', 'text', 'ghost', 'prompt')] }).success).toBe(false);
+    expect(
+      graphV2Schema.safeParse({ ...valid, edges: [edge('e1', 'p', 'text', 'm', 'image')] }).success,
+    ).toBe(false);
+    expect(
+      graphV2Schema.safeParse({ ...valid, edges: [edge('e1', 'p', 'text', 'ghost', 'prompt')] })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -128,7 +151,12 @@ describe('migrateGraph', () => {
     const migrated = migrateGraph(v1);
     expect(migrated.version).toBe(CURRENT_GRAPH_VERSION);
     expect(migrated.nodes[0]?.position).toEqual({ x: 10, y: 20 });
-    expect(migrated.edges[0]).toMatchObject({ source: 'p', sourcePort: 'text', target: 'm', targetPort: 'prompt' });
+    expect(migrated.edges[0]).toMatchObject({
+      source: 'p',
+      sourcePort: 'text',
+      target: 'm',
+      targetPort: 'prompt',
+    });
   });
 
   it('passes v2 through unchanged', () => {

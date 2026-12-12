@@ -12,8 +12,10 @@ function syncCode(fn: () => unknown): string {
   throw new Error('expected the call to throw');
 }
 
-const lookupReturning = (addresses: string[]): LookupFn => async () =>
-  addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+const lookupReturning =
+  (addresses: string[]): LookupFn =>
+  async () =>
+    addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
 
 describe('isBlockedAddress', () => {
   it('allows loopback, private LAN and public addresses for local providers', () => {
@@ -129,7 +131,10 @@ describe('parseSafeUrl', () => {
       'http://[fd00::1]',
       'http://[::ffff:127.0.0.1]',
     ]) {
-      expect(syncCode(() => parseSafeUrl(raw)), raw).toBe('BLOCKED_ADDRESS');
+      expect(
+        syncCode(() => parseSafeUrl(raw)),
+        raw,
+      ).toBe('BLOCKED_ADDRESS');
     }
   });
 });
@@ -139,28 +144,45 @@ describe('assertSafeUrl', () => {
     const lookup: LookupFn = () => {
       throw new Error('lookup must not be called for an IP literal');
     };
-    await expect(assertSafeUrl('http://127.0.0.1:8188', { lookup, policy: 'local' })).resolves.toBeInstanceOf(URL);
+    await expect(
+      assertSafeUrl('http://127.0.0.1:8188', { lookup, policy: 'local' }),
+    ).resolves.toBeInstanceOf(URL);
   });
 
   it('allows a hostname that resolves only to permitted addresses', async () => {
     const lookup = lookupReturning(['8.8.8.8', '127.0.0.1']);
-    await expect(assertSafeUrl('http://my-server.local:8188', { lookup, policy: 'local' })).resolves.toBeInstanceOf(URL);
+    await expect(
+      assertSafeUrl('http://my-server.local:8188', { lookup, policy: 'local' }),
+    ).resolves.toBeInstanceOf(URL);
   });
 
   it('rejects hosted hostnames that resolve to any non-public address', async () => {
-    for (const address of ['127.0.0.1', '10.0.0.8', '172.16.0.1', '192.168.1.2', 'fd00::1', '::ffff:127.0.0.1']) {
+    for (const address of [
+      '127.0.0.1',
+      '10.0.0.8',
+      '172.16.0.1',
+      '192.168.1.2',
+      'fd00::1',
+      '::ffff:127.0.0.1',
+    ]) {
       await expect(
-        assertSafeUrl('https://hosted-provider.test', { lookup: lookupReturning(['8.8.8.8', address]) }),
+        assertSafeUrl('https://hosted-provider.test', {
+          lookup: lookupReturning(['8.8.8.8', address]),
+        }),
       ).rejects.toMatchObject({ code: 'BLOCKED_ADDRESS' });
     }
   });
 
   it('rejects a hostname that resolves to any blocked address', async () => {
-    await expect(assertSafeUrl('http://metadata.local', { lookup: lookupReturning(['169.254.169.254']) })).rejects.toMatchObject({
+    await expect(
+      assertSafeUrl('http://metadata.local', { lookup: lookupReturning(['169.254.169.254']) }),
+    ).rejects.toMatchObject({
       code: 'BLOCKED_ADDRESS',
     });
     await expect(
-      assertSafeUrl('http://mixed.local', { lookup: lookupReturning(['8.8.8.8', '169.254.169.254']) }),
+      assertSafeUrl('http://mixed.local', {
+        lookup: lookupReturning(['8.8.8.8', '169.254.169.254']),
+      }),
     ).rejects.toMatchObject({ code: 'BLOCKED_ADDRESS' });
   });
 
@@ -169,7 +191,9 @@ describe('assertSafeUrl', () => {
     await expect(assertSafeUrl('http://nope.invalid', { lookup: failing })).rejects.toMatchObject({
       code: 'UNRESOLVABLE_HOST',
     });
-    await expect(assertSafeUrl('http://empty.invalid', { lookup: lookupReturning([]) })).rejects.toMatchObject({
+    await expect(
+      assertSafeUrl('http://empty.invalid', { lookup: lookupReturning([]) }),
+    ).rejects.toMatchObject({
       code: 'UNRESOLVABLE_HOST',
     });
   });

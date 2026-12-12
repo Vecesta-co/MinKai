@@ -14,7 +14,13 @@ runProviderContract({
 runProviderContract({
   name: 'mock hosted (key required)',
   create: () =>
-    new MockProvider({ id: 'mock-hosted', displayName: 'Mock Hosted', kind: 'hosted', requireKey: true, latencyMs: 5 }),
+    new MockProvider({
+      id: 'mock-hosted',
+      displayName: 'Mock Hosted',
+      kind: 'hosted',
+      requireKey: true,
+      latencyMs: 5,
+    }),
   validCredentials: { apiKey: 'mock-key-1234' },
   invalidCredentials: {},
 });
@@ -22,7 +28,13 @@ runProviderContract({
 runProviderContract({
   name: 'mock llm (key required)',
   create: () =>
-    new MockProvider({ id: 'mock-llm', displayName: 'Mock LLM', kind: 'llm', requireKey: true, latencyMs: 5 }),
+    new MockProvider({
+      id: 'mock-llm',
+      displayName: 'Mock LLM',
+      kind: 'llm',
+      requireKey: true,
+      latencyMs: 5,
+    }),
   validCredentials: { apiKey: 'mock-key-1234' },
   invalidCredentials: { apiKey: 'wrong' },
 });
@@ -39,7 +51,10 @@ function imageRequest(overrides: Partial<GenerationRequest> = {}): GenerationReq
   };
 }
 
-async function runToSuccess(provider: MockProvider, request: GenerationRequest): Promise<Uint8Array> {
+async function runToSuccess(
+  provider: MockProvider,
+  request: GenerationRequest,
+): Promise<Uint8Array> {
   const ref = await provider.submit(request);
   for (;;) {
     const state = await provider.poll(ref);
@@ -67,7 +82,10 @@ describe('MockProvider determinism', () => {
     const provider = new MockProvider({ latencyMs: 1 });
     const base = await runToSuccess(provider, imageRequest());
     const otherSeed = await runToSuccess(provider, imageRequest({ seed: 8 }));
-    const otherPrompt = await runToSuccess(provider, imageRequest({ prompt: 'a neon city at night' }));
+    const otherPrompt = await runToSuccess(
+      provider,
+      imageRequest({ prompt: 'a neon city at night' }),
+    );
     expect(Buffer.from(base).equals(Buffer.from(otherSeed))).toBe(false);
     expect(Buffer.from(base).equals(Buffer.from(otherPrompt))).toBe(false);
   });
@@ -122,8 +140,9 @@ describe('MockProvider determinism', () => {
     const data = await runToSuccess(provider, video);
     const png = PNG.sync.read(Buffer.from(data));
     expect({ width: png.width, height: png.height }).toEqual({ width: 64, height: 36 });
-    await expect(provider.submit({ ...video, capability: 'image-to-video', modelId: 'demo-i2v' }))
-      .rejects.toMatchObject({ code: 'invalid-input' });
+    await expect(
+      provider.submit({ ...video, capability: 'image-to-video', modelId: 'demo-i2v' }),
+    ).rejects.toMatchObject({ code: 'invalid-input' });
   });
 });
 
@@ -151,14 +170,18 @@ describe('MockProvider timing and failures', () => {
     const provider = new MockProvider({ failSubmit: { code: 'rate-limit', count: 2 } });
     for (let i = 0; i < 2; i += 1) {
       await expect(provider.submit(imageRequest())).rejects.toSatisfy(
-        (error: unknown) => error instanceof ProviderError && error.code === 'rate-limit' && error.retryable,
+        (error: unknown) =>
+          error instanceof ProviderError && error.code === 'rate-limit' && error.retryable,
       );
     }
     await expect(provider.submit(imageRequest())).resolves.toMatchObject({ providerId: 'mock' });
   });
 
   it('failRun fails the job at completion with error info', async () => {
-    const provider = new MockProvider({ latencyMs: 10, failRun: { code: 'provider-down', count: 1 } });
+    const provider = new MockProvider({
+      latencyMs: 10,
+      failRun: { code: 'provider-down', count: 1 },
+    });
     const first = await provider.submit(imageRequest());
     await vi.advanceTimersByTimeAsync(10);
     const failed = await provider.poll(first);
@@ -188,7 +211,9 @@ describe('MockProvider timing and failures', () => {
 
   it('rejects refs for another provider', async () => {
     const provider = new MockProvider({ id: 'mock-a' });
-    await expect(provider.poll({ providerId: 'mock-b', jobId: 'mock-job-1' })).rejects.toMatchObject({
+    await expect(
+      provider.poll({ providerId: 'mock-b', jobId: 'mock-job-1' }),
+    ).rejects.toMatchObject({
       code: 'invalid-input',
     });
   });

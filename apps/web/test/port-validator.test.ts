@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '@minkai/shared';
-import {
-  canConnect,
-  connectionProblem,
-  portType,
-} from '../src/components/canvas/port-validator';
+import { canConnect, connectionProblem, portType } from '../src/components/canvas/port-validator';
 
 const nodes: GraphNode[] = [
   { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'hello' } },
@@ -36,25 +32,31 @@ describe('port-validator', () => {
   });
 
   it('returns a message for invalid connections and null for valid ones', () => {
-    expect(connectionProblem(nodes, {
-      source: 'prompt',
-      sourcePort: 'text',
-      target: 'model',
-      targetPort: 'prompt',
-    })).toBeNull();
+    expect(
+      connectionProblem(nodes, {
+        source: 'prompt',
+        sourcePort: 'text',
+        target: 'model',
+        targetPort: 'prompt',
+      }),
+    ).toBeNull();
 
-    expect(connectionProblem(nodes, {
-      source: 'prompt',
-      sourcePort: 'text',
-      target: 'model',
-      targetPort: 'image',
-    })).toContain('incompatible');
+    expect(
+      connectionProblem(nodes, {
+        source: 'prompt',
+        sourcePort: 'text',
+        target: 'model',
+        targetPort: 'image',
+      }),
+    ).toContain('incompatible');
 
-    expect(connectionProblem(nodes, {
-      source: 'prompt',
-      sourcePort: 'text',
-      target: 'prompt',
-      targetPort: 'text',
-    })).toContain('itself');
+    expect(
+      connectionProblem(nodes, {
+        source: 'prompt',
+        sourcePort: 'text',
+        target: 'prompt',
+        targetPort: 'text',
+      }),
+    ).toContain('itself');
   });
 });

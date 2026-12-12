@@ -71,7 +71,9 @@ function GallerySection({ mode, accent }: { mode: 'light' | 'dark'; accent: stri
                   onCheckedChange={setSwitchOn}
                   label={`Example switch (${accent}, ${mode})`}
                 />
-                <span className="text-sm text-muted-foreground">Switch is {switchOn ? 'on' : 'off'}</span>
+                <span className="text-sm text-muted-foreground">
+                  Switch is {switchOn ? 'on' : 'off'}
+                </span>
               </div>
             </CardContent>
             <CardFooter className="gap-2">

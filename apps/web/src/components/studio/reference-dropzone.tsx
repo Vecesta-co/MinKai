@@ -43,11 +43,18 @@ export function ReferenceDropzone({
       <div className="flex flex-col gap-1.5">
         <Label>Reference image</Label>
         <div className="flex items-center gap-3 rounded-lg border bg-secondary/40 p-2">
-          <AssetMedia asset={reference} alt="Reference preview" variant="thumb" className="size-14 shrink-0 rounded-md" />
+          <AssetMedia
+            asset={reference}
+            alt="Reference preview"
+            variant="thumb"
+            className="size-14 shrink-0 rounded-md"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">Reference attached</p>
             <p className="text-xs text-muted-foreground">
-              {reference.width && reference.height ? `${reference.width}×${reference.height} · ` : ''}
+              {reference.width && reference.height
+                ? `${reference.width}×${reference.height} · `
+                : ''}
               drives image-to-{needsReference ? 'video' : 'image'}
             </p>
           </div>
@@ -63,7 +70,11 @@ export function ReferenceDropzone({
     <div className="flex flex-col gap-1.5">
       <Label>
         Reference image{' '}
-        {needsReference ? <span className="text-destructive">(required)</span> : <span className="text-muted-foreground">(optional)</span>}
+        {needsReference ? (
+          <span className="text-destructive">(required)</span>
+        ) : (
+          <span className="text-muted-foreground">(optional)</span>
+        )}
       </Label>
       <button
         type="button"
@@ -76,7 +87,9 @@ export function ReferenceDropzone({
         onDrop={handleDrop}
         className={cn(
           'flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center transition-colors',
-          dragging ? 'border-primary bg-primary/10' : 'border-input bg-secondary/30 hover:border-primary/60 hover:bg-secondary/60',
+          dragging
+            ? 'border-primary bg-primary/10'
+            : 'border-input bg-secondary/30 hover:border-primary/60 hover:bg-secondary/60',
         )}
       >
         {uploading ? (
@@ -84,7 +97,9 @@ export function ReferenceDropzone({
         ) : (
           <ImagePlus aria-hidden className="size-5 text-muted-foreground" />
         )}
-        <span className="text-sm font-medium">{uploading ? 'Uploading…' : 'Drag & drop or click to upload'}</span>
+        <span className="text-sm font-medium">
+          {uploading ? 'Uploading…' : 'Drag & drop or click to upload'}
+        </span>
         <span className="text-xs text-muted-foreground">PNG, JPEG, WebP · up to 10 MB</span>
       </button>
       <input

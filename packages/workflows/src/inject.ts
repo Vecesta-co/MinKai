@@ -16,14 +16,26 @@ export interface InjectResult {
 }
 
 function isLink(value: unknown): boolean {
-  return Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && typeof value[1] === 'number';
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === 'string' &&
+    typeof value[1] === 'number'
+  );
 }
 
 function requireInput(graph: ApiPrompt, nodeId: string, input: string, what: string): void {
   const node = graph[nodeId];
-  if (!node) throw new WorkflowError('unknown-node', `${what} targets node "${nodeId}", which is not in the workflow.`);
+  if (!node)
+    throw new WorkflowError(
+      'unknown-node',
+      `${what} targets node "${nodeId}", which is not in the workflow.`,
+    );
   if (!(input in node.inputs)) {
-    throw new WorkflowError('unknown-input', `${what} targets "${node.class_type}" (node ${nodeId}) input "${input}", which does not exist.`);
+    throw new WorkflowError(
+      'unknown-input',
+      `${what} targets "${node.class_type}" (node ${nodeId}) input "${input}", which does not exist.`,
+    );
   }
 }
 
@@ -32,20 +44,33 @@ function requireInput(graph: ApiPrompt, nodeId: string, input: string, what: str
 export function validateTemplate(template: WorkflowTemplate): void {
   const names = new Set<string>();
   for (const spec of template.params) {
-    if (names.has(spec.name)) throw new WorkflowError('invalid-template', `Duplicate param "${spec.name}".`, spec.name);
+    if (names.has(spec.name))
+      throw new WorkflowError('invalid-template', `Duplicate param "${spec.name}".`, spec.name);
     names.add(spec.name);
     requireInput(template.graph, spec.nodeId, spec.input, `Param "${spec.name}"`);
     if (isLink(template.graph[spec.nodeId]?.inputs[spec.input])) {
-      throw new WorkflowError('invalid-template', `Param "${spec.name}" targets a linked input; only literal inputs can be injected.`, spec.name);
+      throw new WorkflowError(
+        'invalid-template',
+        `Param "${spec.name}" targets a linked input; only literal inputs can be injected.`,
+        spec.name,
+      );
     }
     if (spec.type === 'enum' && !spec.options) {
-      throw new WorkflowError('invalid-template', `Enum param "${spec.name}" needs options.`, spec.name);
+      throw new WorkflowError(
+        'invalid-template',
+        `Enum param "${spec.name}" needs options.`,
+        spec.name,
+      );
     }
   }
-  for (const file of template.models) requireInput(template.graph, file.nodeId, file.input, `Model file "${file.filename}"`);
+  for (const file of template.models)
+    requireInput(template.graph, file.nodeId, file.input, `Model file "${file.filename}"`);
   for (const output of template.outputs) {
     if (!template.graph[output.nodeId]) {
-      throw new WorkflowError('unknown-node', `Output targets node "${output.nodeId}", which is not in the workflow.`);
+      throw new WorkflowError(
+        'unknown-node',
+        `Output targets node "${output.nodeId}", which is not in the workflow.`,
+      );
     }
   }
 }
@@ -58,27 +83,44 @@ function checkRange(spec: ParamSpec, value: number): void {
   const tooLow = spec.min !== undefined && value < spec.min;
   const tooHigh = spec.max !== undefined && value > spec.max;
   if (tooLow || tooHigh) {
-    throw new WorkflowError('out-of-range', `"${spec.name}" must be between ${spec.min ?? '-inf'} and ${spec.max ?? 'inf'} (got ${value}).`, spec.name);
+    throw new WorkflowError(
+      'out-of-range',
+      `"${spec.name}" must be between ${spec.min ?? '-inf'} and ${spec.max ?? 'inf'} (got ${value}).`,
+      spec.name,
+    );
   }
-  if (spec.multipleOf !== undefined && Math.abs(value / spec.multipleOf - Math.round(value / spec.multipleOf)) > 1e-9) {
-    throw new WorkflowError('out-of-range', `"${spec.name}" must be a multiple of ${spec.multipleOf} (got ${value}).`, spec.name);
+  if (
+    spec.multipleOf !== undefined &&
+    Math.abs(value / spec.multipleOf - Math.round(value / spec.multipleOf)) > 1e-9
+  ) {
+    throw new WorkflowError(
+      'out-of-range',
+      `"${spec.name}" must be a multiple of ${spec.multipleOf} (got ${value}).`,
+      spec.name,
+    );
   }
 }
 
 function wrongType(spec: ParamSpec, expected: string, value: unknown): WorkflowError {
-  return new WorkflowError('wrong-type', `"${spec.name}" must be ${expected} (got ${JSON.stringify(value)}).`, spec.name);
+  return new WorkflowError(
+    'wrong-type',
+    `"${spec.name}" must be ${expected} (got ${JSON.stringify(value)}).`,
+    spec.name,
+  );
 }
 
 export function checkValue(spec: ParamSpec, value: unknown): unknown {
   switch (spec.type) {
     case 'int':
     case 'seed': {
-      if (typeof value !== 'number' || !Number.isInteger(value)) throw wrongType(spec, 'an integer', value);
+      if (typeof value !== 'number' || !Number.isInteger(value))
+        throw wrongType(spec, 'an integer', value);
       checkRange(spec.type === 'seed' ? { ...spec, min: 0, max: MAX_SEED } : spec, value);
       return value;
     }
     case 'float': {
-      if (typeof value !== 'number' || !Number.isFinite(value)) throw wrongType(spec, 'a number', value);
+      if (typeof value !== 'number' || !Number.isFinite(value))
+        throw wrongType(spec, 'a number', value);
       checkRange(spec, value);
       return value;
     }
@@ -89,14 +131,22 @@ export function checkValue(spec: ParamSpec, value: unknown): unknown {
     case 'string': {
       if (typeof value !== 'string') throw wrongType(spec, 'text', value);
       if (spec.maxLength !== undefined && value.length > spec.maxLength) {
-        throw new WorkflowError('out-of-range', `"${spec.name}" must be at most ${spec.maxLength} characters.`, spec.name);
+        throw new WorkflowError(
+          'out-of-range',
+          `"${spec.name}" must be at most ${spec.maxLength} characters.`,
+          spec.name,
+        );
       }
       return value;
     }
     case 'enum': {
       if (typeof value !== 'string') throw wrongType(spec, 'one of the listed options', value);
       if (!spec.options?.includes(value)) {
-        throw new WorkflowError('out-of-range', `"${spec.name}" must be one of ${spec.options?.join(', ')} (got "${value}").`, spec.name);
+        throw new WorkflowError(
+          'out-of-range',
+          `"${spec.name}" must be one of ${spec.options?.join(', ')} (got "${value}").`,
+          spec.name,
+        );
       }
       return value;
     }
@@ -119,7 +169,12 @@ export function injectParams(
   validateTemplate(template);
   const specs = new Map(template.params.map((spec) => [spec.name, spec]));
   for (const name of Object.keys(values)) {
-    if (!specs.has(name)) throw new WorkflowError('unknown-param', `"${name}" is not a parameter of ${template.name}.`, name);
+    if (!specs.has(name))
+      throw new WorkflowError(
+        'unknown-param',
+        `"${name}" is not a parameter of ${template.name}.`,
+        name,
+      );
   }
   const random = options.random ?? Math.random;
   const graph = structuredClone(template.graph);
@@ -129,7 +184,12 @@ export function injectParams(
     let value: unknown;
     if (raw === undefined || raw === null) {
       if (spec.type === 'seed') value = Math.floor(random() * MAX_SEED);
-      else if (spec.required) throw new WorkflowError('missing-param', `${template.name} needs "${spec.label ?? spec.name}".`, spec.name);
+      else if (spec.required)
+        throw new WorkflowError(
+          'missing-param',
+          `${template.name} needs "${spec.label ?? spec.name}".`,
+          spec.name,
+        );
       else continue;
     } else {
       value = checkValue(spec, raw);

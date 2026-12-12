@@ -38,12 +38,18 @@ export class KeyVault {
 
   async getMasked(providerId: string): Promise<MaskedKey | null> {
     const row = await this.findRow(providerId);
-    return row === null ? null : { providerId: row.providerId, last4: row.last4, updatedAt: row.updatedAt };
+    return row === null
+      ? null
+      : { providerId: row.providerId, last4: row.last4, updatedAt: row.updatedAt };
   }
 
   async listMasked(): Promise<MaskedKey[]> {
     const rows = await this.db.select().from(providerKeys);
-    return rows.map((row) => ({ providerId: row.providerId, last4: row.last4, updatedAt: row.updatedAt }));
+    return rows.map((row) => ({
+      providerId: row.providerId,
+      last4: row.last4,
+      updatedAt: row.updatedAt,
+    }));
   }
 
   async deleteKey(providerId: string): Promise<boolean> {

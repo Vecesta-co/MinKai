@@ -16,7 +16,14 @@ const REACHABLE: ComfyStatus = {
   nodeCount: 120,
   models: { checkpoints: ['v1-5-pruned-emaonly-fp16.safetensors'] },
   templates: [
-    { id: 'comfyui-sd15-t2i', name: 'SD 1.5 (ComfyUI)', ready: true, missingNodes: [], missingModels: [], message: null },
+    {
+      id: 'comfyui-sd15-t2i',
+      name: 'SD 1.5 (ComfyUI)',
+      ready: true,
+      missingNodes: [],
+      missingModels: [],
+      message: null,
+    },
     {
       id: 'comfyui-wan22-t2v',
       name: 'Wan 2.2 (ComfyUI)',
@@ -48,7 +55,8 @@ const UNREACHABLE: ComfyStatus = {
   nodeCount: 0,
   models: {},
   templates: [],
-  installGuide: 'Install ComfyUI from github.com/comfyanonymous/ComfyUI and start it on 127.0.0.1:8188. MinKai never downloads weights.',
+  installGuide:
+    'Install ComfyUI from github.com/comfyanonymous/ComfyUI and start it on 127.0.0.1:8188. MinKai never downloads weights.',
   error: 'connect ECONNREFUSED 127.0.0.1:8188',
 };
 
@@ -71,9 +79,17 @@ function stubApi(status: ComfyStatus) {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      state.calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+      state.calls.push({
+        url,
+        method,
+        body,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+      });
       const json = (data: unknown, statusCode = 200): Response =>
-        new Response(JSON.stringify(data), { status: statusCode, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status: statusCode,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
       if (url === '/api/comfyui/status') return json(state.status);
       if (url === '/api/providers/comfyui/settings') {
@@ -116,7 +132,9 @@ describe('ComfyPanel', () => {
     expect(within(panel).getByText('120')).toBeDefined();
     expect(within(panel).getByText('Missing 1 model file.')).toBeDefined();
     expect(within(panel).getByText('wan2.2_ti2v_5B_fp16.safetensors')).toBeDefined();
-    expect(within(panel).getByText('models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors')).toBeDefined();
+    expect(
+      within(panel).getByText('models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors'),
+    ).toBeDefined();
     expect(within(panel).getByRole('link', { name: 'download page' })).toBeDefined();
   });
 
@@ -137,20 +155,28 @@ describe('ComfyPanel', () => {
     fireEvent.change(input, { target: { value: 'http://127.0.0.1:9000' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Save settings' }));
     await waitFor(() => {
-      const put = state.calls.find((c) => c.url === '/api/providers/comfyui/settings' && c.method === 'PUT');
+      const put = state.calls.find(
+        (c) => c.url === '/api/providers/comfyui/settings' && c.method === 'PUT',
+      );
       expect(put?.body).toEqual({ baseUrl: 'http://127.0.0.1:9000' });
       expect(put?.headers['x-session-token']).toBe('test-token');
     });
     await waitFor(() => {
-      expect(state.calls.filter((c) => c.url === '/api/comfyui/status').length).toBeGreaterThanOrEqual(2);
+      expect(
+        state.calls.filter((c) => c.url === '/api/comfyui/status').length,
+      ).toBeGreaterThanOrEqual(2);
     });
   });
 
   it('surfaces a loading error with an alert', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'bridge exploded' } }), { status: 500 }),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ error: { code: 'INTERNAL', message: 'bridge exploded' } }),
+            { status: 500 },
+          ),
       ),
     );
     renderPanel();

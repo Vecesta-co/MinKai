@@ -36,7 +36,9 @@ export function AppForm({
         const id = `app-${appId}-${field.id}`;
         const hintId = `${id}-hint`;
         const errorId = `${id}-error`;
-        const describedBy = [field.help ? hintId : '', errors[field.id] ? errorId : ''].filter(Boolean).join(' ') || undefined;
+        const describedBy =
+          [field.help ? hintId : '', errors[field.id] ? errorId : ''].filter(Boolean).join(' ') ||
+          undefined;
         return (
           <div key={field.id} className="flex flex-col gap-1.5">
             <Label htmlFor={id}>{field.label}</Label>
@@ -63,7 +65,11 @@ export function AppForm({
                 aria-invalid={errors[field.id] ? true : undefined}
                 onChange={(event) => onChange(field.id, event.target.value)}
               >
-                {field.options?.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label}</option>)}
+                {field.options?.map((option) => (
+                  <option key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             ) : field.type === 'boolean' ? (
               <label className="flex items-center gap-2 text-sm">
@@ -95,8 +101,16 @@ export function AppForm({
                 onChange={(event) => onChange(field.id, event.target.value)}
               />
             )}
-            {field.help ? <p id={hintId} className="text-xs text-muted-foreground">{field.help}</p> : null}
-            {errors[field.id] ? <p id={errorId} role="alert" className="text-xs text-destructive">{errors[field.id]}</p> : null}
+            {field.help ? (
+              <p id={hintId} className="text-xs text-muted-foreground">
+                {field.help}
+              </p>
+            ) : null}
+            {errors[field.id] ? (
+              <p id={errorId} role="alert" className="text-xs text-destructive">
+                {errors[field.id]}
+              </p>
+            ) : null}
           </div>
         );
       })}

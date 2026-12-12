@@ -39,7 +39,9 @@ function stubFetch(): void {
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       const data =
-        url === '/api/system/profile' ? currentProfile : { error: { code: 'NOT_FOUND', message: url } };
+        url === '/api/system/profile'
+          ? currentProfile
+          : { error: { code: 'NOT_FOUND', message: url } };
       return new Response(JSON.stringify(data), {
         status: url === '/api/system/profile' ? 200 : 404,
         headers: { 'content-type': 'application/json' },

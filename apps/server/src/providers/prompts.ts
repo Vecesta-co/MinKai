@@ -16,7 +16,11 @@ export async function readSystemPrompt(mode: EnhanceMode): Promise<string> {
     throw new AppError(500, 'PROMPT_MISSING', `The enhance-${mode} system prompt file is missing.`);
   }
   if (Buffer.byteLength(text, 'utf8') > MAX_PROMPT_BYTES) {
-    throw new AppError(500, 'PROMPT_TOO_LARGE', `The enhance-${mode} system prompt exceeds ${MAX_PROMPT_BYTES} bytes.`);
+    throw new AppError(
+      500,
+      'PROMPT_TOO_LARGE',
+      `The enhance-${mode} system prompt exceeds ${MAX_PROMPT_BYTES} bytes.`,
+    );
   }
   return text;
 }

@@ -55,10 +55,23 @@ export function canonical(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
 }
 
-export function nodeCacheKey(node: GraphNode, inputs: readonly PlanInput[], upstreamKeys: Record<string, string>): string {
+export function nodeCacheKey(
+  node: GraphNode,
+  inputs: readonly PlanInput[],
+  upstreamKeys: Record<string, string>,
+): string {
   const feeds = [...inputs]
-    .sort((a, b) => (a.port === b.port ? (a.source === b.source ? a.sourcePort.localeCompare(b.sourcePort) : a.source.localeCompare(b.source)) : a.port.localeCompare(b.port)))
-    .map((input) => ({ port: input.port, from: `${upstreamKeys[input.source] ?? '?'}:${input.sourcePort}` }));
+    .sort((a, b) =>
+      a.port === b.port
+        ? a.source === b.source
+          ? a.sourcePort.localeCompare(b.sourcePort)
+          : a.source.localeCompare(b.source)
+        : a.port.localeCompare(b.port),
+    )
+    .map((input) => ({
+      port: input.port,
+      from: `${upstreamKeys[input.source] ?? '?'}:${input.sourcePort}`,
+    }));
   return stableHash(canonical({ type: node.type, data: node.data, inputs: feeds }));
 }
 
@@ -74,15 +87,22 @@ export function compileGraph(graph: CanvasGraph): ExecutionPlan {
   }
   for (const edge of graph.edges) {
     const check = checkConnection(graph.nodes, edge);
-    if (!check.ok) throw new CompileError('invalid-connection', check.reason ?? 'Invalid connection.');
-    inputs[edge.target]?.push({ port: edge.targetPort, source: edge.source, sourcePort: edge.sourcePort });
+    if (!check.ok)
+      throw new CompileError('invalid-connection', check.reason ?? 'Invalid connection.');
+    inputs[edge.target]?.push({
+      port: edge.targetPort,
+      source: edge.source,
+      sourcePort: edge.sourcePort,
+    });
     dependents.get(edge.source)?.push(edge.target);
     indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1);
   }
 
   const order: string[] = [];
   const waves: string[][] = [];
-  let ready = graph.nodes.filter((node) => (indegree.get(node.id) ?? 0) === 0).map((node) => node.id);
+  let ready = graph.nodes
+    .filter((node) => (indegree.get(node.id) ?? 0) === 0)
+    .map((node) => node.id);
   while (ready.length > 0) {
     waves.push(ready);
     order.push(...ready);
@@ -98,7 +118,10 @@ export function compileGraph(graph: CanvasGraph): ExecutionPlan {
   }
   if (order.length !== graph.nodes.length) {
     const inCycle = graph.nodes.filter((node) => !order.includes(node.id)).map((node) => node.id);
-    throw new CompileError('cycle', `Graph has a cycle involving: ${inCycle.join(', ')}. Remove the loop before running.`);
+    throw new CompileError(
+      'cycle',
+      `Graph has a cycle involving: ${inCycle.join(', ')}. Remove the loop before running.`,
+    );
   }
 
   const keys: Record<string, string> = {};

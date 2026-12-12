@@ -27,7 +27,11 @@ export function ModelPicker({
   const available = selected ? modelAvailable(selected) : true;
   return (
     <Field label="Model" htmlFor="studio-model">
-      <Select id="studio-model" value={selectedId} onChange={(event) => onSelect(event.target.value)}>
+      <Select
+        id="studio-model"
+        value={selectedId}
+        onChange={(event) => onSelect(event.target.value)}
+      >
         {models.map((model) => (
           <option key={model.id} value={model.id}>
             {model.name}

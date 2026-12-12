@@ -232,7 +232,10 @@ describe('api client phase 4', () => {
 
 describe('api client phase 5', () => {
   it('uploads a reference asset with a session token', async () => {
-    const fetchMock = stubFetch([{ body: { token: 't' } }, { status: 201, body: { ...assetBody, jobId: null } }]);
+    const fetchMock = stubFetch([
+      { body: { token: 't' } },
+      { status: 201, body: { ...assetBody, jobId: null } },
+    ]);
     const asset = await createApiClient().uploadAsset('image/png', 'AAAA');
     expect(asset.jobId).toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -253,7 +256,10 @@ describe('api client phase 5', () => {
   });
 
   it('sets favorite via PATCH', async () => {
-    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: { ...assetBody, favorite: true } }]);
+    const fetchMock = stubFetch([
+      { body: { token: 't' } },
+      { body: { ...assetBody, favorite: true } },
+    ]);
     const asset = await createApiClient().setFavorite('a1', true);
     expect(asset.favorite).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -266,7 +272,11 @@ describe('api client phase 5', () => {
   it('deletes an asset and tolerates a 204', async () => {
     const fetchMock = stubFetch([{ body: { token: 't' } }, { status: 204, body: undefined }]);
     await expect(createApiClient().deleteAsset('a1')).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/assets/a1', expect.objectContaining({ method: 'DELETE' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/assets/a1',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 
   it('gets a single job and lists jobs with a limit', async () => {
@@ -289,7 +299,13 @@ const comfyStatusBody = {
   installGuide: null,
   error: null,
 };
-const preflightBody = { ok: true, missingNodes: [], missingModels: [], resolved: [], message: null };
+const preflightBody = {
+  ok: true,
+  missingNodes: [],
+  missingModels: [],
+  resolved: [],
+  message: null,
+};
 const enhanceResultBody = { original: 'a cat', enhanced: 'a majestic cat', model: 'llama3' };
 
 describe('api client phase 6', () => {
@@ -301,9 +317,16 @@ describe('api client phase 6', () => {
 
   it('reads and saves provider settings with a session token', async () => {
     stubFetch([{ body: { baseUrl: 'http://127.0.0.1:8188' } }]);
-    expect(await createApiClient().providerSettings('comfyui')).toEqual({ baseUrl: 'http://127.0.0.1:8188' });
-    const fetchMock = stubFetch([{ body: { token: 't' } }, { body: { baseUrl: 'http://127.0.0.1:9000' } }]);
-    const saved = await createApiClient().saveProviderSettings('comfyui', { baseUrl: 'http://127.0.0.1:9000' });
+    expect(await createApiClient().providerSettings('comfyui')).toEqual({
+      baseUrl: 'http://127.0.0.1:8188',
+    });
+    const fetchMock = stubFetch([
+      { body: { token: 't' } },
+      { body: { baseUrl: 'http://127.0.0.1:9000' } },
+    ]);
+    const saved = await createApiClient().saveProviderSettings('comfyui', {
+      baseUrl: 'http://127.0.0.1:9000',
+    });
     expect(saved).toEqual({ baseUrl: 'http://127.0.0.1:9000' });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -322,7 +345,10 @@ describe('api client phase 6', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       '/api/comfyui/preflight',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ modelId: 'comfyui-sd15-t2i' }) }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ modelId: 'comfyui-sd15-t2i' }),
+      }),
     );
   });
 

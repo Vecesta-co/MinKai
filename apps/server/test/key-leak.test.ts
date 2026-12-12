@@ -4,7 +4,11 @@ import { eq } from 'drizzle-orm';
 import { MockProvider, ProviderError, type ProviderCredentials } from '@minkai/providers';
 import { jobSchema } from '@minkai/shared';
 import { providerKeys } from '../src/db/schema.js';
-import { mockProviderDefinitions, ProviderRegistry, type ProviderDefinition } from '../src/providers/registry.js';
+import {
+  mockProviderDefinitions,
+  ProviderRegistry,
+  type ProviderDefinition,
+} from '../src/providers/registry.js';
 import { authHeaders, hostHeader, jobBody, waitForJob } from './fixtures/api-helpers.js';
 import { createTestApp, type TestContext } from './helpers.js';
 
@@ -33,7 +37,8 @@ function leakyRegistry(): ProviderRegistry {
     requiresKey: true,
     capabilities: ['text-to-image'],
     models: [{ id: 'leaky-image', name: 'Leaky Image', capability: 'text-to-image' }],
-    create: () => new LeakyProvider({ id: 'leaky', kind: 'hosted', requireKey: true, latencyMs: 5 }),
+    create: () =>
+      new LeakyProvider({ id: 'leaky', kind: 'hosted', requireKey: true, latencyMs: 5 }),
   };
   return new ProviderRegistry([...mockProviderDefinitions(), leaky]);
 }
@@ -61,28 +66,45 @@ describe('API key leak gate', () => {
     // Configure the canary for a well-behaved provider and a leaky one.
     for (const id of ['mock-hosted', 'leaky']) {
       const res = await ctx.app.inject({
-        method: 'POST', url: `/api/providers/${id}/key`, headers: authHeaders(ctx), payload: { apiKey: CANARY },
+        method: 'POST',
+        url: `/api/providers/${id}/key`,
+        headers: authHeaders(ctx),
+        payload: { apiKey: CANARY },
       });
       record(res.body);
       expect(res.statusCode).toBe(200);
     }
 
-    const list = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: hostHeader });
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/providers',
+      headers: hostHeader,
+    });
     record(list.body);
     const models = await ctx.app.inject({ method: 'GET', url: '/api/models', headers: hostHeader });
     record(models.body);
 
     // Happy path: the leaky provider's error message must be redacted.
-    const leakyTest = await ctx.app.inject({ method: 'POST', url: '/api/providers/leaky/test', headers: authHeaders(ctx) });
+    const leakyTest = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/leaky/test',
+      headers: authHeaders(ctx),
+    });
     record(leakyTest.body);
     expect(leakyTest.json().ok).toBe(false);
-    const hostedTest = await ctx.app.inject({ method: 'POST', url: '/api/providers/mock-hosted/test', headers: authHeaders(ctx) });
+    const hostedTest = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/mock-hosted/test',
+      headers: authHeaders(ctx),
+    });
     record(hostedTest.body);
     expect(hostedTest.json().ok).toBe(true);
 
     // Run a real job through the keyed provider so submit/poll/succeed all touch the key.
     const created = await ctx.app.inject({
-      method: 'POST', url: '/api/jobs', headers: authHeaders(ctx),
+      method: 'POST',
+      url: '/api/jobs',
+      headers: authHeaders(ctx),
       payload: jobBody({ providerId: 'mock-hosted', modelId: 'mock-image' }),
     });
     record(created.body);
@@ -90,12 +112,21 @@ describe('API key leak gate', () => {
     const done = await waitForJob(ctx, job.id);
     expect(done.status).toBe('succeeded');
 
-    for (const url of ['/api/jobs', `/api/jobs/${job.id}`, '/api/assets', `/api/assets?jobId=${job.id}`]) {
+    for (const url of [
+      '/api/jobs',
+      `/api/jobs/${job.id}`,
+      '/api/assets',
+      `/api/assets?jobId=${job.id}`,
+    ]) {
       const res = await ctx.app.inject({ method: 'GET', url, headers: hostHeader });
       record(res.body);
     }
 
-    const del = await ctx.app.inject({ method: 'DELETE', url: '/api/providers/mock-hosted/key', headers: authHeaders(ctx) });
+    const del = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/providers/mock-hosted/key',
+      headers: authHeaders(ctx),
+    });
     record(del.body);
 
     // The grep-style gate: the full secret appears nowhere outside the vault.
@@ -105,7 +136,10 @@ describe('API key leak gate', () => {
     expect(ctx.logLines.join('\n')).not.toContain(CANARY);
 
     // At rest the key is ciphertext, never the plaintext canary.
-    const rows = await ctx.db.select().from(providerKeys).where(eq(providerKeys.providerId, 'leaky'));
+    const rows = await ctx.db
+      .select()
+      .from(providerKeys)
+      .where(eq(providerKeys.providerId, 'leaky'));
     expect(rows[0]?.envelope).not.toContain(CANARY);
     expect(rows[0]?.last4).toBe(CANARY.slice(-4));
   });

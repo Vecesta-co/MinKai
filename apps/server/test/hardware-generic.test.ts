@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { controllerToGpu, readBaseSpecs, readDiskFreeGb, type SiApi } from '../src/hardware/generic.js';
+import {
+  controllerToGpu,
+  readBaseSpecs,
+  readDiskFreeGb,
+  type SiApi,
+} from '../src/hardware/generic.js';
 import { fakeSi } from './hardware-helpers.js';
 
 describe('readBaseSpecs', () => {

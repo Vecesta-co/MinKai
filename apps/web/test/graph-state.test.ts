@@ -129,9 +129,7 @@ describe('graph-state', () => {
     const flow = graphToFlow(chain());
     const modelBefore = flow.nodes.find((node) => node.id === 'model')?.position;
 
-    const merged = withDragPositions(flow.nodes, [
-      { id: 'prompt', position: { x: 120, y: 80 } },
-    ]);
+    const merged = withDragPositions(flow.nodes, [{ id: 'prompt', position: { x: 120, y: 80 } }]);
 
     expect(merged).toHaveLength(flow.nodes.length);
     expect(merged.find((node) => node.id === 'prompt')?.position).toEqual({ x: 120, y: 80 });

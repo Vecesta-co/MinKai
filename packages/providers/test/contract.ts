@@ -21,7 +21,10 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForTerminal(provider: Provider, ref: ProviderJobRef): Promise<ProviderPollResult> {
+async function waitForTerminal(
+  provider: Provider,
+  ref: ProviderJobRef,
+): Promise<ProviderPollResult> {
   const deadline = Date.now() + 5000;
   for (;;) {
     const state = await provider.poll(ref);
@@ -101,7 +104,8 @@ export function runProviderContract(options: ContractOptions): void {
         inputs: [],
       };
       await expect(provider.submit(request)).rejects.toSatisfy(
-        (error: unknown) => isProviderError(error) && error.code === 'unsupported' && !error.retryable,
+        (error: unknown) =>
+          isProviderError(error) && error.code === 'unsupported' && !error.retryable,
       );
     });
 
@@ -133,7 +137,7 @@ export function runProviderContract(options: ContractOptions): void {
         const asset = state.result.assets[0];
         expect(asset?.kind).toBe('image');
         expect(asset?.mimeType.startsWith('image/')).toBe(true);
-        expect((asset?.data.byteLength ?? 0)).toBeGreaterThan(0);
+        expect(asset?.data.byteLength ?? 0).toBeGreaterThan(0);
       } else {
         expect(typeof state.result.metadata.text).toBe('string');
       }

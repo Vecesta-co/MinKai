@@ -17,7 +17,9 @@
       "type": "executed",
       "data": {
         "node": "8",
-        "output": { "images": [{ "filename": "minkai_i2i_00001_.png", "subfolder": "", "type": "output" }] }
+        "output": {
+          "images": [{ "filename": "minkai_i2i_00001_.png", "subfolder": "", "type": "output" }]
+        }
       }
     },
     { "type": "execution_success", "data": {} }

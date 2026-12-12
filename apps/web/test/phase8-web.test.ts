@@ -10,7 +10,11 @@ import { buildAppForm } from '@minkai/shared';
 describe('Phase 8 web boundaries', () => {
   it('builds typed App values and validates constraints', () => {
     const fields = buildAppForm(APP);
-    expect(initialAppValues(fields)).toEqual({ scene: 'A paper lantern at dusk', detail: 8, steps: 8 });
+    expect(initialAppValues(fields)).toEqual({
+      scene: 'A paper lantern at dusk',
+      detail: 8,
+      steps: 8,
+    });
     expect(appFieldInputValue(fields[1]!, '12')).toBe(12);
     expect(appFieldInputValue(fields[2]!, '')).toBeUndefined();
     expect(validateAppValues(fields, { scene: 'x', detail: 8, steps: 99 })).toEqual({
@@ -21,7 +25,9 @@ describe('Phase 8 web boundaries', () => {
 
   it('accepts a valid App file and rejects executable-looking content', async () => {
     expect((await readAppImportFile(jsonFile(APP))).definition).toEqual(APP);
-    await expect(readAppImportFile(jsonFile({ ...APP, name: '<script>alert(1)</script>' }))).rejects.toThrow(/executable-looking/);
+    await expect(
+      readAppImportFile(jsonFile({ ...APP, name: '<script>alert(1)</script>' })),
+    ).rejects.toThrow(/executable-looking/);
   });
 
   it('rejects oversized App and preset files before reading or uploading', async () => {

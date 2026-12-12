@@ -11,10 +11,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useSearchParams } from 'react-router';
 import { Badge, Button } from '@minkai/ui';
-import {
-  BENCH_DEFAULT_NODES,
-  generateGraphV2,
-} from '@/components/canvas/bench/bench-fixture';
+import { BENCH_DEFAULT_NODES, generateGraphV2 } from '@/components/canvas/bench/bench-fixture';
 import {
   BENCH_P95_BUDGET_MS,
   installCanvasBench,
@@ -89,22 +86,45 @@ function BenchCanvas({ nodeCount }: { nodeCount: number }) {
       </div>
 
       {failure === null ? null : (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           {failure}
         </p>
       )}
 
       <div className="flex flex-wrap gap-4 rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">
         {result === null ? (
-          <span data-testid="bench-status">{running ? 'Measuring frames…' : 'Waiting for the first run…'}</span>
+          <span data-testid="bench-status">
+            {running ? 'Measuring frames…' : 'Waiting for the first run…'}
+          </span>
         ) : (
           <dl data-testid="bench-result" className="flex flex-wrap gap-4">
-            <div><dt className="inline">nodes </dt><dd className="inline font-semibold text-foreground">{result.nodeCount}</dd></div>
-            <div><dt className="inline">edges </dt><dd className="inline font-semibold text-foreground">{result.edgeCount}</dd></div>
-            <div><dt className="inline">frames </dt><dd className="inline font-semibold text-foreground">{result.frames}</dd></div>
-            <div><dt className="inline">p50 </dt><dd className="inline font-semibold text-foreground">{result.p50} ms</dd></div>
-            <div><dt className="inline">p95 </dt><dd className="inline font-semibold text-foreground">{result.p95} ms</dd></div>
-            <div><dt className="inline">max </dt><dd className="inline font-semibold text-foreground">{result.max} ms</dd></div>
+            <div>
+              <dt className="inline">nodes </dt>
+              <dd className="inline font-semibold text-foreground">{result.nodeCount}</dd>
+            </div>
+            <div>
+              <dt className="inline">edges </dt>
+              <dd className="inline font-semibold text-foreground">{result.edgeCount}</dd>
+            </div>
+            <div>
+              <dt className="inline">frames </dt>
+              <dd className="inline font-semibold text-foreground">{result.frames}</dd>
+            </div>
+            <div>
+              <dt className="inline">p50 </dt>
+              <dd className="inline font-semibold text-foreground">{result.p50} ms</dd>
+            </div>
+            <div>
+              <dt className="inline">p95 </dt>
+              <dd className="inline font-semibold text-foreground">{result.p95} ms</dd>
+            </div>
+            <div>
+              <dt className="inline">max </dt>
+              <dd className="inline font-semibold text-foreground">{result.max} ms</dd>
+            </div>
           </dl>
         )}
       </div>

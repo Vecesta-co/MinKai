@@ -81,12 +81,16 @@ export function GraphNode({ id, type, data, selected }: NodeProps<CanvasFlowNode
       <div className="mt-2 flex justify-between gap-6 text-[10px] text-muted-foreground">
         <ul aria-label="Input ports" className="space-y-1">
           {inputs.map(([name, portType]) => (
-            <li key={name}>{name} · {portType}</li>
+            <li key={name}>
+              {name} · {portType}
+            </li>
           ))}
         </ul>
         <ul aria-label="Output ports" className="space-y-1 text-right">
           {outputs.map(([name, portType]) => (
-            <li key={name}>{portType} · {name}</li>
+            <li key={name}>
+              {portType} · {name}
+            </li>
           ))}
         </ul>
       </div>

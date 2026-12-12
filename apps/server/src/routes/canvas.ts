@@ -26,9 +26,14 @@ export function registerCanvasRoutes(app: FastifyInstance, runner: CanvasRunner)
       plan = compileGraph(graph);
     } catch (error) {
       if (error instanceof CompileError) {
-        throw new AppError(400, error.code === 'cycle' ? 'GRAPH_CYCLE' : 'INVALID_CONNECTION', error.message);
+        throw new AppError(
+          400,
+          error.code === 'cycle' ? 'GRAPH_CYCLE' : 'INVALID_CONNECTION',
+          error.message,
+        );
       }
-      if (error instanceof GraphVersionError) throw new AppError(400, 'GRAPH_VERSION', error.message);
+      if (error instanceof GraphVersionError)
+        throw new AppError(400, 'GRAPH_VERSION', error.message);
       throw error;
     }
     const runId = randomUUID();

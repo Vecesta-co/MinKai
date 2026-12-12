@@ -4,7 +4,10 @@ import type { SiApi } from '../src/hardware/generic.js';
 import type { CommandResult, CommandRunner } from '../src/hardware/runner.js';
 
 export function fixture(name: string): string {
-  return readFileSync(fileURLToPath(new URL(`./fixtures/hardware/${name}`, import.meta.url)), 'utf8');
+  return readFileSync(
+    fileURLToPath(new URL(`./fixtures/hardware/${name}`, import.meta.url)),
+    'utf8',
+  );
 }
 
 type SiData = {

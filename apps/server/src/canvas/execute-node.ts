@@ -27,7 +27,8 @@ export async function executeNode(
       return { text: text(node.data.text) };
     case 'image-input': {
       const assetId = text(node.data.assetId);
-      if (!assetId) throw new AppError(400, 'MISSING_INPUT', 'Image Input node has no asset selected.');
+      if (!assetId)
+        throw new AppError(400, 'MISSING_INPUT', 'Image Input node has no asset selected.');
       return { assetIds: [assetId], kind: 'image' };
     }
     case 'enhance': {
@@ -38,7 +39,8 @@ export async function executeNode(
     case 'preview':
     case 'output': {
       const value = inputs.image ?? inputs.video;
-      if (!value) throw new AppError(400, 'MISSING_INPUT', 'Connect an image or video to this node.');
+      if (!value)
+        throw new AppError(400, 'MISSING_INPUT', 'Connect an image or video to this node.');
       return value;
     }
     case 'model':
@@ -48,7 +50,11 @@ export async function executeNode(
   }
 }
 
-function resolveCapability(node: GraphNode, caps: readonly Capability[], hasImage: boolean): Capability {
+function resolveCapability(
+  node: GraphNode,
+  caps: readonly Capability[],
+  hasImage: boolean,
+): Capability {
   if (node.type === 'upscale') return 'upscale';
   if (node.type === 'video') return hasImage ? 'image-to-video' : 'text-to-video';
   if (hasImage) {
@@ -66,17 +72,28 @@ async function runGeneration(
 ): Promise<NodeValue> {
   const modelId = text(node.data.modelId);
   const catalog = CATALOG.find((model) => model.id === modelId);
-  if (!catalog) throw new AppError(400, 'UNKNOWN_MODEL', `Unknown model: ${modelId || '(none selected)'}.`);
+  if (!catalog)
+    throw new AppError(400, 'UNKNOWN_MODEL', `Unknown model: ${modelId || '(none selected)'}.`);
   const imageValue = inputs.image;
   const hasImage = (imageValue?.assetIds?.length ?? 0) > 0;
   const capability = resolveCapability(node, catalog.capabilities, hasImage);
   if (!catalog.capabilities.includes(capability)) {
-    throw new AppError(400, 'UNSUPPORTED_CAPABILITY', `Model ${modelId} does not support ${capability}.`);
+    throw new AppError(
+      400,
+      'UNSUPPORTED_CAPABILITY',
+      `Model ${modelId} does not support ${capability}.`,
+    );
   }
   const prompt = (inputs.prompt?.text ?? text(node.data.prompt)).trim();
-  if (!prompt) throw new AppError(400, 'MISSING_PROMPT', 'Connect a Prompt node or enter prompt text.');
+  if (!prompt)
+    throw new AppError(400, 'MISSING_PROMPT', 'Connect a Prompt node or enter prompt text.');
   const dataParams = (node.data.params ?? {}) as Record<string, unknown>;
-  const seed = typeof inputs.seed?.number === 'number' ? inputs.seed.number : typeof node.data.seed === 'number' ? node.data.seed : undefined;
+  const seed =
+    typeof inputs.seed?.number === 'number'
+      ? inputs.seed.number
+      : typeof node.data.seed === 'number'
+        ? node.data.seed
+        : undefined;
   const body: CreateJobBody = {
     projectId: opts.projectId ?? null,
     providerId: catalog.provider,
@@ -94,7 +111,11 @@ async function runGeneration(
   return { assetIds, kind: capability.includes('video') ? 'video' : 'image' };
 }
 
-async function waitForJob(jobId: string, deps: RunnerDeps, opts: ExecuteOptions): Promise<string[]> {
+async function waitForJob(
+  jobId: string,
+  deps: RunnerDeps,
+  opts: ExecuteOptions,
+): Promise<string[]> {
   const pollMs = deps.pollMs ?? 250;
   const deadline = deps.now() + (deps.jobTimeoutMs ?? 120000);
   for (;;) {
@@ -105,7 +126,8 @@ async function waitForJob(jobId: string, deps: RunnerDeps, opts: ExecuteOptions)
     const job = await deps.getJob(jobId);
     if (!job) throw new AppError(500, 'JOB_NOT_FOUND', `Job ${jobId} disappeared.`);
     if (job.status === 'succeeded') return deps.assetsForJob(jobId);
-    if (job.status === 'failed') throw new AppError(502, 'GENERATION_FAILED', job.error ?? 'Generation failed.');
+    if (job.status === 'failed')
+      throw new AppError(502, 'GENERATION_FAILED', job.error ?? 'Generation failed.');
     if (job.status === 'canceled') throw new CanceledError();
     if (deps.now() >= deadline) {
       await deps.cancelJob(jobId);

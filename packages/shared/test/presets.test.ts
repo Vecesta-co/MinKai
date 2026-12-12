@@ -35,7 +35,10 @@ function preset(overrides: Partial<Preset> = {}): Preset {
 
 describe('presets', () => {
   it('round-trips through a versioned export file', () => {
-    const original = [preset(), preset({ id: 'preset-2', name: 'Portrait', favorite: false, tags: ['portrait'] })];
+    const original = [
+      preset(),
+      preset({ id: 'preset-2', name: 'Portrait', favorite: false, tags: ['portrait'] }),
+    ];
     const text = serializePresetFile(original);
     expect(text.startsWith(`{\n  "version": ${PRESET_FILE_VERSION}`)).toBe(true);
     expect(parsePresetFileText(text)).toEqual({ version: PRESET_FILE_VERSION, presets: original });
@@ -51,7 +54,10 @@ describe('presets', () => {
   });
 
   it('normalizes tags by trimming, lowercasing and deduplicating', () => {
-    expect(normalizePresetTags([' Cinematic ', 'night', 'CINEMATIC', ''])).toEqual(['cinematic', 'night']);
+    expect(normalizePresetTags([' Cinematic ', 'night', 'CINEMATIC', ''])).toEqual([
+      'cinematic',
+      'night',
+    ]);
   });
 
   it('rejects malformed files, oversized files and malicious-looking text', () => {
@@ -63,12 +69,18 @@ describe('presets', () => {
       expect(error).toBeInstanceOf(SafeJsonError);
       expect((error as SafeJsonError).code).toBe('TOO_LARGE');
     }
-    expect(() => parsePresetFile({ version: 1, presets: [preset({ name: 'javascript:alert(1)' })] })).toThrow(/executable-looking content/);
+    expect(() =>
+      parsePresetFile({ version: 1, presets: [preset({ name: 'javascript:alert(1)' })] }),
+    ).toThrow(/executable-looking content/);
   });
 
   it('rejects unknown versions, duplicate ids and invalid timestamps', () => {
     expect(() => parsePresetFile({ version: 2, presets: [] })).toThrow();
-    expect(() => presetFileSchema.parse({ version: 1, presets: [preset(), preset()] })).toThrow(/Duplicate preset id/);
-    expect(() => parsePresetFile({ version: 1, presets: [preset({ createdAt: 'yesterday' })] })).toThrow();
+    expect(() => presetFileSchema.parse({ version: 1, presets: [preset(), preset()] })).toThrow(
+      /Duplicate preset id/,
+    );
+    expect(() =>
+      parsePresetFile({ version: 1, presets: [preset({ createdAt: 'yesterday' })] }),
+    ).toThrow();
   });
 });

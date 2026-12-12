@@ -55,7 +55,10 @@ describe('createAppleProbe', () => {
 
   it('fails structured when a command times out', async () => {
     const probe = createAppleProbe(
-      fakeRunner({ ...responses, system_profiler: { ok: false, reason: 'timed out after 3000 ms' } }),
+      fakeRunner({
+        ...responses,
+        system_profiler: { ok: false, reason: 'timed out after 3000 ms' },
+      }),
     );
     expect(await probe.run()).toEqual({
       ok: false,

@@ -6,7 +6,12 @@ import type { Asset, HardwareProfile, Job, ModelInfo } from '@minkai/shared';
 import { ThemeProvider } from '@minkai/ui';
 import { WelcomeWizard } from '../src/components/onboarding/welcome-wizard';
 import { EVENTS_PATH } from '../src/lib/api-client';
-import { isOnboarded, markOnboarded, replayOnboarding, resetOnboarding } from '../src/lib/onboarding';
+import {
+  isOnboarded,
+  markOnboarded,
+  replayOnboarding,
+  resetOnboarding,
+} from '../src/lib/onboarding';
 import { stubDomApis } from './dom-setup';
 import { FakeEventSource } from './fake-event-source';
 
@@ -82,7 +87,10 @@ function stubApi() {
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
       state.calls.push({ url, method, body });
       const json = (data: unknown, status = 200): Response =>
-        new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/models') return json([MODEL]);
       if (url === '/api/system/profile') return json(PROFILE);
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
@@ -116,7 +124,9 @@ async function openDemoAndReady(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /Try a demo/ }));
   await screen.findByLabelText('Prompt');
   await waitFor(() => {
-    expect((screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Generate' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 }
 
@@ -168,12 +178,20 @@ describe('WelcomeWizard first-run flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
     await waitFor(() => {
       const post = state.calls.find((c) => c.url === '/api/jobs' && c.method === 'POST');
-      expect(post?.body).toMatchObject({ providerId: 'mock-local', modelId: 'sd-1.5', capability: 'text-to-image' });
+      expect(post?.body).toMatchObject({
+        providerId: 'mock-local',
+        modelId: 'sd-1.5',
+        capability: 'text-to-image',
+      });
     });
     act(() => {
       FakeEventSource.latest().emit('job', { ...QUEUED, status: 'running', progress: 0.5 });
     });
-    expect((await screen.findByRole('progressbar', { name: 'Demo generation progress' })).getAttribute('aria-valuenow')).toBe('50');
+    expect(
+      (await screen.findByRole('progressbar', { name: 'Demo generation progress' })).getAttribute(
+        'aria-valuenow',
+      ),
+    ).toBe('50');
     act(() => {
       FakeEventSource.latest().emit('job', { ...QUEUED, status: 'succeeded', progress: 1 });
     });
@@ -244,7 +262,9 @@ describe('WelcomeWizard first-run flow', () => {
     expect(alert.textContent).toContain('Mock run failure');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => {
-      expect(state.calls.filter((c) => c.url === '/api/jobs' && c.method === 'POST').length).toBe(2);
+      expect(state.calls.filter((c) => c.url === '/api/jobs' && c.method === 'POST').length).toBe(
+        2,
+      );
     });
     expect(onFinish).not.toHaveBeenCalled();
   });

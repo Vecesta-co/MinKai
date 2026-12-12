@@ -76,7 +76,11 @@ export class CanvasRunner {
     const cancelled = (): boolean => state.aborted;
     const projectId = options.projectId ?? null;
 
-    const emit = (nodeId: string, status: NodeStatus, extra: Partial<CanvasNodeEvent> = {}): void => {
+    const emit = (
+      nodeId: string,
+      status: NodeStatus,
+      extra: Partial<CanvasNodeEvent> = {},
+    ): void => {
       statuses[nodeId] = status;
       this.deps.emit({ runId, nodeId, status, ...extra });
     };
@@ -90,7 +94,8 @@ export class CanvasRunner {
             if (cancelled()) return emit(id, 'canceled');
             if (closure && !closure.has(id)) return emit(id, 'skipped');
             const feeds = plan.inputs[id] ?? [];
-            if (feeds.some((feed) => BLOCKED.includes(statuses[feed.source] ?? 'pending'))) return emit(id, 'skipped');
+            if (feeds.some((feed) => BLOCKED.includes(statuses[feed.source] ?? 'pending')))
+              return emit(id, 'skipped');
             const inputs: Record<string, NodeValue> = {};
             for (const feed of feeds) {
               const value = values[feed.source];

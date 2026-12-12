@@ -2,7 +2,13 @@ import { Dices, RotateCcw } from 'lucide-react';
 import type { ModelInfo } from '@minkai/shared';
 import { Button } from '@minkai/ui';
 import { hasSizeParams } from '@/lib/studio-request';
-import { DURATIONS, IMAGE_RATIOS, MAX_BATCH, VIDEO_RATIOS, type StudioSettings } from '@/lib/studio-settings';
+import {
+  DURATIONS,
+  IMAGE_RATIOS,
+  MAX_BATCH,
+  VIDEO_RATIOS,
+  type StudioSettings,
+} from '@/lib/studio-settings';
 import { CONTROL_CLASS, Field, Segmented, Stepper } from './controls';
 
 export function GenerationControls({
@@ -21,7 +27,8 @@ export function GenerationControls({
   const isVideo = settings.mode === 'video';
   const ratios = isVideo ? VIDEO_RATIOS : IMAGE_RATIOS;
   // Duration only matters for local video (frames) or hosted models that take it.
-  const showDuration = isVideo && model !== null && (hasSizeParams(model) || 'duration' in model.defaults);
+  const showDuration =
+    isVideo && model !== null && (hasSizeParams(model) || 'duration' in model.defaults);
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,10 +63,20 @@ export function GenerationControls({
               placeholder="Random"
               value={settings.seed ?? ''}
               onChange={(event) =>
-                onUpdate({ seed: event.target.value === '' ? null : Math.max(0, Math.floor(Number(event.target.value))) })
+                onUpdate({
+                  seed:
+                    event.target.value === ''
+                      ? null
+                      : Math.max(0, Math.floor(Number(event.target.value))),
+                })
               }
             />
-            <Button variant="outline" size="icon" aria-label="Randomize seed" onClick={onRandomizeSeed}>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Randomize seed"
+              onClick={onRandomizeSeed}
+            >
               <Dices aria-hidden />
             </Button>
           </div>

@@ -72,13 +72,15 @@ describe('hardwareProfileSchema', () => {
     bad.gpus[0]!.vramTotalGb = -1;
     expect(hardwareProfileSchema.safeParse(bad).success).toBe(false);
     expect(gpuSchema.safeParse({ ...bad.gpus[0], vramTotalGb: 1, name: '' }).success).toBe(false);
-    expect(gpuSchema.safeParse({ ...bad.gpus[0], vramTotalGb: 1, vendor: 'qualcomm' }).success).toBe(
+    expect(
+      gpuSchema.safeParse({ ...bad.gpus[0], vramTotalGb: 1, vendor: 'qualcomm' }).success,
+    ).toBe(false);
+    expect(gpuSchema.safeParse({ ...bad.gpus[0], vramTotalGb: 1, backend: 'opencl' }).success).toBe(
       false,
     );
-    expect(
-      gpuSchema.safeParse({ ...bad.gpus[0], vramTotalGb: 1, backend: 'opencl' }).success,
-    ).toBe(false);
-    expect(hardwareProfileSchema.safeParse({ ...makeProfile(), tier: 'ultra' }).success).toBe(false);
+    expect(hardwareProfileSchema.safeParse({ ...makeProfile(), tier: 'ultra' }).success).toBe(
+      false,
+    );
   });
 
   it('rejects non-positive total RAM and core counts', () => {

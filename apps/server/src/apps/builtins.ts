@@ -1,8 +1,4 @@
-import {
-  parseAppDefinition,
-  type AppDefinition,
-  type AppField,
-} from '@minkai/shared';
+import { parseAppDefinition, type AppDefinition, type AppField } from '@minkai/shared';
 
 interface BuiltinSpec {
   id: string;
@@ -55,7 +51,9 @@ function detailField(spec: BuiltinSpec): AppField {
     label: video ? 'Clip length' : 'Detail',
     defaultValue: video ? 49 : 8,
     required: true,
-    help: video ? 'Demo mode renders a representative frame for the selected length.' : 'Higher detail takes longer to generate.',
+    help: video
+      ? 'Demo mode renders a representative frame for the selected length.'
+      : 'Higher detail takes longer to generate.',
     options: video ? lengthOptions : detailOptions,
   };
 }
@@ -104,7 +102,13 @@ function builtin(spec: BuiltinSpec): AppDefinition {
         { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
       ],
       edges: [
-        { id: 'prompt-to-generate', source: 'prompt', sourcePort: 'text', target: 'generate', targetPort: 'prompt' },
+        {
+          id: 'prompt-to-generate',
+          source: 'prompt',
+          sourcePort: 'text',
+          target: 'generate',
+          targetPort: 'prompt',
+        },
         {
           id: 'generate-to-output',
           source: 'generate',
@@ -123,7 +127,8 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
     name: 'Cinematic Shot',
     description: 'Stage an original film-like scene with deliberate light, texture, and framing.',
     tags: ['cinematic', 'scene', 'demo'],
-    prompt: 'A lone traveler pauses beneath a rain-darkened railway arch at blue hour, warm practical light, mist, anamorphic framing, restrained film grain',
+    prompt:
+      'A lone traveler pauses beneath a rain-darkened railway arch at blue hour, warm practical light, mist, anamorphic framing, restrained film grain',
     promptLabel: 'Scene',
     params: { steps: 8, guidance: 7.5 },
     seed: 1107,
@@ -135,7 +140,8 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
     name: 'Product Photo',
     description: 'Present an everyday object as a tactile studio image with clean negative space.',
     tags: ['product', 'studio', 'demo'],
-    prompt: 'A matte cobalt wireless speaker on a pale stone plinth, softbox lighting, crisp material texture, subtle shadow, minimal warm-gray studio backdrop, premium editorial product photograph',
+    prompt:
+      'A matte cobalt wireless speaker on a pale stone plinth, softbox lighting, crisp material texture, subtle shadow, minimal warm-gray studio backdrop, premium editorial product photograph',
     promptLabel: 'Product and setting',
     params: { steps: 8, guidance: 7 },
     seed: 2209,
@@ -145,9 +151,11 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
   builtin({
     id: 'portrait-studio',
     name: 'Portrait Studio',
-    description: 'Create an expressive portrait with soft light, natural texture, and a simple backdrop.',
+    description:
+      'Create an expressive portrait with soft light, natural texture, and a simple backdrop.',
     tags: ['portrait', 'lighting', 'demo'],
-    prompt: 'An expressive ceramic artist in a sunlit workshop, charcoal linen apron, gentle side light, natural skin texture, muted sage backdrop, thoughtful candid portrait, medium-format photographic look',
+    prompt:
+      'An expressive ceramic artist in a sunlit workshop, charcoal linen apron, gentle side light, natural skin texture, muted sage backdrop, thoughtful candid portrait, medium-format photographic look',
     promptLabel: 'Portrait description',
     params: { steps: 12, guidance: 7 },
     seed: 3313,
@@ -158,9 +166,11 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
   builtin({
     id: 'motion-study',
     name: 'Motion Study',
-    description: 'Explore a short camera-movement concept. Demo mode returns a representative frame rather than a playable clip.',
+    description:
+      'Explore a short camera-movement concept. Demo mode returns a representative frame rather than a playable clip.',
     tags: ['motion', 'camera', 'demo'],
-    prompt: 'A paper boat drifts across a shallow puddle after rain, low tracking camera, soft overcast light, reflected amber leaves, gentle realistic motion, cinematic wide frame',
+    prompt:
+      'A paper boat drifts across a shallow puddle after rain, low tracking camera, soft overcast light, reflected amber leaves, gentle realistic motion, cinematic wide frame',
     promptLabel: 'Motion scene',
     params: { frames: 49, fps: 16 },
     seed: 4421,
@@ -173,7 +183,8 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
     name: 'Storyboard Panels',
     description: 'Plan a readable four-shot sequence in one original storyboard sheet.',
     tags: ['storyboard', 'planning', 'demo'],
-    prompt: 'A four-panel storyboard for a quiet discovery: empty greenhouse, muddy footprints, a glowing seed jar, a hopeful character smiling; consistent character design, clean ink linework, restrained watercolor, clear panel gutters, wide landscape sheet',
+    prompt:
+      'A four-panel storyboard for a quiet discovery: empty greenhouse, muddy footprints, a glowing seed jar, a hopeful character smiling; consistent character design, clean ink linework, restrained watercolor, clear panel gutters, wide landscape sheet',
     promptLabel: 'Story beat',
     params: { steps: 12, guidance: 7.5 },
     seed: 5527,
@@ -185,7 +196,8 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
     name: 'Style Remix',
     description: 'Reimagine a familiar subject through a different original visual language.',
     tags: ['style', 'variation', 'demo'],
-    prompt: 'A quiet corner bookstore imagined as a layered paper-cut diorama, warm reading lamp, tiny spiral staircase, burgundy and cream palette, tactile cut edges, soft depth shadows, whimsical editorial illustration',
+    prompt:
+      'A quiet corner bookstore imagined as a layered paper-cut diorama, warm reading lamp, tiny spiral staircase, burgundy and cream palette, tactile cut edges, soft depth shadows, whimsical editorial illustration',
     promptLabel: 'Subject and style',
     params: { steps: 8, guidance: 7.5 },
     seed: 6631,
@@ -197,7 +209,8 @@ export const BUILTIN_APPS: readonly AppDefinition[] = [
     name: 'Cover Concept',
     description: 'Explore bold focal artwork with calm space for an original title or headline.',
     tags: ['cover', 'poster', 'demo'],
-    prompt: 'An original speculative-fiction cover concept: a small observatory on a midnight salt flat, immense ringed moon, deep indigo sky, copper accents, strong central silhouette, generous dark negative space near the top for a title, premium screen-printed texture',
+    prompt:
+      'An original speculative-fiction cover concept: a small observatory on a midnight salt flat, immense ringed moon, deep indigo sky, copper accents, strong central silhouette, generous dark negative space near the top for a title, premium screen-printed texture',
     promptLabel: 'Cover idea',
     params: { steps: 12, guidance: 7 },
     seed: 7741,

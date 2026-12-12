@@ -16,11 +16,17 @@ import {
 
 describe('cinema controls', () => {
   it('accepts every structured control value', () => {
-    for (const shotType of CINEMA_SHOT_TYPES) expect(cinemaSettingsSchema.safeParse({ shotType }).success).toBe(true);
-    for (const cameraMovement of CINEMA_MOVEMENTS) expect(cinemaSettingsSchema.safeParse({ cameraMovement }).success).toBe(true);
-    for (const lighting of CINEMA_LIGHTING) expect(cinemaSettingsSchema.safeParse({ lighting }).success).toBe(true);
-    for (const mood of CINEMA_MOODS) expect(cinemaSettingsSchema.safeParse({ mood }).success).toBe(true);
-    expect(cinemaSettingsSchema.parse({ lens: 'telephoto', focalLength: 85, aperture: 1.8 })).toEqual({ lens: 'telephoto', focalLength: 85, aperture: 1.8 });
+    for (const shotType of CINEMA_SHOT_TYPES)
+      expect(cinemaSettingsSchema.safeParse({ shotType }).success).toBe(true);
+    for (const cameraMovement of CINEMA_MOVEMENTS)
+      expect(cinemaSettingsSchema.safeParse({ cameraMovement }).success).toBe(true);
+    for (const lighting of CINEMA_LIGHTING)
+      expect(cinemaSettingsSchema.safeParse({ lighting }).success).toBe(true);
+    for (const mood of CINEMA_MOODS)
+      expect(cinemaSettingsSchema.safeParse({ mood }).success).toBe(true);
+    expect(
+      cinemaSettingsSchema.parse({ lens: 'telephoto', focalLength: 85, aperture: 1.8 }),
+    ).toEqual({ lens: 'telephoto', focalLength: 85, aperture: 1.8 });
   });
 
   it('rejects unknown labels and out-of-range optical values', () => {
@@ -33,7 +39,10 @@ describe('cinema controls', () => {
   });
 
   it('keeps prompt text separate and detects empty settings', () => {
-    expect(cinemaPromptSchema.parse({ prompt: 'A lighthouse in a storm' })).toEqual({ prompt: 'A lighthouse in a storm', settings: {} });
+    expect(cinemaPromptSchema.parse({ prompt: 'A lighthouse in a storm' })).toEqual({
+      prompt: 'A lighthouse in a storm',
+      settings: {},
+    });
     expect(hasCinemaSettings({})).toBe(false);
     expect(hasCinemaSettings({ mood: 'tense' })).toBe(true);
     expect(cinemaPromptSchema.safeParse({ prompt: '' }).success).toBe(false);
@@ -59,7 +68,9 @@ describe('cinema prompt compiler', () => {
     { family: 'wan', modelId: 'comfyui-wan22-t2v' },
     { family: 'generic', modelId: 'future-model' },
   ] as const)('snapshots the $family rule family', ({ modelId }) => {
-    expect(compileCinemaPrompt({ prompt: 'A lighthouse in a storm', settings: fullSettings }, modelId)).toMatchSnapshot();
+    expect(
+      compileCinemaPrompt({ prompt: 'A lighthouse in a storm', settings: fullSettings }, modelId),
+    ).toMatchSnapshot();
   });
 
   it('resolves catalog model prefixes and falls back to generic', () => {
@@ -71,36 +82,56 @@ describe('cinema prompt compiler', () => {
   });
 
   it('preserves the base prompt when no controls are set', () => {
-    expect(compileCinemaPrompt({ prompt: '  A lighthouse in a storm  ' }, 'sd-1.5')).toBe('A lighthouse in a storm');
+    expect(compileCinemaPrompt({ prompt: '  A lighthouse in a storm  ' }, 'sd-1.5')).toBe(
+      'A lighthouse in a storm',
+    );
   });
 
   it('emits only selected controls in a stable order', () => {
-    const first = compileCinemaPrompt({
-      prompt: 'A lighthouse in a storm',
-      settings: { shotType: 'wide', lighting: 'neon', mood: 'tense' },
-    }, 'sd-1.5');
-    const second = compileCinemaPrompt({
-      prompt: 'A lighthouse in a storm',
-      settings: { mood: 'tense', lighting: 'neon', shotType: 'wide' },
-    }, 'SD-1.5');
+    const first = compileCinemaPrompt(
+      {
+        prompt: 'A lighthouse in a storm',
+        settings: { shotType: 'wide', lighting: 'neon', mood: 'tense' },
+      },
+      'sd-1.5',
+    );
+    const second = compileCinemaPrompt(
+      {
+        prompt: 'A lighthouse in a storm',
+        settings: { mood: 'tense', lighting: 'neon', shotType: 'wide' },
+      },
+      'SD-1.5',
+    );
     expect(first).toBe(second);
-    expect(first).toBe('A lighthouse in a storm\n\nCinematic direction: wide cinematic composition, colored neon rim light, tense atmosphere');
+    expect(first).toBe(
+      'A lighthouse in a storm\n\nCinematic direction: wide cinematic composition, colored neon rim light, tense atmosphere',
+    );
   });
 
   it('formats optical values without inventing precision', () => {
-    expect(compileCinemaPrompt({ prompt: 'A portrait', settings: { focalLength: 50, aperture: 2 } }, 'sd-1.5'))
-      .toBe('A portrait\n\nCinematic direction: 50mm lens, f/2 aperture');
-    expect(compileCinemaPrompt({ prompt: 'A portrait', settings: { aperture: 2.8 } }, 'sd-1.5'))
-      .toBe('A portrait\n\nCinematic direction: f/2.8 aperture');
+    expect(
+      compileCinemaPrompt(
+        { prompt: 'A portrait', settings: { focalLength: 50, aperture: 2 } },
+        'sd-1.5',
+      ),
+    ).toBe('A portrait\n\nCinematic direction: 50mm lens, f/2 aperture');
+    expect(
+      compileCinemaPrompt({ prompt: 'A portrait', settings: { aperture: 2.8 } }, 'sd-1.5'),
+    ).toBe('A portrait\n\nCinematic direction: f/2.8 aperture');
   });
 
   it('rejects invalid input at the compile boundary', () => {
-    expect(() => compileCinemaPrompt({ prompt: 'A portrait', settings: { aperture: 0.5 } }, 'sd-1.5')).toThrow();
+    expect(() =>
+      compileCinemaPrompt({ prompt: 'A portrait', settings: { aperture: 0.5 } }, 'sd-1.5'),
+    ).toThrow();
     expect(() => compileCinemaPrompt({ prompt: '   ' }, 'sd-1.5')).toThrow();
   });
 
   it('reports when cinema direction would exceed the job prompt limit', () => {
-    const input = { prompt: 'x'.repeat(CINEMA_MAX_PROMPT_CHARS), settings: { mood: 'tense' } } as const;
+    const input = {
+      prompt: 'x'.repeat(CINEMA_MAX_PROMPT_CHARS),
+      settings: { mood: 'tense' },
+    } as const;
     expect(() => compileCinemaPrompt(input, 'sd-1.5')).toThrow(CinemaCompileError);
     try {
       compileCinemaPrompt(input, 'sd-1.5');

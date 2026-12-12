@@ -32,7 +32,8 @@ export function AppRunner({ record, onBack }: { record: AppRecord; onBack: () =>
         setError(null);
         if (next.status === 'running') timer = setTimeout(() => void poll(), 500);
       } catch (caught) {
-        if (active) setError(caught instanceof Error ? caught.message : 'Could not check this App run.');
+        if (active)
+          setError(caught instanceof Error ? caught.message : 'Could not check this App run.');
       }
     };
     void poll();
@@ -92,7 +93,9 @@ export function AppRunner({ record, onBack }: { record: AppRecord; onBack: () =>
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <Button variant="ghost" size="sm" className="self-start" onClick={onBack}><ArrowLeft aria-hidden /> All Apps</Button>
+      <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
+        <ArrowLeft aria-hidden /> All Apps
+      </Button>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-2xl font-semibold tracking-tight">{app.name}</h2>
@@ -109,7 +112,9 @@ export function AppRunner({ record, onBack }: { record: AppRecord; onBack: () =>
         </Button>
       </div>
       <Card>
-        <CardHeader><CardTitle>Make it yours</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Make it yours</CardTitle>
+        </CardHeader>
         <CardContent>
           <AppForm
             appId={app.id}
@@ -122,19 +127,39 @@ export function AppRunner({ record, onBack }: { record: AppRecord; onBack: () =>
           />
         </CardContent>
       </Card>
-      {error ? <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div> : null}
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {error}
+        </div>
+      ) : null}
       {busy || running ? (
         <Card>
           <CardContent className="flex flex-wrap items-center gap-3 p-4" role="status">
             <Loader2 aria-hidden className="size-4 animate-spin" />
-            <span className="text-sm">{busy ? 'Starting App…' : 'Running App through the job engine…'}</span>
-            {running ? <Button variant="outline" size="sm" disabled={canceling} onClick={() => void cancel()}>{canceling ? 'Canceling…' : 'Cancel'}</Button> : null}
+            <span className="text-sm">
+              {busy ? 'Starting App…' : 'Running App through the job engine…'}
+            </span>
+            {running ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={canceling}
+                onClick={() => void cancel()}
+              >
+                {canceling ? 'Canceling…' : 'Cancel'}
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
       {status?.status === 'finished' ? <AppResults result={status.result} /> : null}
       {status?.status === 'finished' && status.result.status !== 'succeeded' ? (
-        <Button className="self-start" onClick={() => void run()}><Play aria-hidden /> Retry</Button>
+        <Button className="self-start" onClick={() => void run()}>
+          <Play aria-hidden /> Retry
+        </Button>
       ) : null}
     </div>
   );

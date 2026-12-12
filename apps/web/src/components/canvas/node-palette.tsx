@@ -13,7 +13,10 @@ export function NodePalette({
   disabled?: boolean;
 }) {
   return (
-    <aside aria-label="Node palette" className="flex w-56 shrink-0 flex-col gap-2 rounded-xl border bg-card p-3">
+    <aside
+      aria-label="Node palette"
+      className="flex w-56 shrink-0 flex-col gap-2 rounded-xl border bg-card p-3"
+    >
       <h2 className="text-sm font-semibold">Add a node</h2>
       <p className="text-xs text-muted-foreground">
         {disabled
@@ -32,7 +35,9 @@ export function NodePalette({
           >
             <span className="flex flex-col items-start">
               <span>{NODE_LABELS[type]}</span>
-              <span className="text-[10px] font-normal text-muted-foreground">{NODE_HINTS[type]}</span>
+              <span className="text-[10px] font-normal text-muted-foreground">
+                {NODE_HINTS[type]}
+              </span>
             </span>
           </Button>
         ))}

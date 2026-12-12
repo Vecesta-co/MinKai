@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { apiErrorSchema, appSummarySchema, MAX_JSON_BYTES, type AppDefinition } from '@minkai/shared';
+import {
+  apiErrorSchema,
+  appSummarySchema,
+  MAX_JSON_BYTES,
+  type AppDefinition,
+} from '@minkai/shared';
 import { BUILTIN_APPS } from '../src/apps/builtins.js';
 import { authHeaders, fastRegistry, hostHeader } from './fixtures/api-helpers.js';
 import { createTestApp, type TestContext } from './helpers.js';
@@ -22,7 +27,12 @@ function appFile(): AppDefinition {
     graph: {
       version: 2,
       nodes: [
-        { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: 'A paper lantern at dusk' } },
+        {
+          id: 'prompt',
+          type: 'prompt',
+          position: { x: 0, y: 0 },
+          data: { text: 'A paper lantern at dusk' },
+        },
         {
           id: 'model',
           type: 'model',
@@ -38,12 +48,28 @@ function appFile(): AppDefinition {
     },
     fields: [
       {
-        id: 'prompt', nodeId: 'prompt', path: 'text', type: 'textarea', label: 'Scene',
-        defaultValue: 'A paper lantern at dusk', required: true, help: 'Describe the subject and setting.', maxLength: 8000,
+        id: 'prompt',
+        nodeId: 'prompt',
+        path: 'text',
+        type: 'textarea',
+        label: 'Scene',
+        defaultValue: 'A paper lantern at dusk',
+        required: true,
+        help: 'Describe the subject and setting.',
+        maxLength: 8000,
       },
       {
-        id: 'steps', nodeId: 'model', path: 'params.steps', type: 'number', label: 'Steps',
-        defaultValue: 4, required: true, help: 'More steps take longer.', min: 1, max: 50, step: 1,
+        id: 'steps',
+        nodeId: 'model',
+        path: 'params.steps',
+        type: 'number',
+        label: 'Steps',
+        defaultValue: 4,
+        required: true,
+        help: 'More steps take longer.',
+        min: 1,
+        max: 50,
+        step: 1,
       },
     ],
   };
@@ -61,7 +87,11 @@ interface RunStatusJson {
   } | null;
 }
 
-async function waitForAppRun(appId: string, runId: string, deadlineMs = 6000): Promise<RunStatusJson> {
+async function waitForAppRun(
+  appId: string,
+  runId: string,
+  deadlineMs = 6000,
+): Promise<RunStatusJson> {
   const start = Date.now();
   for (;;) {
     const response = await ctx?.app.inject({
@@ -82,24 +112,55 @@ describe('App library API', () => {
   it('publishes, lists, searches, gets, rejects duplicates and deletes an App', async () => {
     ctx = await createTestApp({}, undefined, fastRegistry());
     const headers = authHeaders(ctx);
-    const created = await ctx.app.inject({ method: 'POST', url: '/api/apps', headers, payload: appFile() });
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps',
+      headers,
+      payload: appFile(),
+    });
     expect(created.statusCode).toBe(201);
-    expect(created.json()).toMatchObject({ definition: { id: 'lantern-study' }, source: 'published' });
+    expect(created.json()).toMatchObject({
+      definition: { id: 'lantern-study' },
+      source: 'published',
+    });
 
-    const listed = await ctx.app.inject({ method: 'GET', url: '/api/apps?q=lantern&tag=demo&category=image', headers });
+    const listed = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/apps?q=lantern&tag=demo&category=image',
+      headers,
+    });
     expect(listed.statusCode).toBe(200);
-    expect(listed.json()).toMatchObject([{ id: 'lantern-study', name: 'Lantern Study', fieldCount: 2, nodeCount: 3 }]);
+    expect(listed.json()).toMatchObject([
+      { id: 'lantern-study', name: 'Lantern Study', fieldCount: 2, nodeCount: 3 },
+    ]);
 
-    const filtered = await ctx.app.inject({ method: 'GET', url: '/api/apps?q=lantern&category=video', headers });
+    const filtered = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/apps?q=lantern&category=video',
+      headers,
+    });
     expect(filtered.json()).toEqual([]);
 
-    const duplicate = await ctx.app.inject({ method: 'POST', url: '/api/apps', headers, payload: appFile() });
+    const duplicate = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps',
+      headers,
+      payload: appFile(),
+    });
     expect(duplicate.statusCode).toBe(409);
     expect(errorCode(duplicate)).toBe('APP_EXISTS');
 
-    const removed = await ctx.app.inject({ method: 'DELETE', url: '/api/apps/lantern-study', headers });
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/apps/lantern-study',
+      headers,
+    });
     expect(removed.statusCode).toBe(204);
-    const missing = await ctx.app.inject({ method: 'GET', url: '/api/apps/lantern-study', headers });
+    const missing = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/apps/lantern-study',
+      headers,
+    });
     expect(missing.statusCode).toBe(404);
     expect(errorCode(missing)).toBe('APP_NOT_FOUND');
   });
@@ -110,21 +171,43 @@ describe('App library API', () => {
     const content = JSON.stringify(appFile());
     const before = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers });
     expect(before.json()).toHaveLength(BUILTIN_APPS.length);
-    expect((before.json() as Array<{ id: string }>).some((app) => app.id === 'lantern-study')).toBe(false);
+    expect((before.json() as Array<{ id: string }>).some((app) => app.id === 'lantern-study')).toBe(
+      false,
+    );
 
-    const preview = await ctx.app.inject({ method: 'POST', url: '/api/apps/import/preview', headers, payload: { content } });
+    const preview = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps/import/preview',
+      headers,
+      payload: { content },
+    });
     expect(preview.statusCode).toBe(200);
     expect(preview.json()).toMatchObject({
       definition: { id: 'lantern-study', graph: { version: 2 } },
-      form: [{ id: 'prompt', label: 'Scene' }, { id: 'steps', min: 1, max: 50 }],
-      plan: { nodeCount: 3, edgeCount: 2, generations: [{ nodeId: 'model', providerId: 'mock-local' }] },
+      form: [
+        { id: 'prompt', label: 'Scene' },
+        { id: 'steps', min: 1, max: 50 },
+      ],
+      plan: {
+        nodeCount: 3,
+        edgeCount: 2,
+        generations: [{ nodeId: 'model', providerId: 'mock-local' }],
+      },
     });
     const stillBefore = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers });
     expect(stillBefore.json()).toHaveLength(BUILTIN_APPS.length);
 
-    const imported = await ctx.app.inject({ method: 'POST', url: '/api/apps/import', headers, payload: { content } });
+    const imported = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps/import',
+      headers,
+      payload: { content },
+    });
     expect(imported.statusCode).toBe(201);
-    expect(imported.json()).toMatchObject({ definition: preview.json().definition, source: 'imported' });
+    expect(imported.json()).toMatchObject({
+      definition: preview.json().definition,
+      source: 'imported',
+    });
   });
 
   it('rejects malformed, oversized, malicious and invalid App files without persisting them', async () => {
@@ -144,7 +227,12 @@ describe('App library API', () => {
       { content: JSON.stringify(unknownModel), code: 'UNKNOWN_MODEL' },
     ];
     for (const testCase of cases) {
-      const response = await ctx.app.inject({ method: 'POST', url: '/api/apps/import', headers, payload: { content: testCase.content } });
+      const response = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/apps/import',
+        headers,
+        payload: { content: testCase.content },
+      });
       expect(response.statusCode).toBe(400);
       expect(errorCode(response)).toBe(testCase.code);
     }
@@ -154,7 +242,12 @@ describe('App library API', () => {
 
   it('requires authentication for App mutations', async () => {
     ctx = await createTestApp({}, undefined, fastRegistry());
-    const response = await ctx.app.inject({ method: 'POST', url: '/api/apps', headers: hostHeader, payload: appFile() });
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps',
+      headers: hostHeader,
+      payload: appFile(),
+    });
     expect(response.statusCode).toBe(401);
   });
 });
@@ -164,31 +257,41 @@ describe('Built-in Apps', () => {
     ctx = await createTestApp({}, undefined, fastRegistry());
     const response = await ctx.app.inject({ method: 'GET', url: '/api/apps', headers: hostHeader });
     expect(response.statusCode).toBe(200);
-    const builtins = appSummarySchema.array().parse(response.json()).filter((app) => app.source === 'builtin');
+    const builtins = appSummarySchema
+      .array()
+      .parse(response.json())
+      .filter((app) => app.source === 'builtin');
     expect(builtins).toHaveLength(7);
-    expect(builtins.map((app) => app.id)).toEqual(expect.arrayContaining(BUILTIN_APPS.map((app) => app.id)));
+    expect(builtins.map((app) => app.id)).toEqual(
+      expect.arrayContaining(BUILTIN_APPS.map((app) => app.id)),
+    );
     for (const definition of BUILTIN_APPS) {
       expect(definition.fields.length).toBeGreaterThanOrEqual(2);
       expect(definition.fields.length).toBeLessThanOrEqual(3);
-      expect(builtins.find((app) => app.id === definition.id)?.fieldCount).toBe(definition.fields.length);
+      expect(builtins.find((app) => app.id === definition.id)?.fieldCount).toBe(
+        definition.fields.length,
+      );
     }
   });
 
-  it.each(BUILTIN_APPS)('$name runs in Demo mode with its default form values', async (definition) => {
-    ctx = await createTestApp({}, undefined, fastRegistry());
-    const headers = authHeaders(ctx);
-    const accepted = await ctx.app.inject({
-      method: 'POST',
-      url: `/api/apps/${definition.id}/run`,
-      headers,
-      payload: { values: {} },
-    });
-    expect(accepted.statusCode).toBe(202);
-    const { runId } = accepted.json() as { runId: string };
-    const status = await waitForAppRun(definition.id, runId);
-    expect(status.result?.status).toBe('succeeded');
-    expect(status.result?.values.output?.assetIds).toHaveLength(1);
-  });
+  it.each(BUILTIN_APPS)(
+    '$name runs in Demo mode with its default form values',
+    async (definition) => {
+      ctx = await createTestApp({}, undefined, fastRegistry());
+      const headers = authHeaders(ctx);
+      const accepted = await ctx.app.inject({
+        method: 'POST',
+        url: `/api/apps/${definition.id}/run`,
+        headers,
+        payload: { values: {} },
+      });
+      expect(accepted.statusCode).toBe(202);
+      const { runId } = accepted.json() as { runId: string };
+      const status = await waitForAppRun(definition.id, runId);
+      expect(status.result?.status).toBe('succeeded');
+      expect(status.result?.values.output?.assetIds).toHaveLength(1);
+    },
+  );
 });
 
 describe('App form runner', () => {
@@ -197,7 +300,10 @@ describe('App form runner', () => {
     const headers = authHeaders(ctx);
     await ctx.app.inject({ method: 'POST', url: '/api/apps', headers, payload: appFile() });
     const invalid = await ctx.app.inject({
-      method: 'POST', url: '/api/apps/lantern-study/run', headers, payload: { values: { steps: 99 } },
+      method: 'POST',
+      url: '/api/apps/lantern-study/run',
+      headers,
+      payload: { values: { steps: 99 } },
     });
     expect(invalid.statusCode).toBe(400);
     expect(errorCode(invalid)).toBe('INVALID_APP_VALUES');
@@ -219,14 +325,27 @@ describe('App form runner', () => {
     ctx = await createTestApp({}, undefined, fastRegistry(5000));
     const headers = authHeaders(ctx);
     await ctx.app.inject({ method: 'POST', url: '/api/apps', headers, payload: appFile() });
-    const accepted = await ctx.app.inject({ method: 'POST', url: '/api/apps/lantern-study/run', headers, payload: { values: {} } });
+    const accepted = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/apps/lantern-study/run',
+      headers,
+      payload: { values: {} },
+    });
     const { runId } = accepted.json() as { runId: string };
-    const canceled = await ctx.app.inject({ method: 'POST', url: `/api/apps/lantern-study/runs/${runId}/cancel`, headers });
+    const canceled = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/apps/lantern-study/runs/${runId}/cancel`,
+      headers,
+    });
     expect(canceled.statusCode).toBe(200);
     const status = await waitForAppRun('lantern-study', runId);
     expect(status.result?.status).toBe('canceled');
 
-    const unknown = await ctx.app.inject({ method: 'GET', url: '/api/apps/lantern-study/runs/ghost', headers });
+    const unknown = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/apps/lantern-study/runs/ghost',
+      headers,
+    });
     expect(unknown.statusCode).toBe(404);
     expect(errorCode(unknown)).toBe('RUN_NOT_FOUND');
   });

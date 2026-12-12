@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fitResultSchema, type Gpu, type HardwareProfile, type ModelRequirement } from '@minkai/shared';
+import {
+  fitResultSchema,
+  type Gpu,
+  type HardwareProfile,
+  type ModelRequirement,
+} from '@minkai/shared';
 import { bestGpu, evaluateFit } from '../src/index.js';
 
 const REQUIREMENT: ModelRequirement = {
@@ -80,7 +85,9 @@ describe('evaluateFit GPU presence', () => {
   });
 
   it('detected GPU with unreadable VRAM → unknown', () => {
-    const igpu = profile([gpu(0, { vendor: 'intel', unifiedMemory: true, source: 'systeminformation' })]);
+    const igpu = profile([
+      gpu(0, { vendor: 'intel', unifiedMemory: true, source: 'systeminformation' }),
+    ]);
     const result = evaluateFit(REQUIREMENT, igpu);
     expect(result.verdict).toBe('unknown');
     expect(result.suggestion).toContain('override');
@@ -92,7 +99,14 @@ describe('evaluateFit GPU presence', () => {
   });
 
   it('counts unified memory toward VRAM and says so', () => {
-    const mac = profile([gpu(16, { vendor: 'apple', backend: 'metal', unifiedMemory: true, source: 'system_profiler' })]);
+    const mac = profile([
+      gpu(16, {
+        vendor: 'apple',
+        backend: 'metal',
+        unifiedMemory: true,
+        source: 'system_profiler',
+      }),
+    ]);
     const result = evaluateFit(REQUIREMENT, mac);
     expect(result.verdict).toBe('runs-well');
     expect(result.reason).toContain('unified');

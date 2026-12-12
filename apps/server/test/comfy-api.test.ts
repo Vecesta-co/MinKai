@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CATALOG } from '@minkai/catalog';
 import { FakeComfyServer } from '@minkai/fake-comfyui';
-import { apiErrorSchema, assetSchema, comfyStatusSchema, jobSchema, preflightResultSchema } from '@minkai/shared';
+import {
+  apiErrorSchema,
+  assetSchema,
+  comfyStatusSchema,
+  jobSchema,
+  preflightResultSchema,
+} from '@minkai/shared';
 import { createTestApp, type TestContext } from './helpers.js';
 
 let ctx: TestContext | undefined;
@@ -19,7 +25,9 @@ function auth(): Record<string, string> {
   return { ...host, 'x-session-token': ctx?.sessionToken ?? '' };
 }
 
-async function startFake(options: ConstructorParameters<typeof FakeComfyServer>[0] = {}): Promise<FakeComfyServer> {
+async function startFake(
+  options: ConstructorParameters<typeof FakeComfyServer>[0] = {},
+): Promise<FakeComfyServer> {
   fake = new FakeComfyServer({ stepDelayMs: 1, ...options });
   await fake.start();
   return fake;
@@ -76,7 +84,10 @@ describe('POST /api/comfyui/preflight', () => {
     ctx = await createTestApp();
     await connect(ctx, server.baseUrl);
     const res = await ctx.app.inject({
-      method: 'POST', url: '/api/comfyui/preflight', headers: auth(), payload: { modelId: 'comfyui-sd15-t2i' },
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'comfyui-sd15-t2i' },
     });
     expect(res.statusCode).toBe(200);
     const result = preflightResultSchema.parse(res.json());
@@ -90,7 +101,10 @@ describe('POST /api/comfyui/preflight', () => {
     ctx = await createTestApp();
     await connect(ctx, server.baseUrl);
     const res = await ctx.app.inject({
-      method: 'POST', url: '/api/comfyui/preflight', headers: auth(), payload: { modelId: 'comfyui-sd15-t2i' },
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'comfyui-sd15-t2i' },
     });
     const result = preflightResultSchema.parse(res.json());
     expect(result.ok).toBe(false);
@@ -104,7 +118,10 @@ describe('POST /api/comfyui/preflight', () => {
     ctx = await createTestApp();
     await connect(ctx, server.baseUrl);
     const res = await ctx.app.inject({
-      method: 'POST', url: '/api/comfyui/preflight', headers: auth(), payload: { modelId: 'comfyui-sd15-t2i' },
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'comfyui-sd15-t2i' },
     });
     const result = preflightResultSchema.parse(res.json());
     expect(result.ok).toBe(false);
@@ -120,7 +137,10 @@ describe('POST /api/comfyui/preflight', () => {
     ctx = await createTestApp();
     await connect(ctx, deadUrl);
     const res = await ctx.app.inject({
-      method: 'POST', url: '/api/comfyui/preflight', headers: auth(), payload: { modelId: 'comfyui-sd15-t2i' },
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'comfyui-sd15-t2i' },
     });
     expect(res.statusCode).toBe(503);
     expect(apiErrorSchema.parse(res.json()).error.code).toBe('provider-down');
@@ -137,7 +157,13 @@ describe('ComfyUI generation through the job engine', () => {
       method: 'POST',
       url: '/api/jobs',
       headers: auth(),
-      payload: { providerId: 'comfyui', modelId: 'comfyui-sd15-t2i', capability: 'text-to-image', prompt: 'a red panda', params: defaults },
+      payload: {
+        providerId: 'comfyui',
+        modelId: 'comfyui-sd15-t2i',
+        capability: 'text-to-image',
+        prompt: 'a red panda',
+        params: defaults,
+      },
     });
     expect(created.statusCode).toBe(201);
     const job = jobSchema.parse(created.json());
@@ -147,12 +173,20 @@ describe('ComfyUI generation through the job engine', () => {
     while (status === 'queued' || status === 'running') {
       if (Date.now() > deadline) throw new Error('job did not finish in time');
       await sleep(50);
-      const polled = await ctx.app.inject({ method: 'GET', url: `/api/jobs/${job.id}`, headers: host });
+      const polled = await ctx.app.inject({
+        method: 'GET',
+        url: `/api/jobs/${job.id}`,
+        headers: host,
+      });
       status = jobSchema.parse(polled.json()).status;
     }
     expect(status).toBe('succeeded');
 
-    const assets = await ctx.app.inject({ method: 'GET', url: `/api/assets?jobId=${job.id}`, headers: host });
+    const assets = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/assets?jobId=${job.id}`,
+      headers: host,
+    });
     const list = (assets.json() as unknown[]).map((a) => assetSchema.parse(a));
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ kind: 'image', mimeType: 'image/png' });

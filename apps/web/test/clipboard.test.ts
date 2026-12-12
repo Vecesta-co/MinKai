@@ -6,7 +6,13 @@ import {
   pasteClipboard,
 } from '../src/components/canvas/clipboard';
 
-function node(id: string, type: NodeType, x: number, y: number, data: Record<string, unknown> = {}): GraphNode {
+function node(
+  id: string,
+  type: NodeType,
+  x: number,
+  y: number,
+  data: Record<string, unknown> = {},
+): GraphNode {
   return { id, type, position: { x, y }, data };
 }
 
@@ -85,7 +91,9 @@ describe('clipboard', () => {
     if (!result) throw new Error('paste returned null');
 
     const pastedIds = new Set(result.pastedNodeIds);
-    const pastedEdges = result.graph.edges.filter((entry) => !graph.edges.some((original) => original.id === entry.id));
+    const pastedEdges = result.graph.edges.filter(
+      (entry) => !graph.edges.some((original) => original.id === entry.id),
+    );
     expect(pastedEdges).toHaveLength(4);
     expect(pastedEdges.map((entry) => entry.id)).toEqual(['e-1', 'e-2', 'e-3', 'e-4']);
     for (const entry of pastedEdges) {
@@ -124,7 +132,9 @@ describe('clipboard', () => {
 
     const result = pasteClipboard(graph, clipboard);
     if (!result) throw new Error('paste returned null');
-    const pastedEdges = result.graph.edges.filter((entry) => !graph.edges.some((original) => original.id === entry.id));
+    const pastedEdges = result.graph.edges.filter(
+      (entry) => !graph.edges.some((original) => original.id === entry.id),
+    );
     expect(pastedEdges.map((entry) => entry.id)).toEqual(['e-1', 'e-2']);
     expect(new Set(pastedEdges.map((entry) => entry.source)).size).toBe(1);
     expect(new Set(pastedEdges.map((entry) => entry.target)).size).toBe(1);
@@ -139,7 +149,9 @@ describe('clipboard', () => {
     const result = pasteClipboard(graph, clipboard);
     if (!result) throw new Error('paste returned null');
     expect(result.pastedNodeIds).toEqual(['n-2', 'n-3']);
-    const pastedEdges = result.graph.edges.filter((entry) => !graph.edges.some((original) => original.id === entry.id));
+    const pastedEdges = result.graph.edges.filter(
+      (entry) => !graph.edges.some((original) => original.id === entry.id),
+    );
     expect(pastedEdges.map((entry) => entry.id)).toEqual(['e-2']);
   });
 

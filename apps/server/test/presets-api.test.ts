@@ -38,12 +38,14 @@ function presetBody(overrides: Partial<CreatePresetBody> = {}): CreatePresetBody
 function presetFile(): PresetFile {
   return {
     version: 1,
-    presets: [{
-      ...presetBody({ name: 'Harbor Notes', tags: ['harbor'] }),
-      id: 'harbor-notes',
-      createdAt: '2026-01-02T03:04:05.000Z',
-      updatedAt: '2026-01-02T03:04:05.000Z',
-    }],
+    presets: [
+      {
+        ...presetBody({ name: 'Harbor Notes', tags: ['harbor'] }),
+        id: 'harbor-notes',
+        createdAt: '2026-01-02T03:04:05.000Z',
+        updatedAt: '2026-01-02T03:04:05.000Z',
+      },
+    ],
   };
 }
 
@@ -55,7 +57,12 @@ describe('Preset library API', () => {
   it('creates, searches, updates, favorites and deletes presets', async () => {
     ctx = await createTestApp();
     const headers = authHeaders(ctx);
-    const created = await ctx.app.inject({ method: 'POST', url: '/api/presets', headers, payload: presetBody() });
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/presets',
+      headers,
+      payload: presetBody(),
+    });
     expect(created.statusCode).toBe(201);
     const preset = presetSchema.parse(created.json());
     expect(preset.tags).toEqual(['night', 'portrait']);
@@ -90,12 +97,24 @@ describe('Preset library API', () => {
     });
     expect(favorite.statusCode).toBe(200);
     expect(favorite.json()).toMatchObject({ favorite: true });
-    const favorites = await ctx.app.inject({ method: 'GET', url: '/api/presets?favorite=true', headers });
+    const favorites = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/presets?favorite=true',
+      headers,
+    });
     expect(presetSchema.array().parse(favorites.json())).toHaveLength(1);
 
-    const removed = await ctx.app.inject({ method: 'DELETE', url: `/api/presets/${preset.id}`, headers });
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/presets/${preset.id}`,
+      headers,
+    });
     expect(removed.statusCode).toBe(204);
-    const missing = await ctx.app.inject({ method: 'GET', url: `/api/presets/${preset.id}`, headers });
+    const missing = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/presets/${preset.id}`,
+      headers,
+    });
     expect(missing.statusCode).toBe(404);
     expect(errorCode(missing)).toBe('PRESET_NOT_FOUND');
   });
@@ -103,7 +122,12 @@ describe('Preset library API', () => {
   it('exports and re-imports an identical preset on a clean install', async () => {
     ctx = await createTestApp();
     const headers = authHeaders(ctx);
-    const created = await ctx.app.inject({ method: 'POST', url: '/api/presets', headers, payload: presetBody() });
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/presets',
+      headers,
+      payload: presetBody(),
+    });
     const original = presetSchema.parse(created.json());
     const exported = await ctx.app.inject({ method: 'GET', url: '/api/presets/export', headers });
     expect(exported.statusCode).toBe(200);
@@ -116,10 +140,19 @@ describe('Preset library API', () => {
     ctx = undefined;
     ctx = await createTestApp();
     const cleanHeaders = authHeaders(ctx);
-    const imported = await ctx.app.inject({ method: 'POST', url: '/api/presets/import', headers: cleanHeaders, payload: { content } });
+    const imported = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/presets/import',
+      headers: cleanHeaders,
+      payload: { content },
+    });
     expect(imported.statusCode).toBe(200);
     expect(imported.json()).toEqual({ imported: 1 });
-    const restored = await ctx.app.inject({ method: 'GET', url: `/api/presets/${original.id}`, headers: cleanHeaders });
+    const restored = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/presets/${original.id}`,
+      headers: cleanHeaders,
+    });
     expect(presetSchema.parse(restored.json())).toEqual(original);
   });
 
@@ -141,7 +174,12 @@ describe('Preset library API', () => {
       { content: JSON.stringify(invalidParams), code: 'INVALID_PRESET_PARAMS' },
     ];
     for (const testCase of cases) {
-      const response = await ctx.app.inject({ method: 'POST', url: '/api/presets/import', headers, payload: { content: testCase.content } });
+      const response = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/presets/import',
+        headers,
+        payload: { content: testCase.content },
+      });
       expect(response.statusCode).toBe(400);
       expect(errorCode(response)).toBe(testCase.code);
     }
@@ -152,23 +190,35 @@ describe('Preset library API', () => {
   it('reports an oversized export clearly and supports filtered exports', async () => {
     ctx = await createTestApp();
     const timestamp = '2026-01-02T03:04:05.000Z';
-    const rows = Array.from({ length: 70 }, (_, index) => presetSchema.parse({
-      ...presetBody({ name: index === 0 ? 'Needle' : 'Large preset', prompt: 'x'.repeat(7000) }),
-      id: `large-${index}`,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    }));
-    await ctx.db.insert(presets).values(rows.map((preset) => ({
-      id: preset.id,
-      definition: JSON.stringify(preset),
-      createdAt: preset.createdAt,
-      updatedAt: preset.updatedAt,
-    })));
+    const rows = Array.from({ length: 70 }, (_, index) =>
+      presetSchema.parse({
+        ...presetBody({ name: index === 0 ? 'Needle' : 'Large preset', prompt: 'x'.repeat(7000) }),
+        id: `large-${index}`,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      }),
+    );
+    await ctx.db.insert(presets).values(
+      rows.map((preset) => ({
+        id: preset.id,
+        definition: JSON.stringify(preset),
+        createdAt: preset.createdAt,
+        updatedAt: preset.updatedAt,
+      })),
+    );
 
-    const oversized = await ctx.app.inject({ method: 'GET', url: '/api/presets/export', headers: hostHeader });
+    const oversized = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/presets/export',
+      headers: hostHeader,
+    });
     expect(oversized.statusCode).toBe(413);
     expect(errorCode(oversized)).toBe('PRESET_EXPORT_TOO_LARGE');
-    const filtered = await ctx.app.inject({ method: 'GET', url: '/api/presets/export?q=needle', headers: hostHeader });
+    const filtered = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/presets/export?q=needle',
+      headers: hostHeader,
+    });
     expect(filtered.statusCode).toBe(200);
     expect(presetFileSchema.parse(JSON.parse(filtered.body)).presets).toHaveLength(1);
   });
@@ -176,15 +226,23 @@ describe('Preset library API', () => {
   it('rejects a conflicting import before writing any preset', async () => {
     ctx = await createTestApp();
     const headers = authHeaders(ctx);
-    const created = await ctx.app.inject({ method: 'POST', url: '/api/presets', headers, payload: presetBody() });
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/presets',
+      headers,
+      payload: presetBody(),
+    });
     const existing = presetSchema.parse(created.json());
     const file = presetFile();
-    file.presets.push({ ...existing, name: 'Would be new' }, {
-      ...presetBody({ name: 'New preset' }),
-      id: 'new-preset',
-      createdAt: '2026-01-02T03:04:05.000Z',
-      updatedAt: '2026-01-02T03:04:05.000Z',
-    });
+    file.presets.push(
+      { ...existing, name: 'Would be new' },
+      {
+        ...presetBody({ name: 'New preset' }),
+        id: 'new-preset',
+        createdAt: '2026-01-02T03:04:05.000Z',
+        updatedAt: '2026-01-02T03:04:05.000Z',
+      },
+    );
     const response = await ctx.app.inject({
       method: 'POST',
       url: '/api/presets/import',

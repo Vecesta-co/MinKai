@@ -46,7 +46,9 @@ export function useDemoGeneration(): DemoGeneration {
       .then((models) => {
         if (cancelled) return;
         const demo =
-          models.find((m) => m.provider === DEMO_PROVIDER && m.capabilities.includes('text-to-image')) ?? null;
+          models.find(
+            (m) => m.provider === DEMO_PROVIDER && m.capabilities.includes('text-to-image'),
+          ) ?? null;
         setModel(demo);
         if (demo) {
           setStatus('ready');

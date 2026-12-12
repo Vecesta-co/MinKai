@@ -16,7 +16,15 @@ export const apiPromptSchema = z
   .refine((graph) => Object.keys(graph).length > 0, 'A workflow needs at least one node.');
 export type ApiPrompt = z.infer<typeof apiPromptSchema>;
 
-export const paramTypeSchema = z.enum(['int', 'float', 'string', 'boolean', 'enum', 'seed', 'image']);
+export const paramTypeSchema = z.enum([
+  'int',
+  'float',
+  'string',
+  'boolean',
+  'enum',
+  'seed',
+  'image',
+]);
 export type ParamType = z.infer<typeof paramTypeSchema>;
 
 export const paramSpecSchema = z.object({

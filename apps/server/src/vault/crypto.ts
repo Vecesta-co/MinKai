@@ -42,8 +42,12 @@ export function decryptSecret(envelope: string, masterKey: Buffer): string {
     ]).toString('utf8');
   } catch (error) {
     // GCM authentication failure: wrong master key or tampered ciphertext.
-    throw new VaultError('decrypt-failed', 'Secret could not be decrypted with the current master key.', {
-      cause: error,
-    });
+    throw new VaultError(
+      'decrypt-failed',
+      'Secret could not be decrypted with the current master key.',
+      {
+        cause: error,
+      },
+    );
   }
 }

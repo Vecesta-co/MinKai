@@ -1,9 +1,4 @@
-import {
-  REQUIRED_ACCENT_TOKENS,
-  ThemeError,
-  type AccentTheme,
-  type ColorPair,
-} from './types';
+import { REQUIRED_ACCENT_TOKENS, ThemeError, type AccentTheme, type ColorPair } from './types';
 
 const LIGHT_DARK = /^light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)$/;
 const DECLARATION = /--([a-z0-9-]+)\s*:\s*([^;{}]+);/g;

@@ -49,7 +49,10 @@ describe('describeError', () => {
   });
 
   it('shows only the first line of provider text, never a stack', () => {
-    const g = describeError('provider-down', 'boom\n    at fn (file.js:1:1)\n    at other (file.js:2:2)');
+    const g = describeError(
+      'provider-down',
+      'boom\n    at fn (file.js:1:1)\n    at other (file.js:2:2)',
+    );
     expect(g.detail).toBe('boom');
     expect(g.detail).not.toContain('at fn');
   });

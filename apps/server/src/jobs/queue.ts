@@ -19,7 +19,10 @@ export function toJob(row: JobRow): Job {
     input: JSON.parse(row.input) as Record<string, unknown>,
     error: row.error,
     errorCode: row.errorCode,
-    cost: row.costAmount !== null && row.costCurrency !== null ? { amount: row.costAmount, currency: row.costCurrency } : null,
+    cost:
+      row.costAmount !== null && row.costCurrency !== null
+        ? { amount: row.costAmount, currency: row.costCurrency }
+        : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -50,20 +53,23 @@ export async function listJobRows(
   return rows;
 }
 
-export async function updateJob(db: Pick<Db, 'update'>, id: string, patch: JobPatch, nowIso: string): Promise<void> {
-  await db.update(jobs).set({ ...patch, updatedAt: nowIso }).where(eq(jobs.id, id));
+export async function updateJob(
+  db: Pick<Db, 'update'>,
+  id: string,
+  patch: JobPatch,
+  nowIso: string,
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ ...patch, updatedAt: nowIso })
+    .where(eq(jobs.id, id));
 }
 
 export async function queuedEligible(db: Db, nowIso: string): Promise<JobRow[]> {
   return db
     .select()
     .from(jobs)
-    .where(
-      and(
-        eq(jobs.status, 'queued'),
-        or(isNull(jobs.nextRunAt), lte(jobs.nextRunAt, nowIso)),
-      ),
-    )
+    .where(and(eq(jobs.status, 'queued'), or(isNull(jobs.nextRunAt), lte(jobs.nextRunAt, nowIso))))
     .orderBy(asc(jobs.createdAt));
 }
 
@@ -85,7 +91,12 @@ export async function runningCountByProvider(db: Db): Promise<Map<string, number
 export async function recoverRunning(db: Db, nowIso: string): Promise<JobRow[]> {
   const stale = await runningRows(db);
   for (const row of stale) {
-    await updateJob(db, row.id, { status: 'queued', providerJobId: null, progress: 0, nextRunAt: null }, nowIso);
+    await updateJob(
+      db,
+      row.id,
+      { status: 'queued', providerJobId: null, progress: 0, nextRunAt: null },
+      nowIso,
+    );
   }
   const recovered: JobRow[] = [];
   for (const row of stale) {

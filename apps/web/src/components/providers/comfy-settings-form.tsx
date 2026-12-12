@@ -29,7 +29,11 @@ export function ComfySettingsForm({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" aria-label="ComfyUI connection settings">
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-3"
+      aria-label="ComfyUI connection settings"
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="comfy-base-url">Base URL</Label>
         <Input
@@ -50,7 +54,8 @@ export function ComfySettingsForm({
           onChange={(event) => setAuthHeaderName(event.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Set the header name here, then store its value as the ComfyUI API key. MinKai never shows it again.
+          Set the header name here, then store its value as the ComfyUI API key. MinKai never shows
+          it again.
         </p>
       </div>
       <Button type="submit" variant="outline" className="self-start" disabled={saving}>

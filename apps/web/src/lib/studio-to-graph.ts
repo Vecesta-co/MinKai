@@ -78,7 +78,9 @@ export function buildGraphFromStudio(input: StudioGraphInput): CanvasGraph {
   const referenceNodes: NodeSpec[] = input.references.map((reference) => ({
     id: uniqueId('studio-image-input', used),
     type: 'image-input',
-    data: { assetId: requiredText(reference.assetId, 'A reference image is missing its asset id.') },
+    data: {
+      assetId: requiredText(reference.assetId, 'A reference image is missing its asset id.'),
+    },
   }));
   const inputNodes: NodeSpec[] = [
     { id: promptId, type: 'prompt', data: { text: input.prompt } },
@@ -96,7 +98,8 @@ export function buildGraphFromStudio(input: StudioGraphInput): CanvasGraph {
     modelData.negativePrompt = input.negativePrompt;
   }
   if (input.seed !== undefined) modelData.seed = input.seed;
-  if (input.batchCount !== undefined && input.batchCount > 1) modelData.batchCount = input.batchCount;
+  if (input.batchCount !== undefined && input.batchCount > 1)
+    modelData.batchCount = input.batchCount;
 
   const nodes: GraphNode[] = [
     ...inputNodes.map((node, index) => ({

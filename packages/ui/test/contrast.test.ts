@@ -8,9 +8,7 @@ import { accentThemes } from '../src/theme/registry';
 import { ThemeError, type AccentTheme } from '../src/theme/types';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const baseTokens = parseTokenPairs(
-  readFileSync(join(packageRoot, 'styles', 'base.css'), 'utf8'),
-);
+const baseTokens = parseTokenPairs(readFileSync(join(packageRoot, 'styles', 'base.css'), 'utf8'));
 
 describe('WCAG math', () => {
   it('matches known reference values', () => {

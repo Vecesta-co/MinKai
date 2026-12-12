@@ -1,8 +1,4 @@
-export type VaultErrorCode =
-  | 'bad-master-key'
-  | 'bad-envelope'
-  | 'decrypt-failed'
-  | 'rotate-failed';
+export type VaultErrorCode = 'bad-master-key' | 'bad-envelope' | 'decrypt-failed' | 'rotate-failed';
 
 // Messages must never contain key material, envelopes, or plaintext secrets.
 export class VaultError extends Error {

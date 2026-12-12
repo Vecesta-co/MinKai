@@ -26,7 +26,13 @@ export function fastRegistry(latencyMs = 5): ProviderRegistry {
       capabilities: [...capabilities],
       models,
       create: () =>
-        new MockProvider({ id: 'mock-local', kind: 'local', latencyMs, capabilities: [...capabilities], models }),
+        new MockProvider({
+          id: 'mock-local',
+          kind: 'local',
+          latencyMs,
+          capabilities: [...capabilities],
+          models,
+        }),
     },
   ]);
 }
@@ -46,9 +52,14 @@ export function jobBody(overrides: Partial<CreateJobBody> = {}): CreateJobBody {
 export async function waitForJob(ctx: TestContext, id: string, deadlineMs = 4000): Promise<Job> {
   const start = Date.now();
   for (;;) {
-    const res = await ctx.app.inject({ method: 'GET', url: `/api/jobs/${id}`, headers: hostHeader });
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/jobs/${id}`,
+      headers: hostHeader,
+    });
     const job = jobSchema.parse(res.json());
-    if (job.status === 'succeeded' || job.status === 'failed' || job.status === 'canceled') return job;
+    if (job.status === 'succeeded' || job.status === 'failed' || job.status === 'canceled')
+      return job;
     if (Date.now() - start > deadlineMs) throw new Error(`job ${id} stuck in ${job.status}`);
     await new Promise((resolve) => setTimeout(resolve, 20));
   }

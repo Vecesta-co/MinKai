@@ -52,7 +52,11 @@ export interface Phase8ApiClient {
   removeApp(id: string): Promise<void>;
   previewAppImport(content: string): Promise<AppPreview>;
   importApp(content: string): Promise<AppRecord>;
-  runApp(id: string, values: Record<string, unknown>, projectId?: string | null): Promise<{ appId: string; runId: string }>;
+  runApp(
+    id: string,
+    values: Record<string, unknown>,
+    projectId?: string | null,
+  ): Promise<{ appId: string; runId: string }>;
   appRunStatus(id: string, runId: string): Promise<AppRunStatus>;
   cancelAppRun(id: string, runId: string): Promise<void>;
   presets(query?: PresetListQueryInput): Promise<Preset[]>;
@@ -85,7 +89,9 @@ export function createPhase8ApiClient(): Phase8ApiClient {
       const body = appDefinitionSchema.parse(definition);
       await bootstrap();
       return request('/api/apps/preview', appPreviewSchema, {
-        method: 'POST', body, token,
+        method: 'POST',
+        body,
+        token,
       });
     },
     async createApp(definition) {
@@ -96,13 +102,18 @@ export function createPhase8ApiClient(): Phase8ApiClient {
     async removeApp(id) {
       const { id: appId } = appIdParamsSchema.parse({ id });
       await bootstrap();
-      await request(`/api/apps/${encodeURIComponent(appId)}`, z.undefined(), { method: 'DELETE', token });
+      await request(`/api/apps/${encodeURIComponent(appId)}`, z.undefined(), {
+        method: 'DELETE',
+        token,
+      });
     },
     async previewAppImport(content) {
       const body = appImportBodySchema.parse({ content });
       await bootstrap();
       return request('/api/apps/import/preview', appPreviewSchema, {
-        method: 'POST', body, token,
+        method: 'POST',
+        body,
+        token,
       });
     },
     async importApp(content) {
@@ -115,19 +126,29 @@ export function createPhase8ApiClient(): Phase8ApiClient {
       const body = appRunBodySchema.parse({ values, projectId: projectId ?? null });
       await bootstrap();
       return request(`/api/apps/${encodeURIComponent(appId)}/run`, appRunAcceptedSchema, {
-        method: 'POST', body, token,
+        method: 'POST',
+        body,
+        token,
       });
     },
     appRunStatus(id, runId) {
       const params = appRunParamsSchema.parse({ id, runId });
-      return request(`/api/apps/${encodeURIComponent(params.id)}/runs/${encodeURIComponent(params.runId)}`, appRunStatusSchema);
+      return request(
+        `/api/apps/${encodeURIComponent(params.id)}/runs/${encodeURIComponent(params.runId)}`,
+        appRunStatusSchema,
+      );
     },
     async cancelAppRun(id, runId) {
       const params = appRunParamsSchema.parse({ id, runId });
       await bootstrap();
-      await request(`/api/apps/${encodeURIComponent(params.id)}/runs/${encodeURIComponent(params.runId)}/cancel`, appRunCancelResultSchema, {
-        method: 'POST', token,
-      });
+      await request(
+        `/api/apps/${encodeURIComponent(params.id)}/runs/${encodeURIComponent(params.runId)}/cancel`,
+        appRunCancelResultSchema,
+        {
+          method: 'POST',
+          token,
+        },
+      );
     },
     presets(query = {}) {
       const parsed = presetListQuerySchema.parse(query);
@@ -146,23 +167,38 @@ export function createPhase8ApiClient(): Phase8ApiClient {
       const { id: presetId } = presetIdParamsSchema.parse({ id });
       const parsed = updatePresetBodySchema.parse(body);
       await bootstrap();
-      return request(`/api/presets/${encodeURIComponent(presetId)}`, presetSchema, { method: 'PATCH', body: parsed, token });
+      return request(`/api/presets/${encodeURIComponent(presetId)}`, presetSchema, {
+        method: 'PATCH',
+        body: parsed,
+        token,
+      });
     },
     async favoritePreset(id, favorite) {
       const { id: presetId } = presetIdParamsSchema.parse({ id });
       const body = setPresetFavoriteBodySchema.parse({ favorite });
       await bootstrap();
-      return request(`/api/presets/${encodeURIComponent(presetId)}/favorite`, presetSchema, { method: 'PATCH', body, token });
+      return request(`/api/presets/${encodeURIComponent(presetId)}/favorite`, presetSchema, {
+        method: 'PATCH',
+        body,
+        token,
+      });
     },
     async removePreset(id) {
       const { id: presetId } = presetIdParamsSchema.parse({ id });
       await bootstrap();
-      await request(`/api/presets/${encodeURIComponent(presetId)}`, z.undefined(), { method: 'DELETE', token });
+      await request(`/api/presets/${encodeURIComponent(presetId)}`, z.undefined(), {
+        method: 'DELETE',
+        token,
+      });
     },
     async importPresets(content) {
       const body = presetImportBodySchema.parse({ content });
       await bootstrap();
-      return request('/api/presets/import', presetImportResultSchema, { method: 'POST', body, token });
+      return request('/api/presets/import', presetImportResultSchema, {
+        method: 'POST',
+        body,
+        token,
+      });
     },
     exportPresets(query = {}) {
       const parsed = presetListQuerySchema.parse(query);

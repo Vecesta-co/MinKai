@@ -42,7 +42,10 @@ function makeDeps(overrides: Partial<RunnerDeps> = {}): RunnerDeps {
   };
 }
 
-const opts = (cancelled: () => boolean = () => false, onJob: (id: string) => void = () => {}): ExecuteOptions => ({
+const opts = (
+  cancelled: () => boolean = () => false,
+  onJob: (id: string) => void = () => {},
+): ExecuteOptions => ({
   cancelled,
   onJob,
   projectId: null,
@@ -62,12 +65,18 @@ const lastBody = (deps: RunnerDeps): CreateJobBody => {
 
 describe('executeNode transforms', () => {
   it('prompt returns its text', async () => {
-    expect(await executeNode(node('prompt', { text: 'hi' }), {}, makeDeps(), opts())).toEqual({ text: 'hi' });
+    expect(await executeNode(node('prompt', { text: 'hi' }), {}, makeDeps(), opts())).toEqual({
+      text: 'hi',
+    });
   });
 
   it('image-input returns the selected asset and rejects a missing one', async () => {
-    expect(await executeNode(node('image-input', { assetId: 'a9' }), {}, makeDeps(), opts())).toEqual({ assetIds: ['a9'], kind: 'image' });
-    await expect(executeNode(node('image-input'), {}, makeDeps(), opts())).rejects.toThrow(AppError);
+    expect(
+      await executeNode(node('image-input', { assetId: 'a9' }), {}, makeDeps(), opts()),
+    ).toEqual({ assetIds: ['a9'], kind: 'image' });
+    await expect(executeNode(node('image-input'), {}, makeDeps(), opts())).rejects.toThrow(
+      AppError,
+    );
   });
 
   it('enhance calls the LLM helper with the right mode', async () => {
@@ -93,7 +102,10 @@ describe('executeNode generation', () => {
     const deps = makeDeps();
     const onJob = vi.fn();
     const out = await executeNode(
-      node('model', { modelId: 'sd-1.5', params: { width: 64, height: 64, steps: 4, guidance: 7 } }),
+      node('model', {
+        modelId: 'sd-1.5',
+        params: { width: 64, height: 64, steps: 4, guidance: 7 },
+      }),
       { prompt: { text: 'a harbor' } },
       deps,
       opts(() => false, onJob),
@@ -132,7 +144,12 @@ describe('executeNode generation', () => {
 
   it('video node chooses text-to-video or image-to-video and tags kind video', async () => {
     const t2v = makeDeps();
-    const out = await executeNode(node('video', { modelId: 'comfyui-wan22-t2v' }), { prompt: { text: 'waves' } }, t2v, opts());
+    const out = await executeNode(
+      node('video', { modelId: 'comfyui-wan22-t2v' }),
+      { prompt: { text: 'waves' } },
+      t2v,
+      opts(),
+    );
     expect(lastBody(t2v).capability).toBe('text-to-video');
     expect(out.kind).toBe('video');
     const i2v = makeDeps();
@@ -147,24 +164,54 @@ describe('executeNode generation', () => {
 
   it('prefers a connected seed over node data', async () => {
     const deps = makeDeps();
-    await executeNode(node('model', { modelId: 'sd-1.5', seed: 7 }), { prompt: { text: 'x' }, seed: { number: 42 } }, deps, opts());
+    await executeNode(
+      node('model', { modelId: 'sd-1.5', seed: 7 }),
+      { prompt: { text: 'x' }, seed: { number: 42 } },
+      deps,
+      opts(),
+    );
     expect(lastBody(deps).seed).toBe(42);
   });
 
   it('rejects unknown models, unsupported capabilities and empty prompts', async () => {
-    await expect(executeNode(node('model', { modelId: 'nope' }), { prompt: { text: 'x' } }, makeDeps(), opts())).rejects.toThrow(/Unknown model/);
-    await expect(executeNode(node('upscale', { modelId: 'sd-1.5' }), { image: { assetIds: ['a'], kind: 'image' } }, makeDeps(), opts())).rejects.toThrow(/does not support upscale/);
-    await expect(executeNode(node('model', { modelId: 'sd-1.5' }), {}, makeDeps(), opts())).rejects.toThrow(/Prompt/);
+    await expect(
+      executeNode(
+        node('model', { modelId: 'nope' }),
+        { prompt: { text: 'x' } },
+        makeDeps(),
+        opts(),
+      ),
+    ).rejects.toThrow(/Unknown model/);
+    await expect(
+      executeNode(
+        node('upscale', { modelId: 'sd-1.5' }),
+        { image: { assetIds: ['a'], kind: 'image' } },
+        makeDeps(),
+        opts(),
+      ),
+    ).rejects.toThrow(/does not support upscale/);
+    await expect(
+      executeNode(node('model', { modelId: 'sd-1.5' }), {}, makeDeps(), opts()),
+    ).rejects.toThrow(/Prompt/);
   });
 
   it('surfaces a failed job as a generation error', async () => {
     const deps = makeDeps({ getJob: vi.fn(async () => job('failed', { error: 'boom' })) });
-    await expect(executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts())).rejects.toThrow(/boom/);
+    await expect(
+      executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts()),
+    ).rejects.toThrow(/boom/);
   });
 
   it('cancels the child job and throws CanceledError when aborted', async () => {
     const deps = makeDeps({ getJob: vi.fn(async () => job('running')) });
-    await expect(executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts(() => true))).rejects.toBeInstanceOf(CanceledError);
+    await expect(
+      executeNode(
+        node('model', { modelId: 'sd-1.5' }),
+        { prompt: { text: 'x' } },
+        deps,
+        opts(() => true),
+      ),
+    ).rejects.toBeInstanceOf(CanceledError);
     expect(deps.cancelJob).toHaveBeenCalledWith('j1');
   });
 
@@ -178,14 +225,24 @@ describe('executeNode generation', () => {
       now: () => clock,
       jobTimeoutMs: 1000,
     });
-    await expect(executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts())).rejects.toThrow(/timed out/);
+    await expect(
+      executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts()),
+    ).rejects.toThrow(/timed out/);
     expect(deps.cancelJob).toHaveBeenCalledWith('j1');
   });
 
   it('polls until the job succeeds', async () => {
-    const getJob = vi.fn(async () => job('running')).mockResolvedValueOnce(job('running')).mockResolvedValue(job('succeeded'));
+    const getJob = vi
+      .fn(async () => job('running'))
+      .mockResolvedValueOnce(job('running'))
+      .mockResolvedValue(job('succeeded'));
     const deps = makeDeps({ getJob });
-    const out = await executeNode(node('model', { modelId: 'sd-1.5' }), { prompt: { text: 'x' } }, deps, opts());
+    const out = await executeNode(
+      node('model', { modelId: 'sd-1.5' }),
+      { prompt: { text: 'x' } },
+      deps,
+      opts(),
+    );
     expect(out.assetIds).toEqual(['a1']);
     expect(getJob.mock.calls.length).toBeGreaterThanOrEqual(2);
   });

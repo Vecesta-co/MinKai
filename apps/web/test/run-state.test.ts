@@ -177,10 +177,13 @@ describe('canvasRunReducer', () => {
       cancel: true,
     });
 
-    const completed = send(send(send(running, { status: 'succeeded', nodeId: 'prompt' }), {
-      status: 'succeeded',
-      nodeId: 'model',
-    }), { status: 'succeeded', nodeId: 'output' });
+    const completed = send(
+      send(send(running, { status: 'succeeded', nodeId: 'prompt' }), {
+        status: 'succeeded',
+        nodeId: 'model',
+      }),
+      { status: 'succeeded', nodeId: 'output' },
+    );
     expect(completed.lifecycle).toBe('completed');
     expect(runToolbarFlags(completed, { nodeCount: 3, selectedCount: 2 })).toEqual({
       runAll: true,
@@ -213,7 +216,9 @@ describe('canvasRunReducer', () => {
   });
 
   it('keeps failed-node tooltips to the first non-stack line', () => {
-    expect(compactNodeError('Provider failed.\n    at run (runner.ts:10)')).toBe('Provider failed.');
+    expect(compactNodeError('Provider failed.\n    at run (runner.ts:10)')).toBe(
+      'Provider failed.',
+    );
     expect(compactNodeError('x'.repeat(200))).toHaveLength(160);
   });
 });

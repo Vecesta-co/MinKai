@@ -25,5 +25,7 @@ const server = new FakeComfyServer({
 if (values.scenario) server.forcedScenario = values.scenario;
 
 await server.start();
-process.stdout.write(`Fake ComfyUI listening on ${server.baseUrl} (ws ${server.baseUrl.replace('http', 'ws')}/ws)\n`);
+process.stdout.write(
+  `Fake ComfyUI listening on ${server.baseUrl} (ws ${server.baseUrl.replace('http', 'ws')}/ws)\n`,
+);
 process.stdout.write('Press Ctrl+C to stop.\n');

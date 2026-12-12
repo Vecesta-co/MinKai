@@ -1,7 +1,15 @@
 import type { Capability, AssetKind } from '@minkai/shared';
 import { ProviderError } from '../errors.js';
 import { requestBytes, type HttpRequestOptions } from '../http.js';
-import type { GeneratedAsset, GenerationRequest, Provider, ProviderCredentials, ProviderJobRef, ProviderModel, ProviderPollResult } from '../types.js';
+import type {
+  GeneratedAsset,
+  GenerationRequest,
+  Provider,
+  ProviderCredentials,
+  ProviderJobRef,
+  ProviderModel,
+  ProviderPollResult,
+} from '../types.js';
 
 export interface HostedOptions {
   baseUrl?: string;
@@ -42,7 +50,11 @@ export abstract class HostedProvider implements Provider {
   }
 
   protected httpOptions(extra: Omit<HttpRequestOptions, 'timeoutMs'> = {}): HttpRequestOptions {
-    return { ...extra, headers: { ...this.headers(), ...extra.headers }, timeoutMs: this.timeoutMs };
+    return {
+      ...extra,
+      headers: { ...this.headers(), ...extra.headers },
+      timeoutMs: this.timeoutMs,
+    };
   }
 
   protected requireKey(): string {
@@ -56,7 +68,8 @@ export abstract class HostedProvider implements Provider {
   // real acceptance is exercised by submit and by the optional live suite.
   async validateCredentials(credentials: ProviderCredentials): Promise<void> {
     const key = (credentials.apiKey ?? this.apiKey).trim();
-    if (key === '') throw new ProviderError('auth', `No API key configured for ${this.displayName}.`);
+    if (key === '')
+      throw new ProviderError('auth', `No API key configured for ${this.displayName}.`);
     this.validateFormat(key);
   }
 

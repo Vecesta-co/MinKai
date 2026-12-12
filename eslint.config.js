@@ -3,13 +3,7 @@ import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/dist/**',
-      '**/node_modules/**',
-      '**/drizzle/**',
-      'data/**',
-      'coverage/**',
-    ],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/drizzle/**', 'data/**', 'coverage/**'],
   },
   ...tseslint.configs.recommended,
   {

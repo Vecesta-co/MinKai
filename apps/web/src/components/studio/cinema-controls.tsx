@@ -50,7 +50,11 @@ export function CinemaControls({
               onChange={(event) => set(select.key, event.target.value)}
             >
               <option value="">Auto</option>
-              {select.values.map((value) => <option key={value} value={value}>{humanize(value)}</option>)}
+              {select.values.map((value) => (
+                <option key={value} value={value}>
+                  {humanize(value)}
+                </option>
+              ))}
             </Select>
           </Field>
         ))}
@@ -67,7 +71,9 @@ export function CinemaControls({
               onChange={(event) => setNumber('focalLength', event.target.value)}
               className={cn(CONTROL_CLASS, 'pr-8')}
             />
-            <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-muted-foreground">mm</span>
+            <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-muted-foreground">
+              mm
+            </span>
           </div>
         </Field>
         <Field label="Aperture" htmlFor="cinema-aperture" hint="f/0.7–f/64">
@@ -83,11 +89,14 @@ export function CinemaControls({
               onChange={(event) => setNumber('aperture', event.target.value)}
               className={cn(CONTROL_CLASS, 'pl-7')}
             />
-            <span className="pointer-events-none absolute left-3 top-2.5 text-xs text-muted-foreground">f/</span>
+            <span className="pointer-events-none absolute left-3 top-2.5 text-xs text-muted-foreground">
+              f/
+            </span>
           </div>
         </Field>
         <p className="text-xs text-muted-foreground sm:col-span-2">
-          Direction is compiled for the selected model family when you generate, save a preset or publish an App.
+          Direction is compiled for the selected model family when you generate, save a preset or
+          publish an App.
         </p>
         {active > 0 ? (
           <button

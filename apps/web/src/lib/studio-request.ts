@@ -1,4 +1,10 @@
-import { compileCinemaPrompt, hasCinemaSettings, type Capability, type CreateJobBody, type ModelInfo } from '@minkai/shared';
+import {
+  compileCinemaPrompt,
+  hasCinemaSettings,
+  type Capability,
+  type CreateJobBody,
+  type ModelInfo,
+} from '@minkai/shared';
 import { clamp, type StudioMode, type StudioSettings } from './studio-settings';
 
 // Local catalog models carry width/height; hosted models carry aspect_ratio.
@@ -12,7 +18,11 @@ export function modelSupportsMode(model: ModelInfo, mode: StudioMode): boolean {
     : model.capabilities.includes('text-to-video') || model.capabilities.includes('image-to-video');
 }
 
-export function pickCapability(model: ModelInfo, mode: StudioMode, hasReference: boolean): Capability {
+export function pickCapability(
+  model: ModelInfo,
+  mode: StudioMode,
+  hasReference: boolean,
+): Capability {
   const caps = model.capabilities;
   if (mode === 'image') {
     if (hasReference && caps.includes('image-to-image')) return 'image-to-image';
@@ -46,7 +56,9 @@ export function aspectToSize(
   const ratio = w > 0 && h > 0 ? w / h : 1;
   const maxWidth = mode === 'image' ? 2048 : 1920;
   const maxHeight = mode === 'image' ? 2048 : 1080;
-  const area = numberOr(defaults?.width, mode === 'image' ? 1024 : 1280) * numberOr(defaults?.height, mode === 'image' ? 1024 : 720);
+  const area =
+    numberOr(defaults?.width, mode === 'image' ? 1024 : 1280) *
+    numberOr(defaults?.height, mode === 'image' ? 1024 : 720);
   return {
     width: clamp(round8(Math.sqrt(area * ratio)), 64, maxWidth),
     height: clamp(round8(Math.sqrt(area / ratio)), 64, maxHeight),

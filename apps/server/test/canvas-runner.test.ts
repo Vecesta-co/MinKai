@@ -11,31 +11,58 @@ afterEach(cleanupHarness);
 
 const PARAMS = { width: 64, height: 64, steps: 4, guidance: 7 };
 
-const prompt = (id: string, text = 'a quiet harbor'): GraphNode => ({ id, type: 'prompt', position: { x: 0, y: 0 }, data: { text } });
+const prompt = (id: string, text = 'a quiet harbor'): GraphNode => ({
+  id,
+  type: 'prompt',
+  position: { x: 0, y: 0 },
+  data: { text },
+});
 const model = (id: string, data: Record<string, unknown> = {}): GraphNode => ({
   id,
   type: 'model',
   position: { x: 0, y: 0 },
   data: { modelId: 'sd-1.5', params: PARAMS, ...data },
 });
-const output = (id: string): GraphNode => ({ id, type: 'output', position: { x: 0, y: 0 }, data: {} });
-const edge = (id: string, source: string, sourcePort: string, target: string, targetPort: string): GraphEdge => ({ id, source, sourcePort, target, targetPort });
+const output = (id: string): GraphNode => ({
+  id,
+  type: 'output',
+  position: { x: 0, y: 0 },
+  data: {},
+});
+const edge = (
+  id: string,
+  source: string,
+  sourcePort: string,
+  target: string,
+  targetPort: string,
+): GraphEdge => ({ id, source, sourcePort, target, targetPort });
 
 function build(nodes: GraphNode[], edges: GraphEdge[]): CanvasGraph {
   return graphV2Schema.parse({ version: 2, nodes, edges });
 }
 
 const chain = (): CanvasGraph =>
-  build([prompt('p'), model('m'), output('o')], [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e2', 'm', 'result', 'o', 'image')]);
+  build(
+    [prompt('p'), model('m'), output('o')],
+    [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e2', 'm', 'result', 'o', 'image')],
+  );
 
 // Two branches sharing a prompt, merged into one output node (two feeds).
 const merge = (): CanvasGraph =>
   build(
     [prompt('p'), model('m1'), model('m2'), output('o')],
-    [edge('e1', 'p', 'text', 'm1', 'prompt'), edge('e2', 'p', 'text', 'm2', 'prompt'), edge('e3', 'm1', 'result', 'o', 'image'), edge('e4', 'm2', 'result', 'o', 'image')],
+    [
+      edge('e1', 'p', 'text', 'm1', 'prompt'),
+      edge('e2', 'p', 'text', 'm2', 'prompt'),
+      edge('e3', 'm1', 'result', 'o', 'image'),
+      edge('e4', 'm2', 'result', 'o', 'image'),
+    ],
   );
 
-function runnerFor(h: Harness, overrides: Partial<RunnerDeps> = {}): { runner: CanvasRunner; events: CanvasNodeEvent[]; counter: { jobs: number } } {
+function runnerFor(
+  h: Harness,
+  overrides: Partial<RunnerDeps> = {},
+): { runner: CanvasRunner; events: CanvasNodeEvent[]; counter: { jobs: number } } {
   const events: CanvasNodeEvent[] = [];
   const counter = { jobs: 0 };
   const deps: RunnerDeps = {
@@ -99,7 +126,10 @@ describe('CanvasRunner over the real job engine', () => {
     const h = await makeHarness({ latencyMs: 50 });
     const { runner, counter } = runnerFor(h);
     await runner.run(chain(), compileGraph(chain()));
-    const changed = build([prompt('p', 'a stormy sea'), model('m'), output('o')], [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e2', 'm', 'result', 'o', 'image')]);
+    const changed = build(
+      [prompt('p', 'a stormy sea'), model('m'), output('o')],
+      [edge('e1', 'p', 'text', 'm', 'prompt'), edge('e2', 'm', 'result', 'o', 'image')],
+    );
     const result = await runner.run(changed, compileGraph(changed));
     expect(counter.jobs).toBe(2);
     expect(result.statuses.m).toBe('succeeded');
@@ -112,15 +142,29 @@ describe('CanvasRunner over the real job engine', () => {
     expect(counter.jobs).toBe(2);
     const changed = build(
       [prompt('p'), model('m1', { params: { ...PARAMS, steps: 8 } }), model('m2'), output('o')],
-      [edge('e1', 'p', 'text', 'm1', 'prompt'), edge('e2', 'p', 'text', 'm2', 'prompt'), edge('e3', 'm1', 'result', 'o', 'image'), edge('e4', 'm2', 'result', 'o', 'image')],
+      [
+        edge('e1', 'p', 'text', 'm1', 'prompt'),
+        edge('e2', 'p', 'text', 'm2', 'prompt'),
+        edge('e3', 'm1', 'result', 'o', 'image'),
+        edge('e4', 'm2', 'result', 'o', 'image'),
+      ],
     );
     const result = await runner.run(changed, compileGraph(changed));
     expect(counter.jobs).toBe(3);
-    expect(result.statuses).toMatchObject({ p: 'cached', m2: 'cached', m1: 'succeeded', o: 'succeeded' });
+    expect(result.statuses).toMatchObject({
+      p: 'cached',
+      m2: 'cached',
+      m1: 'succeeded',
+      o: 'succeeded',
+    });
   });
 
   it('skips downstream nodes when a generation fails', async () => {
-    const h = await makeHarness({ latencyMs: 10, maxAttempts: 1, failRun: { code: 'provider-down', count: 99 } });
+    const h = await makeHarness({
+      latencyMs: 10,
+      maxAttempts: 1,
+      failRun: { code: 'provider-down', count: 99 },
+    });
     const { runner } = runnerFor(h);
     const graph = chain();
     const result = await runner.run(graph, compileGraph(graph));
@@ -148,7 +192,12 @@ describe('CanvasRunner over the real job engine', () => {
     const graph = merge();
     const result = await runner.run(graph, compileGraph(graph), { selected: ['m1'] });
     expect(counter.jobs).toBe(1);
-    expect(result.statuses).toMatchObject({ p: 'succeeded', m1: 'succeeded', m2: 'skipped', o: 'skipped' });
+    expect(result.statuses).toMatchObject({
+      p: 'succeeded',
+      m1: 'succeeded',
+      m2: 'skipped',
+      o: 'skipped',
+    });
   });
 
   it('run selected forces the selected node to re-run even when cached', async () => {

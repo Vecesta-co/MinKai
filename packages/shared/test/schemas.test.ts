@@ -221,8 +221,14 @@ describe('assetSchema', () => {
 
 describe('uploadAssetBodySchema', () => {
   it('accepts the base64 size ceiling and rejects larger reference uploads', () => {
-    expect(uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_000) }).success).toBe(true);
-    expect(uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_001) }).success).toBe(false);
+    expect(
+      uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_000) })
+        .success,
+    ).toBe(true);
+    expect(
+      uploadAssetBodySchema.safeParse({ mimeType: 'image/png', dataBase64: 'A'.repeat(14_000_001) })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -264,14 +270,27 @@ describe('providerInfoSchema', () => {
   });
 
   it('rejects an unknown kind and a non-masked key field', () => {
-    expect(providerInfoSchema.safeParse({ id: 'x', displayName: 'X', kind: 'cloud', requiresKey: false, capabilities: [], models: [], key: null, status: 'ready' }).success).toBe(false);
+    expect(
+      providerInfoSchema.safeParse({
+        id: 'x',
+        displayName: 'X',
+        kind: 'cloud',
+        requiresKey: false,
+        capabilities: [],
+        models: [],
+        key: null,
+        status: 'ready',
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe('maskedKeySchema', () => {
   it('round-trips and rejects an empty last4', () => {
     roundTrip(maskedKeySchema, { providerId: 'p', last4: 'abcd', updatedAt: now });
-    expect(maskedKeySchema.safeParse({ providerId: 'p', last4: '', updatedAt: now }).success).toBe(false);
+    expect(maskedKeySchema.safeParse({ providerId: 'p', last4: '', updatedAt: now }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -286,7 +305,11 @@ describe('configureKeyBodySchema', () => {
 describe('providerTestResultSchema', () => {
   it('round-trips success and failure results', () => {
     roundTrip(providerTestResultSchema, { ok: true });
-    roundTrip(providerTestResultSchema, { ok: false, code: 'auth', message: 'No API key configured.' });
+    roundTrip(providerTestResultSchema, {
+      ok: false,
+      code: 'auth',
+      message: 'No API key configured.',
+    });
   });
 });
 
@@ -305,7 +328,13 @@ describe('modelInfoSchema', () => {
 
   it('accepts a null requirement', () => {
     const parsed = modelInfoSchema.parse({
-      id: 'm', name: 'M', provider: 'p', capabilities: ['text'], params: {}, defaults: {}, requirement: null,
+      id: 'm',
+      name: 'M',
+      provider: 'p',
+      capabilities: ['text'],
+      params: {},
+      defaults: {},
+      requirement: null,
     });
     expect(parsed.requirement).toBeNull();
   });

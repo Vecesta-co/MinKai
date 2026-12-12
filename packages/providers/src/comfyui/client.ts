@@ -33,7 +33,9 @@ function promptRejection(status: number, json: unknown): ProviderError | undefin
   const parsed = promptErrorSchema.safeParse(json);
   if (!parsed.success) return undefined;
   const nodes = Object.entries(parsed.data.node_errors ?? {}).map(([id, node]) => {
-    const reasons = node.errors.map((error) => [error.message, error.details].filter(Boolean).join(': ')).join('; ');
+    const reasons = node.errors
+      .map((error) => [error.message, error.details].filter(Boolean).join(': '))
+      .join('; ');
     return `node ${id}${node.class_type ? ` (${node.class_type})` : ''}: ${reasons || 'invalid'}`;
   });
   const head = parsed.data.error.message ?? `ComfyUI rejected the workflow (HTTP ${status}).`;
@@ -67,18 +69,29 @@ export class ComfyClient {
     return url.toString();
   }
 
-  private opts(extra: Omit<HttpRequestOptions, 'headers' | 'timeoutMs' | 'redirect'> = {}): HttpRequestOptions {
+  private opts(
+    extra: Omit<HttpRequestOptions, 'headers' | 'timeoutMs' | 'redirect'> = {},
+  ): HttpRequestOptions {
     return { ...extra, headers: this.headers(), timeoutMs: this.timeoutMs, redirect: 'error' };
   }
 
   systemStats(): Promise<SystemStats> {
-    return requestJson(`${this.baseUrl}/system_stats`, (value) => systemStatsSchema.parse(value), this.opts());
+    return requestJson(
+      `${this.baseUrl}/system_stats`,
+      (value) => systemStatsSchema.parse(value),
+      this.opts(),
+    );
   }
 
   // Without a class this returns every node; with one, `{}` when unknown.
   objectInfo(classType?: string): Promise<ObjectInfo> {
-    const path = classType === undefined ? '/object_info' : `/object_info/${encodeURIComponent(classType)}`;
-    return requestJson(`${this.baseUrl}${path}`, (value) => objectInfoSchema.parse(value), this.opts());
+    const path =
+      classType === undefined ? '/object_info' : `/object_info/${encodeURIComponent(classType)}`;
+    return requestJson(
+      `${this.baseUrl}${path}`,
+      (value) => objectInfoSchema.parse(value),
+      this.opts(),
+    );
   }
 
   async objectInfoFor(classTypes: string[]): Promise<ObjectInfo> {
@@ -123,15 +136,28 @@ export class ComfyClient {
   }
 
   view(file: FileRef): Promise<Uint8Array> {
-    const query = new URLSearchParams({ filename: file.filename, subfolder: file.subfolder, type: file.type });
-    return requestBytes(`${this.baseUrl}/view?${query.toString()}`, { ...this.opts(), timeoutMs: this.timeoutMs * 4 });
+    const query = new URLSearchParams({
+      filename: file.filename,
+      subfolder: file.subfolder,
+      type: file.type,
+    });
+    return requestBytes(`${this.baseUrl}/view?${query.toString()}`, {
+      ...this.opts(),
+      timeoutMs: this.timeoutMs * 4,
+    });
   }
 
   interrupt(promptId: string): Promise<void> {
-    return requestNoContent(`${this.baseUrl}/interrupt`, this.opts({ method: 'POST', body: { prompt_id: promptId } }));
+    return requestNoContent(
+      `${this.baseUrl}/interrupt`,
+      this.opts({ method: 'POST', body: { prompt_id: promptId } }),
+    );
   }
 
   deleteQueued(promptIds: string[]): Promise<void> {
-    return requestNoContent(`${this.baseUrl}/queue`, this.opts({ method: 'POST', body: { delete: promptIds } }));
+    return requestNoContent(
+      `${this.baseUrl}/queue`,
+      this.opts({ method: 'POST', body: { delete: promptIds } }),
+    );
   }
 }

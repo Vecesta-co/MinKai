@@ -23,7 +23,10 @@ export function mimeForFile(filename: string): string | null {
 
 // Reads the terminal outcome from a history entry. A run that ended in an
 // interrupt or exception records that event in status.messages.
-export function historyOutcome(entry: HistoryEntry): { phase: PromptPhase; error: PromptError | null } {
+export function historyOutcome(entry: HistoryEntry): {
+  phase: PromptPhase;
+  error: PromptError | null;
+} {
   const status = entry.status;
   if (!status || status.status_str === 'success') return { phase: 'succeeded', error: null };
   for (const message of status.messages) {
@@ -34,9 +37,13 @@ export function historyOutcome(entry: HistoryEntry): { phase: PromptPhase; error
       const record = data as Record<string, unknown>;
       const nodeId = typeof record.node_id === 'string' ? record.node_id : undefined;
       const nodeType = typeof record.node_type === 'string' ? record.node_type : undefined;
-      const text = typeof record.exception_message === 'string' ? record.exception_message.trim() : '';
+      const text =
+        typeof record.exception_message === 'string' ? record.exception_message.trim() : '';
       const where = nodeId ? ` in node ${nodeId}${nodeType ? ` (${nodeType})` : ''}` : '';
-      return { phase: 'failed', error: { message: `ComfyUI failed${where}: ${text || 'unknown error'}`, nodeId, nodeType } };
+      return {
+        phase: 'failed',
+        error: { message: `ComfyUI failed${where}: ${text || 'unknown error'}`, nodeId, nodeType },
+      };
     }
   }
   return { phase: 'failed', error: { message: 'ComfyUI reported the run as failed.' } };
@@ -56,16 +63,22 @@ export async function collectAssets(
     for (const file of files) {
       const mimeType = mimeForFile(file.filename);
       if (mimeType === null) {
-        throw new ProviderError('provider-down', `ComfyUI produced an unsupported file type: ${file.filename}`, {
-          retryable: false,
-        });
+        throw new ProviderError(
+          'provider-down',
+          `ComfyUI produced an unsupported file type: ${file.filename}`,
+          {
+            retryable: false,
+          },
+        );
       }
       const kind: AssetKind = mimeType.startsWith('video/') ? 'video' : output.kind;
       assets.push({ kind, mimeType, data: await client.view(file) });
     }
   }
   if (assets.length === 0) {
-    throw new ProviderError('provider-down', 'ComfyUI finished but produced no output files.', { retryable: false });
+    throw new ProviderError('provider-down', 'ComfyUI finished but produced no output files.', {
+      retryable: false,
+    });
   }
   return assets;
 }

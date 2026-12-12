@@ -40,7 +40,11 @@ export type ObjectInfo = z.infer<typeof objectInfoSchema>;
 
 // Combo inputs come in two shapes: the classic `[[...options], {...}]` and the
 // V3 schema `["COMBO", { options: [...] }]`. Anything else has no option list.
-export function comboOptions(objectInfo: ObjectInfo, classType: string, input: string): string[] | null {
+export function comboOptions(
+  objectInfo: ObjectInfo,
+  classType: string,
+  input: string,
+): string[] | null {
   const inputs = objectInfo[classType]?.input;
   const spec = inputs?.required?.[input] ?? inputs?.optional?.[input];
   if (!Array.isArray(spec)) return null;
@@ -48,7 +52,8 @@ export function comboOptions(objectInfo: ObjectInfo, classType: string, input: s
   if (Array.isArray(first)) return first.filter((item): item is string => typeof item === 'string');
   if (first === 'COMBO' && config !== null && typeof config === 'object') {
     const options = (config as Record<string, unknown>).options;
-    if (Array.isArray(options)) return options.filter((item): item is string => typeof item === 'string');
+    if (Array.isArray(options))
+      return options.filter((item): item is string => typeof item === 'string');
   }
   return null;
 }
@@ -61,10 +66,16 @@ export const promptResponseSchema = z.object({
 
 const nodeErrorSchema = z.object({
   class_type: z.string().optional(),
-  errors: z.array(z.object({ message: z.string().optional(), details: z.string().optional() })).default([]),
+  errors: z
+    .array(z.object({ message: z.string().optional(), details: z.string().optional() }))
+    .default([]),
 });
 export const promptErrorSchema = z.object({
-  error: z.object({ type: z.string().optional(), message: z.string().optional(), details: z.string().optional() }),
+  error: z.object({
+    type: z.string().optional(),
+    message: z.string().optional(),
+    details: z.string().optional(),
+  }),
   node_errors: z.record(z.string(), nodeErrorSchema).optional(),
 });
 
@@ -109,7 +120,12 @@ export const wsDataSchemas = {
   execution_start: z.object(withPrompt),
   execution_cached: z.object({ ...withPrompt, nodes: z.array(z.string()).default([]) }),
   executing: z.object({ ...withPrompt, node: z.string().nullable() }),
-  progress: z.object({ ...withPrompt, value: z.number(), max: z.number(), node: z.string().nullable().optional() }),
+  progress: z.object({
+    ...withPrompt,
+    value: z.number(),
+    max: z.number(),
+    node: z.string().nullable().optional(),
+  }),
   executed: z.object({ ...withPrompt, node: z.string() }),
   execution_success: z.object(withPrompt),
   execution_interrupted: z.object({ ...withPrompt, node_id: z.string().optional() }),

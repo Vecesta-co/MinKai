@@ -27,7 +27,10 @@ export function ProvidersPage() {
           <CardTitle>Could not load providers</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+          >
             {state.message}
           </div>
           <Button variant="outline" onClick={() => void reload()}>

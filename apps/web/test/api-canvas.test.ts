@@ -46,9 +46,7 @@ function stubFetch(
         url: String(input),
         method: init?.method ?? 'GET',
         body:
-          typeof init?.body === 'string'
-            ? (JSON.parse(init.body) as Record<string, unknown>)
-            : {},
+          typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {},
         headers: (init?.headers ?? {}) as Record<string, string>,
       };
       calls.push(call);

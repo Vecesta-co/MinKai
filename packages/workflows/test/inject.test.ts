@@ -61,7 +61,9 @@ describe('injectParams', () => {
   });
 
   it('rejects an unknown field', () => {
-    expect(codeOf(() => injectParams(t2i(), { prompt: 'x', sampler: 'euler' }))).toBe('unknown-param');
+    expect(codeOf(() => injectParams(t2i(), { prompt: 'x', sampler: 'euler' }))).toBe(
+      'unknown-param',
+    );
   });
 
   it('rejects a wrong type', () => {
@@ -83,39 +85,66 @@ describe('injectParams', () => {
     const i2i = getTemplate('comfyui-sd15-i2i');
     if (!i2i) throw new Error('missing starter template');
     expect(codeOf(() => injectParams(i2i, { prompt: 'x' }))).toBe('missing-param');
-    expect(injectParams(i2i, { prompt: 'x', image: 'minkai_ref.png' }).graph['4']?.inputs.image).toBe('minkai_ref.png');
+    expect(
+      injectParams(i2i, { prompt: 'x', image: 'minkai_ref.png' }).graph['4']?.inputs.image,
+    ).toBe('minkai_ref.png');
   });
 
   it('refuses image names that could escape the ComfyUI input folder', () => {
     const i2i = getTemplate('comfyui-sd15-i2i');
     if (!i2i) throw new Error('missing starter template');
-    expect(codeOf(() => injectParams(i2i, { prompt: 'x', image: '../secret.png' }))).toBe('wrong-type');
-    expect(codeOf(() => injectParams(i2i, { prompt: 'x', image: 'sub/ref.png' }))).toBe('wrong-type');
+    expect(codeOf(() => injectParams(i2i, { prompt: 'x', image: '../secret.png' }))).toBe(
+      'wrong-type',
+    );
+    expect(codeOf(() => injectParams(i2i, { prompt: 'x', image: 'sub/ref.png' }))).toBe(
+      'wrong-type',
+    );
   });
 });
 
 describe('validateTemplate', () => {
   it('fails hard when a param targets an unknown node', () => {
     const template = t2i();
-    const broken = { ...template, params: [...template.params, { name: 'clipSkip', nodeId: '99', input: 'x', type: 'int' as const }] };
+    const broken = {
+      ...template,
+      params: [
+        ...template.params,
+        { name: 'clipSkip', nodeId: '99', input: 'x', type: 'int' as const },
+      ],
+    };
     expect(codeOf(() => validateTemplate(broken))).toBe('unknown-node');
   });
 
   it('fails hard when a param targets an unknown input', () => {
     const template = t2i();
-    const broken = { ...template, params: [...template.params, { name: 'clipSkip', nodeId: '5', input: 'clip_skip', type: 'int' as const }] };
+    const broken = {
+      ...template,
+      params: [
+        ...template.params,
+        { name: 'clipSkip', nodeId: '5', input: 'clip_skip', type: 'int' as const },
+      ],
+    };
     expect(codeOf(() => validateTemplate(broken))).toBe('unknown-input');
   });
 
   it('refuses to inject into a linked input', () => {
     const template = t2i();
-    const broken = { ...template, params: [...template.params, { name: 'model', nodeId: '5', input: 'model', type: 'string' as const }] };
+    const broken = {
+      ...template,
+      params: [
+        ...template.params,
+        { name: 'model', nodeId: '5', input: 'model', type: 'string' as const },
+      ],
+    };
     expect(codeOf(() => validateTemplate(broken))).toBe('invalid-template');
   });
 
   it('fails when a model file points at an unknown input', () => {
     const template = t2i();
-    const broken = { ...template, models: [{ nodeId: '1', input: 'vae_name', folder: 'vae', filename: 'x.safetensors' }] };
+    const broken = {
+      ...template,
+      models: [{ nodeId: '1', input: 'vae_name', folder: 'vae', filename: 'x.safetensors' }],
+    };
     expect(codeOf(() => validateTemplate(broken))).toBe('unknown-input');
   });
 });

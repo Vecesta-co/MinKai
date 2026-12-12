@@ -29,7 +29,10 @@ export interface ComfyDiscovery {
 
 // One /system_stats plus one full /object_info answers everything the
 // settings panel shows; per-template preflight reuses the same object_info.
-export async function discover(client: ComfyClient, templates: readonly WorkflowTemplate[]): Promise<ComfyDiscovery> {
+export async function discover(
+  client: ComfyClient,
+  templates: readonly WorkflowTemplate[],
+): Promise<ComfyDiscovery> {
   const stats = await client.systemStats();
   const objectInfo = await client.objectInfo();
   const models: Record<string, string[]> = {};

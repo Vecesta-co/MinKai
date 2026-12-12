@@ -42,6 +42,10 @@ export function providerFailure(error: unknown): AppError {
   if (error instanceof AppError) return error;
   const failure = asProviderError(error);
   const status =
-    failure.code === 'rate-limit' ? 429 : failure.code === 'provider-down' || failure.code === 'timeout' ? 503 : 400;
+    failure.code === 'rate-limit'
+      ? 429
+      : failure.code === 'provider-down' || failure.code === 'timeout'
+        ? 503
+        : 400;
   return new AppError(status, failure.code, failure.message);
 }

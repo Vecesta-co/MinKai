@@ -23,7 +23,11 @@ export function registerLlmRoutes(
       const created = await createConfiguredProvider(registry, vault, db, 'openai-compatible');
       provider = created;
       if (!(created instanceof OpenAICompatibleProvider)) {
-        throw new AppError(500, 'INTERNAL', 'The openai-compatible provider is not configured correctly.');
+        throw new AppError(
+          500,
+          'INTERNAL',
+          'The openai-compatible provider is not configured correctly.',
+        );
       }
       const enhanced = await created.enhance(prompt, systemPrompt);
       const settings = await readProviderSettings(db, 'openai-compatible');

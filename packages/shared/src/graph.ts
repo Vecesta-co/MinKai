@@ -78,7 +78,10 @@ export type GraphEdge = z.infer<typeof graphEdgeSchema>;
 export function portsForNode(node: GraphNode): NodePorts {
   const base = NODE_PORTS[node.type];
   if (node.type !== 'model') return base;
-  return { inputs: base.inputs, outputs: { result: node.data.output === 'video' ? 'video' : 'image' } };
+  return {
+    inputs: base.inputs,
+    outputs: { result: node.data.output === 'video' ? 'video' : 'image' },
+  };
 }
 
 export interface ConnectionCheck {
@@ -86,15 +89,21 @@ export interface ConnectionCheck {
   reason?: string;
 }
 
-export function checkConnection(nodes: readonly GraphNode[], edge: Omit<GraphEdge, 'id'>): ConnectionCheck {
+export function checkConnection(
+  nodes: readonly GraphNode[],
+  edge: Omit<GraphEdge, 'id'>,
+): ConnectionCheck {
   if (edge.source === edge.target) return { ok: false, reason: 'A node cannot connect to itself.' };
   const source = nodes.find((node) => node.id === edge.source);
   const target = nodes.find((node) => node.id === edge.target);
-  if (!source || !target) return { ok: false, reason: 'Connection references a node that does not exist.' };
+  if (!source || !target)
+    return { ok: false, reason: 'Connection references a node that does not exist.' };
   const out = portsForNode(source).outputs[edge.sourcePort];
   const input = portsForNode(target).inputs[edge.targetPort];
-  if (!out) return { ok: false, reason: `Node ${source.id} has no output port "${edge.sourcePort}".` };
-  if (!input) return { ok: false, reason: `Node ${target.id} has no input port "${edge.targetPort}".` };
+  if (!out)
+    return { ok: false, reason: `Node ${source.id} has no output port "${edge.sourcePort}".` };
+  if (!input)
+    return { ok: false, reason: `Node ${target.id} has no input port "${edge.targetPort}".` };
   if (!canConnectPorts(out, input)) {
     return { ok: false, reason: `Cannot connect ${out} to ${input}: incompatible port types.` };
   }
@@ -112,15 +121,22 @@ export const graphV2Schema = z
   .superRefine((graph, ctx) => {
     const ids = new Set<string>();
     for (const node of graph.nodes) {
-      if (ids.has(node.id)) ctx.addIssue({ code: 'custom', message: `Duplicate node id ${node.id}` });
+      if (ids.has(node.id))
+        ctx.addIssue({ code: 'custom', message: `Duplicate node id ${node.id}` });
       ids.add(node.id);
     }
     const edgeIds = new Set<string>();
     for (const edge of graph.edges) {
-      if (edgeIds.has(edge.id)) ctx.addIssue({ code: 'custom', message: `Duplicate edge id ${edge.id}` });
+      if (edgeIds.has(edge.id))
+        ctx.addIssue({ code: 'custom', message: `Duplicate edge id ${edge.id}` });
       edgeIds.add(edge.id);
       const check = checkConnection(graph.nodes, edge);
-      if (!check.ok) ctx.addIssue({ code: 'custom', message: check.reason ?? 'Invalid connection', path: ['edges'] });
+      if (!check.ok)
+        ctx.addIssue({
+          code: 'custom',
+          message: check.reason ?? 'Invalid connection',
+          path: ['edges'],
+        });
     }
   });
 export type CanvasGraph = z.infer<typeof graphV2Schema>;
@@ -129,8 +145,24 @@ export type CanvasGraph = z.infer<typeof graphV2Schema>;
 // exports can be migrated; nothing writes v1 anymore.
 const graphV1Schema = z.object({
   version: z.literal(1),
-  nodes: z.array(z.object({ id: z.string().min(1), type: nodeTypeSchema, x: z.number(), y: z.number(), data: z.record(z.string(), z.unknown()).default({}) })),
-  edges: z.array(z.object({ id: z.string().min(1), from: z.string().min(1), fromPort: z.string().min(1), to: z.string().min(1), toPort: z.string().min(1) })),
+  nodes: z.array(
+    z.object({
+      id: z.string().min(1),
+      type: nodeTypeSchema,
+      x: z.number(),
+      y: z.number(),
+      data: z.record(z.string(), z.unknown()).default({}),
+    }),
+  ),
+  edges: z.array(
+    z.object({
+      id: z.string().min(1),
+      from: z.string().min(1),
+      fromPort: z.string().min(1),
+      to: z.string().min(1),
+      toPort: z.string().min(1),
+    }),
+  ),
 });
 
 export class GraphVersionError extends Error {
@@ -148,10 +180,23 @@ export function migrateGraph(raw: unknown): CanvasGraph {
     const v1 = graphV1Schema.parse(raw);
     return graphV2Schema.parse({
       version: 2,
-      nodes: v1.nodes.map((node) => ({ id: node.id, type: node.type, position: { x: node.x, y: node.y }, data: node.data })),
-      edges: v1.edges.map((edge) => ({ id: edge.id, source: edge.from, sourcePort: edge.fromPort, target: edge.to, targetPort: edge.toPort })),
+      nodes: v1.nodes.map((node) => ({
+        id: node.id,
+        type: node.type,
+        position: { x: node.x, y: node.y },
+        data: node.data,
+      })),
+      edges: v1.edges.map((edge) => ({
+        id: edge.id,
+        source: edge.from,
+        sourcePort: edge.fromPort,
+        target: edge.to,
+        targetPort: edge.toPort,
+      })),
     });
   }
   if (version === 2) return graphV2Schema.parse(raw);
-  throw new GraphVersionError(`Unsupported graph version: ${String(version)}. Expected 1 or ${CURRENT_GRAPH_VERSION}.`);
+  throw new GraphVersionError(
+    `Unsupported graph version: ${String(version)}. Expected 1 or ${CURRENT_GRAPH_VERSION}.`,
+  );
 }

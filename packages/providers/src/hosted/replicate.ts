@@ -2,7 +2,13 @@ import { z } from 'zod';
 import type { Capability } from '@minkai/shared';
 import { ProviderError } from '../errors.js';
 import { requestJson, requestNoContent } from '../http.js';
-import type { GenerationRequest, ProviderCredentials, ProviderJobRef, ProviderModel, ProviderPollResult } from '../types.js';
+import type {
+  GenerationRequest,
+  ProviderCredentials,
+  ProviderJobRef,
+  ProviderModel,
+  ProviderPollResult,
+} from '../types.js';
 import { HostedProvider, type HostedOptions } from './base.js';
 
 const BASE = 'https://api.replicate.com/v1';
@@ -11,8 +17,16 @@ const BASE = 'https://api.replicate.com/v1';
 // POST /models/{owner}/{name}/predictions, GET /predictions/{id},
 // POST /predictions/{id}/cancel, statuses starting/processing/succeeded/failed/canceled.
 const MODELS: ProviderModel[] = [
-  { id: 'black-forest-labs/flux-schnell', name: 'FLUX.1 [schnell] (Replicate)', capability: 'text-to-image' },
-  { id: 'bytedance/seedance-1-pro', name: 'Seedance 1.0 Pro (Replicate)', capability: 'text-to-video' },
+  {
+    id: 'black-forest-labs/flux-schnell',
+    name: 'FLUX.1 [schnell] (Replicate)',
+    capability: 'text-to-image',
+  },
+  {
+    id: 'bytedance/seedance-1-pro',
+    name: 'Seedance 1.0 Pro (Replicate)',
+    capability: 'text-to-video',
+  },
 ];
 
 const predictionSchema = z.object({
@@ -28,7 +42,8 @@ function toDataUri(data: Uint8Array, mimeType: string): string {
 
 function outputUrls(output: unknown): string[] {
   if (typeof output === 'string') return [output];
-  if (Array.isArray(output)) return output.filter((item): item is string => typeof item === 'string');
+  if (Array.isArray(output))
+    return output.filter((item): item is string => typeof item === 'string');
   return [];
 }
 
@@ -81,16 +96,28 @@ export class ReplicateProvider extends HostedProvider {
     if (prediction.status === 'processing') return { status: 'running', progress: 0.5 };
     if (prediction.status === 'canceled') return { status: 'canceled' };
     if (prediction.status === 'failed') {
-      throw new ProviderError('invalid-input', prediction.error ?? 'Replicate prediction failed.', { retryable: false });
+      throw new ProviderError('invalid-input', prediction.error ?? 'Replicate prediction failed.', {
+        retryable: false,
+      });
     }
     const urls = outputUrls(prediction.output);
-    if (urls.length === 0) throw new ProviderError('provider-down', 'Replicate returned no output assets.');
+    if (urls.length === 0)
+      throw new ProviderError('provider-down', 'Replicate returned no output assets.');
     const kind = urls.some((url) => /\.(mp4|webm)(\?|$)/i.test(url)) ? 'video' : 'image';
-    const assets = await this.downloadAssets(kind, urls.map((url) => ({ url })));
-    return { status: 'succeeded', result: { assets, metadata: { provider: this.id, prediction_id: ref.jobId } } };
+    const assets = await this.downloadAssets(
+      kind,
+      urls.map((url) => ({ url })),
+    );
+    return {
+      status: 'succeeded',
+      result: { assets, metadata: { provider: this.id, prediction_id: ref.jobId } },
+    };
   }
 
   async cancel(ref: ProviderJobRef): Promise<void> {
-    await requestNoContent(`${this.baseUrl}/predictions/${ref.jobId}/cancel`, this.httpOptions({ method: 'POST' }));
+    await requestNoContent(
+      `${this.baseUrl}/predictions/${ref.jobId}/cancel`,
+      this.httpOptions({ method: 'POST' }),
+    );
   }
 }

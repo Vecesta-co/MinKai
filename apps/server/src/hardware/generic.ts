@@ -111,7 +111,8 @@ export async function readDiskFreeGb(
 ): Promise<number | null> {
   try {
     const entries = await si.fsSize();
-    const fold = platform === 'win32' ? (value: string) => value.toLowerCase() : (value: string) => value;
+    const fold =
+      platform === 'win32' ? (value: string) => value.toLowerCase() : (value: string) => value;
     // Resolve and normalize per the probed platform, not the host: a Windows
     // host must not prepend a drive letter to POSIX mount paths.
     const resolve = platform === 'win32' ? path.win32.resolve : path.posix.resolve;

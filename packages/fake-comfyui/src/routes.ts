@@ -8,7 +8,10 @@ const MAX_BODY_BYTES = 60 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const promptBodySchema = z.object({
-  prompt: z.record(z.string(), z.object({ class_type: z.string(), inputs: z.record(z.string(), z.unknown()).default({}) })),
+  prompt: z.record(
+    z.string(),
+    z.object({ class_type: z.string(), inputs: z.record(z.string(), z.unknown()).default({}) }),
+  ),
   client_id: z.string().optional(),
   prompt_id: z.string().optional(),
 });
@@ -32,7 +35,11 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 
 // Routes verified against the ComfyUI server (read only): /system_stats,
 // /object_info, /prompt, /history, /view, /upload/image, /interrupt, /queue.
-export async function handleRequest(server: FakeComfyServer, req: IncomingMessage, res: ServerResponse): Promise<void> {
+export async function handleRequest(
+  server: FakeComfyServer,
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname;
   const method = req.method ?? 'GET';
@@ -44,8 +51,22 @@ export async function handleRequest(server: FakeComfyServer, req: IncomingMessag
   if (method === 'GET' && path === '/system_stats') {
     server.log.push({ method, url: path });
     json(res, 200, {
-      system: { os: 'nt', comfyui_version: server.version, python_version: '3.12.0 (fake)', ram_total: 32 * 2 ** 30, ram_free: 16 * 2 ** 30 },
-      devices: [{ name: 'Fake GPU (24 GB)', type: 'cuda', index: 0, vram_total: 24 * 2 ** 30, vram_free: 20 * 2 ** 30 }],
+      system: {
+        os: 'nt',
+        comfyui_version: server.version,
+        python_version: '3.12.0 (fake)',
+        ram_total: 32 * 2 ** 30,
+        ram_free: 16 * 2 ** 30,
+      },
+      devices: [
+        {
+          name: 'Fake GPU (24 GB)',
+          type: 'cuda',
+          index: 0,
+          vram_total: 24 * 2 ** 30,
+          vram_free: 20 * 2 ** 30,
+        },
+      ],
     });
     return;
   }
@@ -68,14 +89,27 @@ export async function handleRequest(server: FakeComfyServer, req: IncomingMessag
     const body = promptBodySchema.safeParse(JSON.parse((await readBody(req)).toString('utf8')));
     server.log.push({ method, url: path, body: body.success ? body.data : undefined });
     if (!body.success) {
-      json(res, 400, { error: { type: 'invalid_json', message: 'Invalid prompt body', details: '', extra_info: {} }, node_errors: {} });
+      json(res, 400, {
+        error: {
+          type: 'invalid_json',
+          message: 'Invalid prompt body',
+          details: '',
+          extra_info: {},
+        },
+        node_errors: {},
+      });
       return;
     }
     const graph: Record<string, GraphNode> = body.data.prompt;
     const nodeErrors = validatePrompt(graph, server.objectInfo());
     if (Object.keys(nodeErrors).length > 0) {
       json(res, 400, {
-        error: { type: 'prompt_outputs_failed_validation', message: 'Prompt outputs failed validation', details: '', extra_info: {} },
+        error: {
+          type: 'prompt_outputs_failed_validation',
+          message: 'Prompt outputs failed validation',
+          details: '',
+          extra_info: {},
+        },
         node_errors: nodeErrors,
       });
       return;
@@ -84,7 +118,12 @@ export async function handleRequest(server: FakeComfyServer, req: IncomingMessag
     if (promptId === undefined) promptId = randomUUID();
     else if (!UUID.test(promptId)) {
       json(res, 400, {
-        error: { type: 'invalid_prompt_id', message: 'prompt_id must be a valid UUID', details: '', extra_info: {} },
+        error: {
+          type: 'invalid_prompt_id',
+          message: 'prompt_id must be a valid UUID',
+          details: '',
+          extra_info: {},
+        },
         node_errors: {},
       });
       return;
@@ -113,7 +152,11 @@ export async function handleRequest(server: FakeComfyServer, req: IncomingMessag
       json(res, 404, { error: 'not found' });
       return;
     }
-    const mime = filename.endsWith('.webm') ? 'video/webm' : filename.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+    const mime = filename.endsWith('.webm')
+      ? 'video/webm'
+      : filename.endsWith('.png')
+        ? 'image/png'
+        : 'application/octet-stream';
     res.writeHead(200, { 'content-type': mime });
     res.end(Buffer.from(bytes));
     return;
@@ -149,7 +192,10 @@ export async function handleRequest(server: FakeComfyServer, req: IncomingMessag
   }
 
   if (method === 'POST' && path === '/queue') {
-    const body = JSON.parse((await readBody(req)).toString('utf8')) as { delete?: string[]; clear?: boolean };
+    const body = JSON.parse((await readBody(req)).toString('utf8')) as {
+      delete?: string[];
+      clear?: boolean;
+    };
     server.log.push({ method, url: path, body });
     if (body.clear) server.deleteQueued(server.pending.map((run) => run.promptId));
     if (body.delete) server.deleteQueued(body.delete);

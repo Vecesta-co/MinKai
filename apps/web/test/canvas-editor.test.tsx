@@ -16,26 +16,31 @@ interface Call {
 
 function stubProjectApi(saveStatus: 200 | 409): Call[] {
   const calls: Call[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const method = init?.method ?? 'GET';
-    const body = typeof init?.body === 'string'
-      ? JSON.parse(init.body) as Record<string, unknown>
-      : {};
-    calls.push({ url, method, body });
-    const json = (data: unknown, status = 200): Response =>
-      new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const body =
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+      calls.push({ url, method, body });
+      const json = (data: unknown, status = 200): Response =>
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
 
-    if (url === '/api/bootstrap') return json({ token: 'test-token' });
-    if (url === `/api/projects/${PROJECT.id}` && method === 'GET') return json(PROJECT);
-    if (url === `/api/projects/${PROJECT.id}` && method === 'PUT') {
-      if (saveStatus === 409) {
-        return json({ error: { code: 'REVISION_CONFLICT', message: 'stale revision' } }, 409);
+      if (url === '/api/bootstrap') return json({ token: 'test-token' });
+      if (url === `/api/projects/${PROJECT.id}` && method === 'GET') return json(PROJECT);
+      if (url === `/api/projects/${PROJECT.id}` && method === 'PUT') {
+        if (saveStatus === 409) {
+          return json({ error: { code: 'REVISION_CONFLICT', message: 'stale revision' } }, 409);
+        }
+        return json({ ...PROJECT, revision: 1, graph: body.graph });
       }
-      return json({ ...PROJECT, revision: 1, graph: body.graph });
-    }
-    return json({ error: { code: 'NOT_FOUND', message: `Unexpected request: ${url}` } }, 404);
-  }));
+      return json({ error: { code: 'NOT_FOUND', message: `Unexpected request: ${url}` } }, 404);
+    }),
+  );
   return calls;
 }
 

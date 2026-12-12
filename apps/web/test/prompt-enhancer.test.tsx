@@ -7,7 +7,11 @@ import { stubDomApis } from './dom-setup';
 
 stubDomApis();
 
-const RESULT = { original: 'a cat', enhanced: 'a majestic cat sitting in cinematic light', model: 'llama3' };
+const RESULT = {
+  original: 'a cat',
+  enhanced: 'a majestic cat sitting in cinematic light',
+  model: 'llama3',
+};
 
 interface FetchCall {
   url: string;
@@ -24,9 +28,17 @@ function stubApi(response: { status?: number; body: unknown }) {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      state.calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+      state.calls.push({
+        url,
+        method,
+        body,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+      });
       const json = (data: unknown, statusCode = 200): Response =>
-        new Response(JSON.stringify(data), { status: statusCode, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status: statusCode,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
       if (url === '/api/llm/enhance') return json(response.body, response.status ?? 200);
       return json({ error: { code: 'NOT_FOUND', message: `Unexpected request: ${url}` } }, 404);
@@ -83,12 +95,17 @@ describe('PromptEnhancer', () => {
   it('disables the action for an empty prompt and never calls the API', async () => {
     const state = stubApi({ body: RESULT });
     renderEnhancer('   ');
-    expect((screen.getByRole('button', { name: 'Enhance prompt' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Enhance prompt' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(state.calls.some((c) => c.url === '/api/llm/enhance')).toBe(false);
   });
 
   it('surfaces a plain-language error when the helper fails', async () => {
-    stubApi({ status: 400, body: { error: { code: 'invalid-input', message: 'No model configured' } } });
+    stubApi({
+      status: 400,
+      body: { error: { code: 'invalid-input', message: 'No model configured' } },
+    });
     renderEnhancer('a cat');
     fireEvent.click(screen.getByRole('button', { name: 'Enhance prompt' }));
     const alert = await screen.findByRole('alert');

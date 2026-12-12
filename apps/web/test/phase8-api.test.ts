@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPhase8ApiClient } from '../src/lib/phase8-api';
 
 function stubJson(body: unknown, status = 200): ReturnType<typeof vi.fn> {
-  const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  }));
+  const fetchMock = vi.fn().mockResolvedValueOnce(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -16,9 +18,12 @@ afterEach(() => {
 
 describe('phase 8 API client', () => {
   it('bootstraps a token and starts an App run with validated values', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ token: 'app-token' }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ appId: 'demo-app', runId: 'r1' }), { status: 202 }));
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ appId: 'demo-app', runId: 'r1' }), { status: 202 }),
+      );
     vi.stubGlobal('fetch', fetchMock);
     const accepted = await createPhase8ApiClient().runApp('demo-app', { prompt: 'A lantern' });
     expect(accepted).toEqual({ appId: 'demo-app', runId: 'r1' });
@@ -53,7 +58,9 @@ describe('phase 8 API client', () => {
     const text = '{"version":1,"presets":[]}\n';
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response(text, { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    expect(await createPhase8ApiClient().exportPresets({ q: 'lantern', favorite: 'true' })).toBe(text);
+    expect(await createPhase8ApiClient().exportPresets({ q: 'lantern', favorite: 'true' })).toBe(
+      text,
+    );
     expect(fetchMock).toHaveBeenCalledWith('/api/presets/export?q=lantern&favorite=true', {
       method: 'GET',
       headers: {},

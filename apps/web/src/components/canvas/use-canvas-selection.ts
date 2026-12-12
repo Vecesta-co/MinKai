@@ -1,16 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type { CanvasGraph } from '@minkai/shared';
-import {
-  copySelection as copySubgraph,
-  pasteClipboard,
-  type Clipboard,
-} from './clipboard';
-import {
-  disconnect,
-  removeNodes,
-  type CanvasFlowEdge,
-  type CanvasFlowNode,
-} from './graph-state';
+import { copySelection as copySubgraph, pasteClipboard, type Clipboard } from './clipboard';
+import { disconnect, removeNodes, type CanvasFlowEdge, type CanvasFlowNode } from './graph-state';
 
 export interface CanvasSelectionOptions {
   isRunning: boolean;
@@ -47,9 +38,13 @@ export function useCanvasSelection({
     if (!graph) return false;
     // Removing nodes also drops their incident edges; explicitly selected edges
     // are removed on top so a mixed selection is still one history entry.
-    let next = selectedNodes.length > 0
-      ? removeNodes(graph, selectedNodes.map((node) => node.id))
-      : graph;
+    let next =
+      selectedNodes.length > 0
+        ? removeNodes(
+            graph,
+            selectedNodes.map((node) => node.id),
+          )
+        : graph;
     for (const edge of selectedEdges) next = disconnect(next, edge.id);
     return commit(next);
   }, [commit, currentGraph, edgesRef, isRunning, nodesRef]);

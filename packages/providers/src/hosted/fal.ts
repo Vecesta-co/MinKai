@@ -2,7 +2,13 @@ import { z } from 'zod';
 import type { Capability } from '@minkai/shared';
 import { ProviderError } from '../errors.js';
 import { requestJson, requestNoContent } from '../http.js';
-import type { GenerationRequest, ProviderCredentials, ProviderJobRef, ProviderModel, ProviderPollResult } from '../types.js';
+import type {
+  GenerationRequest,
+  ProviderCredentials,
+  ProviderJobRef,
+  ProviderModel,
+  ProviderPollResult,
+} from '../types.js';
 import { HostedProvider, type HostedOptions } from './base.js';
 
 const BASE = 'https://queue.fal.run';
@@ -22,7 +28,15 @@ const statusSchema = z.object({
   response_url: z.string().optional(),
 });
 const resultSchema = z.object({
-  images: z.array(z.object({ url: z.string().min(1), width: z.number().optional(), height: z.number().optional() })).min(1),
+  images: z
+    .array(
+      z.object({
+        url: z.string().min(1),
+        width: z.number().optional(),
+        height: z.number().optional(),
+      }),
+    )
+    .min(1),
 });
 
 const IMAGE_SIZE: Record<string, string> = {
@@ -63,8 +77,10 @@ export class FalProvider extends HostedProvider {
     }
     const params = request.params;
     const body: Record<string, unknown> = { prompt: request.prompt };
-    if (typeof params.aspect_ratio === 'string') body.image_size = IMAGE_SIZE[params.aspect_ratio] ?? 'square_hd';
-    if (typeof params.enable_safety_checker === 'boolean') body.enable_safety_checker = params.enable_safety_checker;
+    if (typeof params.aspect_ratio === 'string')
+      body.image_size = IMAGE_SIZE[params.aspect_ratio] ?? 'square_hd';
+    if (typeof params.enable_safety_checker === 'boolean')
+      body.enable_safety_checker = params.enable_safety_checker;
     if (typeof params.output_format === 'string') body.output_format = params.output_format;
     if (request.seed !== undefined) body.seed = request.seed;
     const submitted = await requestJson(
@@ -90,7 +106,10 @@ export class FalProvider extends HostedProvider {
       this.httpOptions(),
     );
     const assets = await this.downloadAssets('image', result.images);
-    return { status: 'succeeded', result: { assets, metadata: { provider: this.id, request_id: request } } };
+    return {
+      status: 'succeeded',
+      result: { assets, metadata: { provider: this.id, request_id: request } },
+    };
   }
 
   async cancel(ref: ProviderJobRef): Promise<void> {

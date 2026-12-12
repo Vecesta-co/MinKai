@@ -2,7 +2,13 @@ import { Sparkles } from 'lucide-react';
 import type { StudioMode } from '@/lib/studio-settings';
 import { ModeTabs } from './mode-tabs';
 
-export function StudioHeader({ mode, onMode }: { mode: StudioMode; onMode: (mode: StudioMode) => void }) {
+export function StudioHeader({
+  mode,
+  onMode,
+}: {
+  mode: StudioMode;
+  onMode: (mode: StudioMode) => void;
+}) {
   return (
     <header className="studio-hero relative overflow-hidden rounded-2xl border p-6 md:p-8">
       <div aria-hidden className="studio-aurora pointer-events-none absolute inset-0" />
@@ -13,8 +19,8 @@ export function StudioHeader({ mode, onMode }: { mode: StudioMode; onMode: (mode
           </span>
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Studio</h2>
           <p className="max-w-xl text-sm text-muted-foreground">
-            Pick a model, describe your idea, and generate. Demo mode runs instantly with zero keys — add a
-            provider whenever you are ready to go live.
+            Pick a model, describe your idea, and generate. Demo mode runs instantly with zero keys
+            — add a provider whenever you are ready to go live.
           </p>
         </div>
         <ModeTabs mode={mode} onChange={onMode} />

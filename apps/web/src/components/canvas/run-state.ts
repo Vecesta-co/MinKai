@@ -1,8 +1,4 @@
-import {
-  appNodeStatusSchema,
-  appNodeValueSchema,
-  type AppRunResult,
-} from '@minkai/shared';
+import { appNodeStatusSchema, appNodeValueSchema, type AppRunResult } from '@minkai/shared';
 import { z } from 'zod';
 
 // The server's canvas stream name is `canvas-node`; the payload is this shape.

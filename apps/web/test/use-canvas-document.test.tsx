@@ -29,9 +29,7 @@ function chain(): CanvasGraph {
 function setup(isRunning = false) {
   const graphRef = { current: emptyGraph() };
   const onCommit = vi.fn();
-  const hook = renderHook(() =>
-    useCanvasDocument({ isRunning, graphRef, onCommit }),
-  );
+  const hook = renderHook(() => useCanvasDocument({ isRunning, graphRef, onCommit }));
   return { ...hook, graphRef, onCommit };
 }
 
@@ -82,7 +80,9 @@ describe('useCanvasDocument', () => {
     );
     const target = moved.find((node) => node.id === 'prompt');
     if (!target) throw new Error('prompt node missing');
-    act(() => result.current.onNodeDragStart(new MouseEvent('dragstart'), target, result.current.nodes));
+    act(() =>
+      result.current.onNodeDragStart(new MouseEvent('dragstart'), target, result.current.nodes),
+    );
     // React Flow's drag-stop payload lists only the nodes that moved, not the
     // whole graph; the hook must still commit a complete, valid document.
     act(() => result.current.onNodeDragStop(new MouseEvent('dragstop'), target, [target]));

@@ -1,5 +1,10 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { graphV2Schema, projectDocumentSchema, type CanvasGraph, type ProjectDocument } from '@minkai/shared';
+import {
+  graphV2Schema,
+  projectDocumentSchema,
+  type CanvasGraph,
+  type ProjectDocument,
+} from '@minkai/shared';
 import type { Db } from '../db/index.js';
 import { projects } from '../db/schema.js';
 
@@ -68,7 +73,10 @@ export class ProjectStore {
   }
 
   async delete(id: string): Promise<boolean> {
-    const rows = await this.db.delete(projects).where(eq(projects.id, id)).returning({ id: projects.id });
+    const rows = await this.db
+      .delete(projects)
+      .where(eq(projects.id, id))
+      .returning({ id: projects.id });
     return rows.length > 0;
   }
 

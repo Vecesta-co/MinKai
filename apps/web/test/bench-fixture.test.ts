@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { graphV2Schema } from '@minkai/shared';
-import {
-  BENCH_DEFAULT_NODES,
-  generateGraphV2,
-} from '../src/components/canvas/bench/bench-fixture';
+import { BENCH_DEFAULT_NODES, generateGraphV2 } from '../src/components/canvas/bench/bench-fixture';
 
 describe('bench fixture', () => {
   it('generates a deterministic 200-node graph with typed fan-out', () => {

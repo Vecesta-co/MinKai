@@ -12,10 +12,20 @@ const HIGGSFIELD_KEY = process.env.HIGGSFIELD_API_KEY?.trim();
 const BUDGET_MS = 180_000;
 
 function imageRequest(modelId: string): GenerationRequest {
-  return { capability: 'text-to-image', modelId, prompt: 'a red maple leaf on white paper', params: { aspect_ratio: '1:1' }, inputs: [], seed: 7 };
+  return {
+    capability: 'text-to-image',
+    modelId,
+    prompt: 'a red maple leaf on white paper',
+    params: { aspect_ratio: '1:1' },
+    inputs: [],
+    seed: 7,
+  };
 }
 
-async function runToCompletion(provider: Provider, request: GenerationRequest): Promise<Extract<ProviderPollResult, { status: 'succeeded' }>> {
+async function runToCompletion(
+  provider: Provider,
+  request: GenerationRequest,
+): Promise<Extract<ProviderPollResult, { status: 'succeeded' }>> {
   const ref = await provider.submit(request);
   const deadline = Date.now() + BUDGET_MS;
   try {
@@ -33,28 +43,43 @@ async function runToCompletion(provider: Provider, request: GenerationRequest): 
 }
 
 describe.skipIf(!FAL_KEY)('fal.ai live', () => {
-  it('generates a real image end to end', async () => {
-    const provider = new FalProvider({ apiKey: FAL_KEY });
-    const result = await runToCompletion(provider, imageRequest('fal-ai/flux/schnell'));
-    expect(result.result.assets.length).toBeGreaterThan(0);
-    expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
-  }, BUDGET_MS + 10_000);
+  it(
+    'generates a real image end to end',
+    async () => {
+      const provider = new FalProvider({ apiKey: FAL_KEY });
+      const result = await runToCompletion(provider, imageRequest('fal-ai/flux/schnell'));
+      expect(result.result.assets.length).toBeGreaterThan(0);
+      expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
+    },
+    BUDGET_MS + 10_000,
+  );
 });
 
 describe.skipIf(!REPLICATE_KEY)('Replicate live', () => {
-  it('generates a real image end to end', async () => {
-    const provider = new ReplicateProvider({ apiKey: REPLICATE_KEY });
-    const result = await runToCompletion(provider, imageRequest('black-forest-labs/flux-schnell'));
-    expect(result.result.assets.length).toBeGreaterThan(0);
-    expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
-  }, BUDGET_MS + 10_000);
+  it(
+    'generates a real image end to end',
+    async () => {
+      const provider = new ReplicateProvider({ apiKey: REPLICATE_KEY });
+      const result = await runToCompletion(
+        provider,
+        imageRequest('black-forest-labs/flux-schnell'),
+      );
+      expect(result.result.assets.length).toBeGreaterThan(0);
+      expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
+    },
+    BUDGET_MS + 10_000,
+  );
 });
 
 describe.skipIf(!HIGGSFIELD_KEY)('Higgsfield live', () => {
-  it('generates a real image end to end', async () => {
-    const provider = new HiggsfieldProvider({ apiKey: HIGGSFIELD_KEY });
-    const result = await runToCompletion(provider, imageRequest('soul-styles'));
-    expect(result.result.assets.length).toBeGreaterThan(0);
-    expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
-  }, BUDGET_MS + 10_000);
+  it(
+    'generates a real image end to end',
+    async () => {
+      const provider = new HiggsfieldProvider({ apiKey: HIGGSFIELD_KEY });
+      const result = await runToCompletion(provider, imageRequest('soul-styles'));
+      expect(result.result.assets.length).toBeGreaterThan(0);
+      expect(result.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
+    },
+    BUDGET_MS + 10_000,
+  );
 });

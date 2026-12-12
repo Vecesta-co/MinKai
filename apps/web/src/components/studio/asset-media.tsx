@@ -28,7 +28,9 @@ export function AssetMedia({
     );
   }
   if (asset.kind === 'audio') {
-    return <audio src={file} className={className} controls={variant === 'full'} preload="metadata" />;
+    return (
+      <audio src={file} className={className} controls={variant === 'full'} preload="metadata" />
+    );
   }
   const src = variant === 'full' ? file : `/api/assets/${asset.id}/thumbnail`;
   return (

@@ -52,7 +52,8 @@ export function createAmdProbe(run: CommandRunner): Probe {
       const result = await run('rocm-smi', QUERY_ARGS);
       if (!result.ok) return { ok: false, reason: result.reason };
       const gpus = parseRocmJson(result.stdout);
-      if (gpus.length === 0) return { ok: false, reason: 'no valid GPU entries in rocm-smi output' };
+      if (gpus.length === 0)
+        return { ok: false, reason: 'no valid GPU entries in rocm-smi output' };
       return { ok: true, gpus };
     },
   };

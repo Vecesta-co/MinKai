@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { getTemplate, type WorkflowTemplate } from '@minkai/workflows';
 import { historyOutcome, mimeForFile } from '../src/comfyui/outputs.js';
 import { applyResolvedModels, preflight } from '../src/comfyui/preflight.js';
-import { comboOptions, historyEntrySchema, parseWsEvent, type ComfyEvent, type ObjectInfo } from '../src/comfyui/schemas.js';
+import {
+  comboOptions,
+  historyEntrySchema,
+  parseWsEvent,
+  type ComfyEvent,
+  type ObjectInfo,
+} from '../src/comfyui/schemas.js';
 import { initialState, progressOf, PromptTracker, reduce } from '../src/comfyui/tracker.js';
 
 function need(id: string): WorkflowTemplate {
@@ -28,11 +34,15 @@ const event = (type: string, data: Record<string, unknown>): ComfyEvent => {
 
 describe('comboOptions', () => {
   it('reads the classic [[options], config] shape', () => {
-    expect(comboOptions(classicInfo(['a.safetensors']), 'CheckpointLoaderSimple', 'ckpt_name')).toEqual(['a.safetensors']);
+    expect(
+      comboOptions(classicInfo(['a.safetensors']), 'CheckpointLoaderSimple', 'ckpt_name'),
+    ).toEqual(['a.safetensors']);
   });
 
   it('reads the V3 ["COMBO", {options}] shape', () => {
-    const info: ObjectInfo = { VAELoader: { input: { required: { vae_name: ['COMBO', { options: ['v.safetensors'] }] } } } };
+    const info: ObjectInfo = {
+      VAELoader: { input: { required: { vae_name: ['COMBO', { options: ['v.safetensors'] }] } } },
+    };
     expect(comboOptions(info, 'VAELoader', 'vae_name')).toEqual(['v.safetensors']);
   });
 
@@ -67,7 +77,9 @@ describe('preflight', () => {
         path: 'ComfyUI/models/checkpoints/',
       }),
     ]);
-    expect(result.message).toContain('Missing model file v1-5-pruned-emaonly-fp16.safetensors: place it in ComfyUI/models/checkpoints/');
+    expect(result.message).toContain(
+      'Missing model file v1-5-pruned-emaonly-fp16.safetensors: place it in ComfyUI/models/checkpoints/',
+    );
     expect(result.message).toContain('Download it from https://');
     expect(result.message).toContain('MinKai never downloads model weights');
   });
@@ -76,7 +88,12 @@ describe('preflight', () => {
     const info: ObjectInfo = { CLIPTextEncode: { input: { required: {} } } };
     const result = preflight(T2V, info);
     expect(result.missingNodes).toEqual(
-      expect.arrayContaining(['UNETLoader', 'Wan22ImageToVideoLatent', 'SaveWEBM', 'ModelSamplingSD3']),
+      expect.arrayContaining([
+        'UNETLoader',
+        'Wan22ImageToVideoLatent',
+        'SaveWEBM',
+        'ModelSamplingSD3',
+      ]),
     );
     expect(result.missingNodes).not.toContain('CLIPTextEncode');
     expect(result.missingModels).toEqual([]);
@@ -114,14 +131,21 @@ describe('WebSocket events', () => {
   });
 
   it('treats the legacy executing:null as completion', () => {
-    const state = reduce(reduce(initialState(1), event('executing', { node: '1' })), event('executing', { node: null }));
+    const state = reduce(
+      reduce(initialState(1), event('executing', { node: '1' })),
+      event('executing', { node: null }),
+    );
     expect(state.phase).toBe('succeeded');
   });
 
   it('turns execution_error into an actionable message and stays terminal', () => {
     const failed = reduce(
       initialState(2),
-      event('execution_error', { node_id: '5', node_type: 'KSampler', exception_message: 'CUDA out of memory' }),
+      event('execution_error', {
+        node_id: '5',
+        node_type: 'KSampler',
+        exception_message: 'CUDA out of memory',
+      }),
     );
     expect(failed.error?.message).toBe('ComfyUI failed in node 5 (KSampler): CUDA out of memory');
     expect(reduce(failed, event('execution_success', {}))).toBe(failed);
@@ -152,19 +176,35 @@ describe('history outcome', () => {
   const entry = (status: unknown) => historyEntrySchema.parse({ outputs: {}, status });
 
   it('maps success, interrupt and error from status.messages', () => {
-    expect(historyOutcome(entry({ status_str: 'success', completed: true, messages: [] })).phase).toBe('succeeded');
     expect(
-      historyOutcome(entry({ status_str: 'error', completed: false, messages: [['execution_interrupted', { prompt_id: 'p1' }]] }))
-        .phase,
+      historyOutcome(entry({ status_str: 'success', completed: true, messages: [] })).phase,
+    ).toBe('succeeded');
+    expect(
+      historyOutcome(
+        entry({
+          status_str: 'error',
+          completed: false,
+          messages: [['execution_interrupted', { prompt_id: 'p1' }]],
+        }),
+      ).phase,
     ).toBe('interrupted');
     const failed = historyOutcome(
       entry({
         status_str: 'error',
         completed: false,
-        messages: [['execution_error', { node_id: '3', node_type: 'VAEDecode', exception_message: 'boom' }]],
+        messages: [
+          ['execution_error', { node_id: '3', node_type: 'VAEDecode', exception_message: 'boom' }],
+        ],
       }),
     );
-    expect(failed).toEqual({ phase: 'failed', error: { message: 'ComfyUI failed in node 3 (VAEDecode): boom', nodeId: '3', nodeType: 'VAEDecode' } });
+    expect(failed).toEqual({
+      phase: 'failed',
+      error: {
+        message: 'ComfyUI failed in node 3 (VAEDecode): boom',
+        nodeId: '3',
+        nodeType: 'VAEDecode',
+      },
+    });
   });
 
   it('maps output files to storable MIME types only', () => {

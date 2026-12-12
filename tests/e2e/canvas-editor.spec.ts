@@ -8,12 +8,16 @@ import { skipWelcome } from './helpers/navigation';
 const projectResponseSchema = z.object({
   id: z.string().min(1),
   revision: z.number().int().nonnegative(),
-  graph: z.object({
-    nodes: z.array(z.object({
-      id: z.string().min(1),
-      position: z.object({ x: z.number(), y: z.number() }),
-    })),
-  }).nullable(),
+  graph: z
+    .object({
+      nodes: z.array(
+        z.object({
+          id: z.string().min(1),
+          position: z.object({ x: z.number(), y: z.number() }),
+        }),
+      ),
+    })
+    .nullable(),
 });
 
 const GRAPH = {

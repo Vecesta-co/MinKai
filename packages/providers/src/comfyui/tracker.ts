@@ -21,7 +21,15 @@ export interface PromptState {
 }
 
 export function initialState(nodesTotal: number): PromptState {
-  return { phase: 'queued', nodesTotal, done: new Set(), currentNode: null, nodeFraction: 0, error: null, stale: false };
+  return {
+    phase: 'queued',
+    nodesTotal,
+    done: new Set(),
+    currentNode: null,
+    nodeFraction: 0,
+    error: null,
+    stale: false,
+  };
 }
 
 export function isTerminal(phase: PromptPhase): boolean {
@@ -47,7 +55,12 @@ export function reduce(state: PromptState, event: ComfyEvent): PromptState {
     case 'executing':
       // A null node is the legacy "prompt finished" signal.
       if (event.data.node === null) {
-        return { ...live, phase: 'succeeded', done: withDone(state, [state.currentNode]), currentNode: null };
+        return {
+          ...live,
+          phase: 'succeeded',
+          done: withDone(state, [state.currentNode]),
+          currentNode: null,
+        };
       }
       return {
         ...live,
@@ -57,7 +70,8 @@ export function reduce(state: PromptState, event: ComfyEvent): PromptState {
         nodeFraction: state.currentNode === event.data.node ? state.nodeFraction : 0,
       };
     case 'progress': {
-      const fraction = event.data.max > 0 ? Math.min(1, Math.max(0, event.data.value / event.data.max)) : 0;
+      const fraction =
+        event.data.max > 0 ? Math.min(1, Math.max(0, event.data.value / event.data.max)) : 0;
       return { ...live, phase: 'running', nodeFraction: fraction };
     }
     case 'executed':
@@ -83,7 +97,8 @@ export function reduce(state: PromptState, event: ComfyEvent): PromptState {
 // Capped below 1 so the bar only completes once outputs are actually stored.
 export function progressOf(state: PromptState): number {
   if (state.nodesTotal <= 0) return 0;
-  const current = state.currentNode !== null && !state.done.has(state.currentNode) ? state.nodeFraction : 0;
+  const current =
+    state.currentNode !== null && !state.done.has(state.currentNode) ? state.nodeFraction : 0;
   return Math.min(0.99, (state.done.size + current) / state.nodesTotal);
 }
 
@@ -122,7 +137,8 @@ export class PromptTracker {
 
   settle(promptId: string, phase: PromptPhase, error: PromptError | null = null): void {
     const state = this.states.get(promptId);
-    if (state) this.states.set(promptId, { ...state, phase, error, stale: false, currentNode: null });
+    if (state)
+      this.states.set(promptId, { ...state, phase, error, stale: false, currentNode: null });
   }
 
   forget(promptId: string): void {

@@ -60,7 +60,11 @@ export function MemoryCard({ memory }: { memory: HardwareProfile['memory'] }) {
         <CardTitle>Memory</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <UsageBar label="RAM used" usedGb={memory.totalGb - memory.freeGb} totalGb={memory.totalGb} />
+        <UsageBar
+          label="RAM used"
+          usedGb={memory.totalGb - memory.freeGb}
+          totalGb={memory.totalGb}
+        />
         <p className="text-xs text-muted-foreground">{formatGb(memory.freeGb)} free right now</p>
       </CardContent>
     </Card>
@@ -87,7 +91,9 @@ export function GpuCard({ gpu }: { gpu: Gpu }) {
         ) : (
           <p className="text-sm">
             {formatGb(gpu.vramTotalGb)} VRAM
-            {gpu.unifiedMemory ? ' (estimated, shared with system RAM)' : ' — free VRAM not reported'}
+            {gpu.unifiedMemory
+              ? ' (estimated, shared with system RAM)'
+              : ' — free VRAM not reported'}
           </p>
         )}
         <dl className="flex flex-col gap-2">

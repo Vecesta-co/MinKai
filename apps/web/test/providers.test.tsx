@@ -63,9 +63,17 @@ function stubApi() {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      state.calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+      state.calls.push({
+        url,
+        method,
+        body,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+      });
       const json = (data: unknown, status = 200): Response =>
-        new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+        new Response(JSON.stringify(data), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
       if (url === '/api/bootstrap') return json({ token: 'test-token' });
       if (url === '/api/providers') return json(buildProviders(state.keys));
       const keyMatch = /^\/api\/providers\/([^/]+)\/key$/.exec(url);
@@ -116,7 +124,9 @@ describe('ProvidersPage', () => {
     await screen.findByRole('heading', { name: 'Providers' });
     expect(within(card('Mock Hosted API')).getByText('Needs key')).toBeDefined();
     expect(within(card('Mock Local (ComfyUI-style)')).getByText('Ready')).toBeDefined();
-    expect(within(card('Mock Local (ComfyUI-style)')).getByText(/no API key needed/i)).toBeDefined();
+    expect(
+      within(card('Mock Local (ComfyUI-style)')).getByText(/no API key needed/i),
+    ).toBeDefined();
   });
 
   it('saves a key write-only: sends the token, then shows only the last 4', async () => {
@@ -129,7 +139,9 @@ describe('ProvidersPage', () => {
     fireEvent.click(within(hosted).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
-      const post = state.calls.find((c) => c.url === '/api/providers/mock-hosted/key' && c.method === 'POST');
+      const post = state.calls.find(
+        (c) => c.url === '/api/providers/mock-hosted/key' && c.method === 'POST',
+      );
       expect(post?.body).toEqual({ apiKey: 'mock-super-secret-abcd' });
       expect(post?.headers['x-session-token']).toBe('test-token');
     });
@@ -149,7 +161,9 @@ describe('ProvidersPage', () => {
     const hosted = card('Mock Hosted API');
     fireEvent.click(await within(hosted).findByRole('button', { name: 'Test connection' }));
     await waitFor(() => {
-      expect(state.calls.some((c) => c.url === '/api/providers/mock-hosted/test' && c.method === 'POST')).toBe(true);
+      expect(
+        state.calls.some((c) => c.url === '/api/providers/mock-hosted/test' && c.method === 'POST'),
+      ).toBe(true);
     });
     expect(await within(card('Mock Hosted API')).findByText('Rejected key')).toBeDefined();
   });
@@ -162,7 +176,11 @@ describe('ProvidersPage', () => {
     const hosted = card('Mock Hosted API');
     fireEvent.click(await within(hosted).findByRole('button', { name: 'Remove' }));
     await waitFor(() => {
-      expect(state.calls.some((c) => c.url === '/api/providers/mock-hosted/key' && c.method === 'DELETE')).toBe(true);
+      expect(
+        state.calls.some(
+          (c) => c.url === '/api/providers/mock-hosted/key' && c.method === 'DELETE',
+        ),
+      ).toBe(true);
     });
     await waitFor(() => {
       expect(within(card('Mock Hosted API')).getByText('Needs key')).toBeDefined();
@@ -172,7 +190,12 @@ describe('ProvidersPage', () => {
   it('shows an error state with a retry button when loading fails', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'vault exploded' } }), { status: 500 })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'vault exploded' } }), {
+            status: 500,
+          }),
+      ),
     );
     renderPage();
     const alert = await screen.findByRole('alert');

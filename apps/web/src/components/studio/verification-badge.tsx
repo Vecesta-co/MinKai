@@ -14,7 +14,8 @@ const TITLES: Record<ProviderVerification, string> = {
 };
 
 export function VerificationBadge({ verification }: { verification: ProviderVerification }) {
-  const variant = verification === 'live' ? 'default' : verification === 'contract' ? 'outline' : 'secondary';
+  const variant =
+    verification === 'live' ? 'default' : verification === 'contract' ? 'outline' : 'secondary';
   return (
     <Badge variant={variant} title={TITLES[verification]}>
       {LABELS[verification]}

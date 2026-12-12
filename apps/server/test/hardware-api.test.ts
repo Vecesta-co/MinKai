@@ -59,12 +59,20 @@ async function start(): Promise<{ calls: { base: number; live: number } }> {
 describe('GET /api/system/profile', () => {
   it('returns a schema-valid profile and caches it for 30 s', async () => {
     const { calls } = await start();
-    const first = await ctx!.app.inject({ method: 'GET', url: '/api/system/profile', headers: HOST });
+    const first = await ctx!.app.inject({
+      method: 'GET',
+      url: '/api/system/profile',
+      headers: HOST,
+    });
     expect(first.statusCode).toBe(200);
     const profile = hardwareProfileSchema.parse(first.json());
     expect(profile.tier).toBe('high');
     expect(profile.gpus[0]?.source).toBe('nvidia-smi');
-    const second = await ctx!.app.inject({ method: 'GET', url: '/api/system/profile', headers: HOST });
+    const second = await ctx!.app.inject({
+      method: 'GET',
+      url: '/api/system/profile',
+      headers: HOST,
+    });
     expect(second.statusCode).toBe(200);
     expect(calls.base).toBe(1);
   });
@@ -73,7 +81,11 @@ describe('GET /api/system/profile', () => {
 describe('POST /api/system/refresh', () => {
   it('requires the session token and bypasses the cache', async () => {
     const { calls } = await start();
-    const denied = await ctx!.app.inject({ method: 'POST', url: '/api/system/refresh', headers: HOST });
+    const denied = await ctx!.app.inject({
+      method: 'POST',
+      url: '/api/system/refresh',
+      headers: HOST,
+    });
     expect(denied.statusCode).toBe(401);
     await ctx!.app.inject({ method: 'GET', url: '/api/system/profile', headers: HOST });
     const res = await ctx!.app.inject({
@@ -90,7 +102,11 @@ describe('POST /api/system/refresh', () => {
 describe('hardware override', () => {
   it('round-trips through settings and changes the profile', async () => {
     await start();
-    const empty = await ctx!.app.inject({ method: 'GET', url: '/api/system/override', headers: HOST });
+    const empty = await ctx!.app.inject({
+      method: 'GET',
+      url: '/api/system/override',
+      headers: HOST,
+    });
     expect(empty.json()).toEqual({});
 
     const override = { tier: 'workstation', memoryTotalGb: 64 };
@@ -103,7 +119,11 @@ describe('hardware override', () => {
     expect(put.statusCode).toBe(200);
     expect(put.json()).toEqual(override);
 
-    const got = await ctx!.app.inject({ method: 'GET', url: '/api/system/override', headers: HOST });
+    const got = await ctx!.app.inject({
+      method: 'GET',
+      url: '/api/system/override',
+      headers: HOST,
+    });
     expect(got.json()).toEqual(override);
 
     const refreshed = await ctx!.app.inject({
@@ -156,7 +176,11 @@ describe('hardware override', () => {
   it('survives a corrupted stored override', async () => {
     await start();
     await writeSetting(ctx!.db, HARDWARE_OVERRIDE_KEY, '{corrupted json');
-    const got = await ctx!.app.inject({ method: 'GET', url: '/api/system/override', headers: HOST });
+    const got = await ctx!.app.inject({
+      method: 'GET',
+      url: '/api/system/override',
+      headers: HOST,
+    });
     expect(got.json()).toEqual({});
     const refreshed = await ctx!.app.inject({
       method: 'POST',

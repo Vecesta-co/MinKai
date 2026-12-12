@@ -44,7 +44,9 @@ describe('JobEngine queue and concurrency', () => {
     const saved = await h.assets.listByJob(job.id);
     expect(saved).toHaveLength(1);
     expect(saved[0]?.kind).toBe('image');
-    const statuses = h.events.filter((event) => event.event === 'job').map((event) => event.data.status);
+    const statuses = h.events
+      .filter((event) => event.event === 'job')
+      .map((event) => event.data.status);
     expect(statuses).toContain('queued');
     expect(statuses).toContain('running');
     expect(statuses).toContain('succeeded');
@@ -53,7 +55,11 @@ describe('JobEngine queue and concurrency', () => {
 
 describe('JobEngine retry and backoff', () => {
   it('retries retryable failures with exponential backoff, then succeeds', async () => {
-    const h = await makeHarness({ latencyMs: 100, failRun: { code: 'provider-down', count: 1 }, backoffBaseMs: 500 });
+    const h = await makeHarness({
+      latencyMs: 100,
+      failRun: { code: 'provider-down', count: 1 },
+      backoffBaseMs: 500,
+    });
     const job = await h.engine.createJob(body());
     await h.engine.tick();
     h.advance(100);
@@ -88,7 +94,12 @@ describe('JobEngine retry and backoff', () => {
   });
 
   it('gives up after maxAttempts retryable failures', async () => {
-    const h = await makeHarness({ latencyMs: 10, failRun: { code: 'rate-limit', count: 99 }, maxAttempts: 2, backoffBaseMs: 10 });
+    const h = await makeHarness({
+      latencyMs: 10,
+      failRun: { code: 'rate-limit', count: 99 },
+      maxAttempts: 2,
+      backoffBaseMs: 10,
+    });
     const job = await h.engine.createJob(body());
     for (let i = 0; i < 6; i += 1) {
       await h.engine.tick();

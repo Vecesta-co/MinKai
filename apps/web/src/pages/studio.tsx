@@ -40,10 +40,12 @@ export function StudioPage() {
     createPhase8ApiClient()
       .preset(presetId)
       .then((preset) => {
-        if (!cancelled && !applyPreset(preset)) toast.error('This preset uses a model that is not available.');
+        if (!cancelled && !applyPreset(preset))
+          toast.error('This preset uses a model that is not available.');
       })
       .catch((caught: unknown) => {
-        if (!cancelled) toast.error(caught instanceof Error ? caught.message : 'Could not load this preset.');
+        if (!cancelled)
+          toast.error(caught instanceof Error ? caught.message : 'Could not load this preset.');
       });
     return () => {
       cancelled = true;
@@ -75,7 +77,8 @@ export function StudioPage() {
     }
   }, [studio.progressJobs, studio.dismiss]);
   const setParam = useCallback(
-    (key: string, value: unknown) => studio.update({ params: { ...settings.params, [key]: value } }),
+    (key: string, value: unknown) =>
+      studio.update({ params: { ...settings.params, [key]: value } }),
     [studio.update, settings.params],
   );
 
@@ -95,7 +98,10 @@ export function StudioPage() {
     return (
       <Card className="max-w-xl">
         <CardContent className="flex flex-col gap-3 p-6">
-          <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          >
             {models.error}
           </div>
           <Button variant="outline" className="self-start" onClick={() => void models.reload()}>
@@ -178,7 +184,9 @@ export function StudioPage() {
                 settings={settings.cinema}
                 onChange={(cinema) => studio.update({ cinema })}
               />
-              {selectedModel ? <ParamForm model={selectedModel} values={settings.params} onChange={setParam} /> : null}
+              {selectedModel ? (
+                <ParamForm model={selectedModel} values={settings.params} onChange={setParam} />
+              ) : null}
               {selectedModel ? (
                 <>
                   <SavePresetPanel settings={settings} model={selectedModel} />

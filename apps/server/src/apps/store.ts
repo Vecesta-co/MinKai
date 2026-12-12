@@ -49,7 +49,11 @@ export class AppStore {
     }
     const rows = await this.db.select({ id: apps.id }).from(apps);
     if (rows.length >= MAX_STORED_APPS) {
-      throw new AppError(409, 'APP_LIMIT', `The library can contain at most ${MAX_STORED_APPS} imported or published Apps.`);
+      throw new AppError(
+        409,
+        'APP_LIMIT',
+        `The library can contain at most ${MAX_STORED_APPS} imported or published Apps.`,
+      );
     }
     const now = new Date().toISOString();
     await this.db.insert(apps).values({
@@ -60,7 +64,8 @@ export class AppStore {
       updatedAt: now,
     });
     const created = await this.get(definition.id);
-    if (!created) throw new AppError(500, 'APP_STORE', 'The App could not be read back after saving.');
+    if (!created)
+      throw new AppError(500, 'APP_STORE', 'The App could not be read back after saving.');
     return created;
   }
 

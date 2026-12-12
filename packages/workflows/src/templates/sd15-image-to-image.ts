@@ -1,6 +1,12 @@
 import graph from './sd15-image-to-image.json' with { type: 'json' };
 import { workflowTemplateSchema, type WorkflowTemplate } from '../schema.js';
-import { imageInputParam, promptParams, samplerParams, SD15_CHECKPOINT, SD15_REQUIREMENT } from './common.js';
+import {
+  imageInputParam,
+  promptParams,
+  samplerParams,
+  SD15_CHECKPOINT,
+  SD15_REQUIREMENT,
+} from './common.js';
 
 export const template: WorkflowTemplate = workflowTemplateSchema.parse({
   id: 'comfyui-sd15-i2i',
@@ -12,7 +18,15 @@ export const template: WorkflowTemplate = workflowTemplateSchema.parse({
     ...promptParams('2', '3'),
     ...samplerParams('6', 150, 30),
     imageInputParam('4'),
-    { name: 'denoise', nodeId: '6', input: 'denoise', type: 'float', label: 'Denoise strength', min: 0, max: 1 },
+    {
+      name: 'denoise',
+      nodeId: '6',
+      input: 'denoise',
+      type: 'float',
+      label: 'Denoise strength',
+      min: 0,
+      max: 1,
+    },
   ],
   models: [{ nodeId: '1', input: 'ckpt_name', ...SD15_CHECKPOINT }],
   outputs: [{ nodeId: '8', kind: 'image' }],

@@ -2,7 +2,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import type { Asset, CanvasGraph, HardwareProfile, Job, ModelInfo, ProviderInfo } from '@minkai/shared';
+import type {
+  Asset,
+  CanvasGraph,
+  HardwareProfile,
+  Job,
+  ModelInfo,
+  ProviderInfo,
+} from '@minkai/shared';
 import { ThemeProvider, Toaster } from '@minkai/ui';
 import { StudioPage } from '../src/pages/studio';
 import { EVENTS_PATH } from '../src/lib/api-client';
@@ -213,7 +220,9 @@ async function selectModelAndPrompt(prompt: string): Promise<void> {
 }
 
 function projectPost(state: ReturnType<typeof stubApi>) {
-  const call = state.calls.find((entry) => entry.url === '/api/projects' && entry.method === 'POST');
+  const call = state.calls.find(
+    (entry) => entry.url === '/api/projects' && entry.method === 'POST',
+  );
   return call?.body as { name: string; graph: CanvasGraph } | undefined;
 }
 
@@ -301,7 +310,9 @@ describe('Open in Canvas', () => {
       'output',
     ]);
     expect(graph?.nodes.find((node) => node.type === 'prompt')?.data.text).toBe('gallery prompt');
-    expect(graph?.nodes.find((node) => node.type === 'image-input')?.data.assetId).toBe('asset-ref');
+    expect(graph?.nodes.find((node) => node.type === 'image-input')?.data.assetId).toBe(
+      'asset-ref',
+    );
     const modelNode = graph?.nodes.find((node) => node.type === 'model');
     expect(modelNode?.data).toMatchObject({
       modelId: 'sd-1.5',

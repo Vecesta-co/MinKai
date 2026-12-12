@@ -20,7 +20,12 @@ describe('mergeGpus', () => {
   it('lets the vendor tool replace generic readings for its vendor', () => {
     const generic = [gpu({ name: 'RTX 3060 (generic)', vramTotalGb: 12 })];
     const vendor = [
-      gpu({ name: 'NVIDIA GeForce RTX 3060', vramTotalGb: 12, vramFreeGb: 11, source: 'nvidia-smi' }),
+      gpu({
+        name: 'NVIDIA GeForce RTX 3060',
+        vramTotalGb: 12,
+        vramFreeGb: 11,
+        source: 'nvidia-smi',
+      }),
     ];
     const merged = mergeGpus(generic, [{ vendor: 'nvidia', gpus: vendor }]);
     expect(merged).toHaveLength(1);
@@ -33,7 +38,9 @@ describe('mergeGpus', () => {
       gpu({ name: 'RTX 3060', vramTotalGb: 12 }),
       gpu({ vendor: 'intel', name: 'UHD 770', vramTotalGb: 1, backend: 'directml' }),
     ];
-    const vendor = [gpu({ name: 'NVIDIA GeForce RTX 3060', vramTotalGb: 12, source: 'nvidia-smi' })];
+    const vendor = [
+      gpu({ name: 'NVIDIA GeForce RTX 3060', vramTotalGb: 12, source: 'nvidia-smi' }),
+    ];
     const merged = mergeGpus(generic, [{ vendor: 'nvidia', gpus: vendor }]);
     expect(merged.map((g) => g.vendor)).toEqual(['nvidia', 'intel']);
   });

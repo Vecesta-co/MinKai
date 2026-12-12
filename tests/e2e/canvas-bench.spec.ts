@@ -25,9 +25,7 @@ test('200-node interactive Canvas keeps p95 frames inside the 32 ms gate', async
 
   await skipWelcome(page);
   await page.goto('/dev/canvas-bench?n=200');
-  await expect(
-    page.getByRole('heading', { name: 'Interactive Canvas benchmark' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Interactive Canvas benchmark' })).toBeVisible();
 
   await page.waitForFunction(() => {
     const scope = window as unknown as { __minkai_canvas_bench?: Promise<unknown> };

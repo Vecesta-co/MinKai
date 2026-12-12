@@ -52,7 +52,14 @@ describe('AssetStore', () => {
     const { store, db } = await makeStore();
     await seedJob(db, 'j1');
     const data = png(1);
-    const asset = await store.save({ kind: 'image', mimeType: 'image/png', data, jobId: 'j1', width: 32, height: 32 });
+    const asset = await store.save({
+      kind: 'image',
+      mimeType: 'image/png',
+      data,
+      jobId: 'j1',
+      width: 32,
+      height: 32,
+    });
     expect(asset.bytes).toBe(data.byteLength);
     expect(asset.jobId).toBe('j1');
     expect(store.readBytes(asset).equals(Buffer.from(data))).toBe(true);
@@ -76,7 +83,13 @@ describe('AssetStore', () => {
 
   it('generates a bounded webp thumbnail for images', async () => {
     const { store } = await makeStore();
-    const asset = await store.save({ kind: 'image', mimeType: 'image/png', data: png(3, 512), width: 512, height: 512 });
+    const asset = await store.save({
+      kind: 'image',
+      mimeType: 'image/png',
+      data: png(3, 512),
+      width: 512,
+      height: 512,
+    });
     expect(store.thumbnailPath(asset)).toMatch(/\.thumb\.webp$/);
     const thumb = store.readThumbnail(asset);
     expect(thumb).not.toBeNull();
@@ -88,22 +101,31 @@ describe('AssetStore', () => {
 
   it('does not thumbnail non-image assets', async () => {
     const { store } = await makeStore();
-    const asset = await store.save({ kind: 'audio', mimeType: 'audio/wav', data: new Uint8Array(randomBytes(64)) });
+    const asset = await store.save({
+      kind: 'audio',
+      mimeType: 'audio/wav',
+      data: new Uint8Array(randomBytes(64)),
+    });
     expect(store.thumbnailPath(asset)).toBeNull();
     expect(store.readThumbnail(asset)).toBeNull();
   });
 
   it('rejects empty data', async () => {
     const { store } = await makeStore();
-    await expect(store.save({ kind: 'image', mimeType: 'image/png', data: new Uint8Array() })).rejects.toMatchObject({
+    await expect(
+      store.save({ kind: 'image', mimeType: 'image/png', data: new Uint8Array() }),
+    ).rejects.toMatchObject({
       code: 'EMPTY_ASSET',
     });
   });
 
   it('enforces the size limit', async () => {
     const { store } = await makeStore(16);
-    await expect(store.save({ kind: 'image', mimeType: 'image/png', data: png(4) })).rejects.toSatisfy(
-      (error: unknown) => error instanceof AppError && error.status === 413 && error.code === 'ASSET_TOO_LARGE',
+    await expect(
+      store.save({ kind: 'image', mimeType: 'image/png', data: png(4) }),
+    ).rejects.toSatisfy(
+      (error: unknown) =>
+        error instanceof AppError && error.status === 413 && error.code === 'ASSET_TOO_LARGE',
     );
   });
 
@@ -126,7 +148,9 @@ describe('AssetStore', () => {
 
   it('rejects favoriting an unknown asset', async () => {
     const { store } = await makeStore();
-    await expect(store.setFavorite('missing', true)).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' });
+    await expect(store.setFavorite('missing', true)).rejects.toMatchObject({
+      code: 'ASSET_NOT_FOUND',
+    });
   });
 
   it('deletes the row and unlinks the file and thumbnail', async () => {

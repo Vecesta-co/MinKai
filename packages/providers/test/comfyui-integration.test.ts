@@ -15,20 +15,39 @@ afterEach(async () => {
   fake = null;
 });
 
-async function setup(options: ConstructorParameters<typeof FakeComfyServer>[0] = {}, clientId = 'test-client'): Promise<{ fake: FakeComfyServer; provider: ComfyUIProvider }> {
+async function setup(
+  options: ConstructorParameters<typeof FakeComfyServer>[0] = {},
+  clientId = 'test-client',
+): Promise<{ fake: FakeComfyServer; provider: ComfyUIProvider }> {
   fake = new FakeComfyServer({ stepDelayMs: 1, ...options });
   await fake.start();
-  provider = new ComfyUIProvider({ baseUrl: fake.baseUrl, clientId, socketWaitMs: 1000, backoffBaseMs: 20, backoffCapMs: 100 });
+  provider = new ComfyUIProvider({
+    baseUrl: fake.baseUrl,
+    clientId,
+    socketWaitMs: 1000,
+    backoffBaseMs: 20,
+    backoffCapMs: 100,
+  });
   return { fake, provider };
 }
 
 function request(overrides: Partial<GenerationRequest> = {}): GenerationRequest {
-  return { capability: 'text-to-image', modelId: 'comfyui-sd15-t2i', prompt: 'a red panda', params: {}, inputs: [], ...overrides };
+  return {
+    capability: 'text-to-image',
+    modelId: 'comfyui-sd15-t2i',
+    prompt: 'a red panda',
+    params: {},
+    inputs: [],
+    ...overrides,
+  };
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitFor(predicate: () => boolean | Promise<boolean>, timeoutMs = 5000): Promise<void> {
+async function waitFor(
+  predicate: () => boolean | Promise<boolean>,
+  timeoutMs = 5000,
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!(await predicate())) {
     if (Date.now() > deadline) throw new Error('waitFor timed out');
@@ -36,11 +55,16 @@ async function waitFor(predicate: () => boolean | Promise<boolean>, timeoutMs = 
   }
 }
 
-async function runToCompletion(target: ComfyUIProvider, ref: ProviderJobRef, timeoutMs = 6000): Promise<ProviderPollResult> {
+async function runToCompletion(
+  target: ComfyUIProvider,
+  ref: ProviderJobRef,
+  timeoutMs = 6000,
+): Promise<ProviderPollResult> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const state = await target.poll(ref);
-    if (state.status === 'succeeded' || state.status === 'failed' || state.status === 'canceled') return state;
+    if (state.status === 'succeeded' || state.status === 'failed' || state.status === 'canceled')
+      return state;
     await sleep(10);
   }
   throw new Error('run did not complete in time');
@@ -56,12 +80,17 @@ describe('ComfyUIProvider against the fake server', () => {
     expect(state.result.assets).toHaveLength(1);
     expect(state.result.assets[0]).toMatchObject({ kind: 'image', mimeType: 'image/png' });
     expect(state.result.assets[0]?.data.byteLength).toBeGreaterThan(0);
-    expect(state.result.metadata).toMatchObject({ provider: 'comfyui', template: 'comfyui-sd15-t2i' });
+    expect(state.result.metadata).toMatchObject({
+      provider: 'comfyui',
+      template: 'comfyui-sd15-t2i',
+    });
   });
 
   it('runs text-to-video and stores a WEBM asset', async () => {
     const { provider: comfy } = await setup();
-    const ref = await comfy.submit(request({ capability: 'text-to-video', modelId: 'comfyui-wan22-t2v' }));
+    const ref = await comfy.submit(
+      request({ capability: 'text-to-video', modelId: 'comfyui-wan22-t2v' }),
+    );
     const state = await runToCompletion(comfy, ref);
     expect(state.status).toBe('succeeded');
     if (state.status !== 'succeeded') throw new Error('unreachable');
@@ -91,7 +120,10 @@ describe('ComfyUIProvider against the fake server', () => {
 
   it('reports a missing model file with an actionable, non-retryable error', async () => {
     const { provider: comfy } = await setup({ models: {} });
-    await expect(comfy.submit(request())).rejects.toMatchObject({ code: 'invalid-input', retryable: false });
+    await expect(comfy.submit(request())).rejects.toMatchObject({
+      code: 'invalid-input',
+      retryable: false,
+    });
     const check = await comfy.preflight('comfyui-sd15-t2i');
     expect(check.ok).toBe(false);
     expect(check.message).toContain('v1-5-pruned-emaonly-fp16.safetensors');
@@ -167,10 +199,16 @@ describe('ComfyUIProvider against the fake server', () => {
   });
 
   it('authenticates with a custom header and rejects without it', async () => {
-    const { fake: server, provider: comfy } = await setup({ auth: { name: 'X-Api-Key', value: 'tok' } });
+    const { fake: server, provider: comfy } = await setup({
+      auth: { name: 'X-Api-Key', value: 'tok' },
+    });
     await expect(comfy.validateCredentials()).rejects.toMatchObject({ code: 'auth' });
     comfy.dispose();
-    provider = new ComfyUIProvider({ baseUrl: server.baseUrl, authHeader: { name: 'X-Api-Key', value: 'tok' }, clientId: 'auth-client' });
+    provider = new ComfyUIProvider({
+      baseUrl: server.baseUrl,
+      authHeader: { name: 'X-Api-Key', value: 'tok' },
+      clientId: 'auth-client',
+    });
     await provider.validateCredentials();
     const ref = await provider.submit(request());
     expect((await runToCompletion(provider, ref)).status).toBe('succeeded');

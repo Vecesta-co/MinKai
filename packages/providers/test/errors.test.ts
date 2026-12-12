@@ -18,8 +18,12 @@ describe('ProviderError taxonomy', () => {
   });
 
   it('allows an explicit retryable override', () => {
-    expect(new ProviderError('provider-down', 'gone for good', { retryable: false }).retryable).toBe(false);
-    expect(new ProviderError('auth', 'retry after re-auth', { retryable: true }).retryable).toBe(true);
+    expect(
+      new ProviderError('provider-down', 'gone for good', { retryable: false }).retryable,
+    ).toBe(false);
+    expect(new ProviderError('auth', 'retry after re-auth', { retryable: true }).retryable).toBe(
+      true,
+    );
   });
 
   it('serializes to info without losing the retryable flag', () => {

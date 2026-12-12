@@ -15,7 +15,11 @@ export interface MasterKey {
   source: 'env' | 'file' | 'memory';
 }
 
-export function writeMasterKeyFile(dataDir: string, key: Buffer, filename = MASTER_KEY_FILENAME): void {
+export function writeMasterKeyFile(
+  dataDir: string,
+  key: Buffer,
+  filename = MASTER_KEY_FILENAME,
+): void {
   mkdirSync(dataDir, { recursive: true });
   // 0600 is enforced on POSIX. On Windows, chmod only toggles the read-only
   // flag; the file inherits the user profile's ACLs (documented best effort).

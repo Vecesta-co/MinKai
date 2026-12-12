@@ -29,7 +29,9 @@ export function FitList({ profile }: { profile: HardwareProfile }) {
               <li key={model.id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium">{model.name}</span>
-                  <Badge variant={VERDICT_VARIANT[fit.verdict]}>{VERDICT_LABELS[fit.verdict]}</Badge>
+                  <Badge variant={VERDICT_VARIANT[fit.verdict]}>
+                    {VERDICT_LABELS[fit.verdict]}
+                  </Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{fit.reason}</p>
                 <p className="mt-0.5 text-xs">{fit.suggestion}</p>

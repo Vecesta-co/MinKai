@@ -1,4 +1,13 @@
-import { AlertTriangle, Ban, CheckCircle2, Clock, Coins, Loader2, RotateCcw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Clock,
+  Coins,
+  Loader2,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import type { Asset, GenerationCost, Job, JobStatus } from '@minkai/shared';
 import { Badge, Button, Card, cn } from '@minkai/ui';
 import { describeError } from '@/lib/provider-error';
@@ -59,18 +68,43 @@ function JobCard({
   const results = assets.filter((asset) => asset.jobId === job.id);
   const guidance = describeError(job.errorCode, job.error);
   const actionClick =
-    guidance.action === 'fix-key' ? onFixKey : guidance.action === 'switch-model' ? onSwitchModel : () => onRetry(job);
+    guidance.action === 'fix-key'
+      ? onFixKey
+      : guidance.action === 'switch-model'
+        ? onSwitchModel
+        : () => onRetry(job);
 
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center gap-2 border-b bg-secondary/30 px-4 py-2.5">
-        <Icon aria-hidden className={cn('size-4 shrink-0', job.status === 'running' && 'animate-spin text-primary', job.status === 'failed' && 'text-destructive')} />
+        <Icon
+          aria-hidden
+          className={cn(
+            'size-4 shrink-0',
+            job.status === 'running' && 'animate-spin text-primary',
+            job.status === 'failed' && 'text-destructive',
+          )}
+        />
         <span className="truncate text-sm font-medium">{modelName(job.modelId)}</span>
-        <Badge variant={job.status === 'failed' ? 'destructive' : job.status === 'succeeded' ? 'default' : 'secondary'}>
+        <Badge
+          variant={
+            job.status === 'failed'
+              ? 'destructive'
+              : job.status === 'succeeded'
+                ? 'default'
+                : 'secondary'
+          }
+        >
           {STATUS_LABELS[job.status]}
         </Badge>
         {job.cost ? <CostHint cost={job.cost} /> : null}
-        <Button variant="ghost" size="icon" className="ml-auto size-7" aria-label="Dismiss" onClick={() => onDismiss(job.id)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="ml-auto size-7"
+          aria-label="Dismiss"
+          onClick={() => onDismiss(job.id)}
+        >
           <X aria-hidden />
         </Button>
       </div>
@@ -88,9 +122,17 @@ function JobCard({
               aria-valuemax={100}
               className="h-2 w-full overflow-hidden rounded-full bg-secondary"
             >
-              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round(job.progress * 100)}%` }} />
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${Math.round(job.progress * 100)}%` }}
+              />
             </div>
-            <Button variant="outline" size="sm" className="self-start" onClick={() => onCancel(job.id)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => onCancel(job.id)}
+            >
               Cancel
             </Button>
           </>
@@ -101,7 +143,13 @@ function JobCard({
             {results.length > 0 ? (
               <div className={cn('grid gap-2', results.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
                 {results.map((asset) => (
-                  <AssetMedia key={asset.id} asset={asset} alt={prompt || 'Generated result'} variant="full" className="w-full rounded-lg border" />
+                  <AssetMedia
+                    key={asset.id}
+                    asset={asset}
+                    alt={prompt || 'Generated result'}
+                    variant="full"
+                    className="w-full rounded-lg border"
+                  />
                 ))}
               </div>
             ) : (
@@ -115,10 +163,15 @@ function JobCard({
 
         {job.status === 'failed' || job.status === 'canceled' ? (
           <>
-            <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+            >
               <p className="text-sm font-medium text-destructive">{guidance.title}</p>
               <p className="mt-0.5 text-sm text-muted-foreground">{guidance.message}</p>
-              {guidance.detail ? <p className="mt-1 font-mono text-xs text-muted-foreground">{guidance.detail}</p> : null}
+              {guidance.detail ? (
+                <p className="mt-1 font-mono text-xs text-muted-foreground">{guidance.detail}</p>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               {guidance.action !== 'none' ? (
@@ -170,7 +223,9 @@ export function ProgressCards({
   return (
     <section aria-label="Active generations" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Generations</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Generations
+        </h2>
         {finished.length > 0 ? (
           <Button variant="ghost" size="sm" onClick={onClearFinished}>
             Clear finished

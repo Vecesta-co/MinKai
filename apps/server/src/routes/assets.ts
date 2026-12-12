@@ -51,7 +51,8 @@ export function registerAssetRoutes(app: FastifyInstance, assets: AssetStore): v
     const asset = await assets.get(id);
     if (!asset) throw new AppError(404, 'ASSET_NOT_FOUND', `Unknown asset: ${id}`);
     const thumb = assets.readThumbnail(asset);
-    if (thumb === null) throw new AppError(404, 'THUMBNAIL_NOT_FOUND', `No thumbnail for asset: ${id}`);
+    if (thumb === null)
+      throw new AppError(404, 'THUMBNAIL_NOT_FOUND', `No thumbnail for asset: ${id}`);
     return reply.type('image/webp').send(thumb);
   });
 
@@ -60,11 +61,21 @@ export function registerAssetRoutes(app: FastifyInstance, assets: AssetStore): v
     const data = Buffer.from(body.dataBase64, 'base64');
     if (data.byteLength === 0) throw new AppError(400, 'EMPTY_ASSET', 'Reference image is empty.');
     if (data.byteLength > MAX_REFERENCE_IMAGE_BYTES) {
-      throw new AppError(413, 'REFERENCE_TOO_LARGE', `Reference image exceeds the ${MAX_REFERENCE_IMAGE_BYTES} byte limit.`);
+      throw new AppError(
+        413,
+        'REFERENCE_TOO_LARGE',
+        `Reference image exceeds the ${MAX_REFERENCE_IMAGE_BYTES} byte limit.`,
+      );
     }
-    const meta = await sharp(data).metadata().catch(() => null);
+    const meta = await sharp(data)
+      .metadata()
+      .catch(() => null);
     if (meta === null || meta.format !== FORMAT_BY_MIME[body.mimeType]) {
-      throw new AppError(400, 'INVALID_IMAGE', 'The reference file is not a readable image of the declared type.');
+      throw new AppError(
+        400,
+        'INVALID_IMAGE',
+        'The reference file is not a readable image of the declared type.',
+      );
     }
     const asset = await assets.save({
       kind: 'image',

@@ -34,7 +34,11 @@ export interface Run {
 export interface HistoryRecord {
   prompt: [number, string, Record<string, unknown>, { client_id: string }, string[]];
   outputs: Record<string, unknown>;
-  status: { status_str: 'success' | 'error'; completed: boolean; messages: [string, Record<string, unknown>][] };
+  status: {
+    status_str: 'success' | 'error';
+    completed: boolean;
+    messages: [string, Record<string, unknown>][];
+  };
 }
 
 export interface LogEntry {
@@ -44,7 +48,13 @@ export interface LogEntry {
 }
 
 const TERMINAL = new Set(['execution_success', 'execution_error', 'execution_interrupted']);
-const RECORDED = new Set(['execution_start', 'execution_cached', 'execution_success', 'execution_error', 'execution_interrupted']);
+const RECORDED = new Set([
+  'execution_start',
+  'execution_cached',
+  'execution_success',
+  'execution_error',
+  'execution_interrupted',
+]);
 
 // A fake ComfyUI for tests: real HTTP + WebSocket transport, recorded message
 // sequences, configurable installed models/nodes. It is NOT ComfyUI — no
@@ -83,7 +93,12 @@ export class FakeComfyServer {
   }
 
   objectInfo(): Record<string, unknown> {
-    return buildObjectInfo(this.installed, this.missingNodes, [...this.uploads.keys()], this.options.comboStyle ?? 'classic');
+    return buildObjectInfo(
+      this.installed,
+      this.missingNodes,
+      [...this.uploads.keys()],
+      this.options.comboStyle ?? 'classic',
+    );
   }
 
   async start(): Promise<number> {
@@ -93,7 +108,11 @@ export class FakeComfyServer {
         res.end(JSON.stringify({ error: 'fake server failure' }));
       });
     });
-    const wss = new WebSocketServer({ server: http, path: '/ws', verifyClient: ({ req }, done) => done(this.authOk(req.headers)) });
+    const wss = new WebSocketServer({
+      server: http,
+      path: '/ws',
+      verifyClient: ({ req }, done) => done(this.authOk(req.headers)),
+    });
     wss.on('connection', (socket, req) => this.onConnection(socket, req.url ?? '/ws'));
     this.http = http;
     this.wss = wss;
@@ -110,7 +129,9 @@ export class FakeComfyServer {
     for (const socket of this.sockets.values()) socket.terminate();
     this.sockets.clear();
     await new Promise<void>((resolve) => (this.wss ? this.wss.close(() => resolve()) : resolve()));
-    await new Promise<void>((resolve) => (this.http ? this.http.close(() => resolve()) : resolve()));
+    await new Promise<void>((resolve) =>
+      this.http ? this.http.close(() => resolve()) : resolve(),
+    );
     this.wss = null;
     this.http = null;
   }
@@ -137,7 +158,17 @@ export class FakeComfyServer {
 
   enqueue(promptId: string, clientId: string, graph: Record<string, GraphNode>): void {
     const scenario = this.forcedScenario ? getScenario(this.forcedScenario) : pickScenario(graph);
-    this.pending.push({ promptId, clientId, graph, scenario, index: 0, currentNode: null, executed: [], messages: [], timer: null });
+    this.pending.push({
+      promptId,
+      clientId,
+      graph,
+      scenario,
+      index: 0,
+      currentNode: null,
+      executed: [],
+      messages: [],
+      timer: null,
+    });
     if (!this.active) this.startNext();
   }
 
@@ -153,7 +184,10 @@ export class FakeComfyServer {
     if (this.active && (promptId === undefined || this.active.promptId === promptId)) {
       const run = this.active;
       if (run.timer) clearTimeout(run.timer);
-      this.emit(run, 'execution_interrupted', { node_id: run.currentNode ?? '', executed: run.executed });
+      this.emit(run, 'execution_interrupted', {
+        node_id: run.currentNode ?? '',
+        executed: run.executed,
+      });
       return;
     }
     this.pending = this.pending.filter((run) => run.promptId !== promptId);
@@ -211,9 +245,19 @@ export class FakeComfyServer {
       }
     }
     this.history.set(run.promptId, {
-      prompt: [this.counter, run.promptId, run.graph, { client_id: run.clientId }, Object.keys(run.scenario.outputs)],
+      prompt: [
+        this.counter,
+        run.promptId,
+        run.graph,
+        { client_id: run.clientId },
+        Object.keys(run.scenario.outputs),
+      ],
       outputs: run.scenario.outputs,
-      status: { status_str: success ? 'success' : 'error', completed: success, messages: run.messages },
+      status: {
+        status_str: success ? 'success' : 'error',
+        completed: success,
+        messages: run.messages,
+      },
     });
   }
 
@@ -226,7 +270,10 @@ export class FakeComfyServer {
     });
     socket.on('error', () => undefined);
     const queueRemaining = this.pending.length + (this.active ? 1 : 0);
-    this.send(clientId, 'status', { status: { exec_info: { queue_remaining: queueRemaining } }, sid: clientId });
+    this.send(clientId, 'status', {
+      status: { exec_info: { queue_remaining: queueRemaining } },
+      sid: clientId,
+    });
     // Real ComfyUI re-sends the current node on reconnect, without prompt_id.
     if (this.active && this.active.clientId === clientId && this.active.currentNode !== null) {
       this.send(clientId, 'executing', { node: this.active.currentNode });

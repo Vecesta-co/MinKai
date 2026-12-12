@@ -21,11 +21,16 @@ afterEach(async () => {
   setGlobalDispatcher(previous);
 });
 
-const completion = (content: string | null) => ({ choices: [{ message: { role: 'assistant', content } }] });
+const completion = (content: string | null) => ({
+  choices: [{ message: { role: 'assistant', content } }],
+});
 
 describe('OpenAICompatibleClient', () => {
   it('lists models from GET /models', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(200, { data: [{ id: 'llama3.2' }, { id: 'qwen2.5' }] });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(200, { data: [{ id: 'llama3.2' }, { id: 'qwen2.5' }] });
     const client = new OpenAICompatibleClient({ baseUrl: BASE });
     expect(await client.listModels()).toEqual(['llama3.2', 'qwen2.5']);
     agent.assertNoPendingInterceptors();
@@ -56,7 +61,11 @@ describe('OpenAICompatibleClient', () => {
   it('sends a Bearer header when an API key is configured', async () => {
     agent
       .get(ORIGIN)
-      .intercept({ path: '/v1/models', method: 'GET', headers: { authorization: 'Bearer secret-token' } })
+      .intercept({
+        path: '/v1/models',
+        method: 'GET',
+        headers: { authorization: 'Bearer secret-token' },
+      })
       .reply(200, { data: [] });
     const client = new OpenAICompatibleClient({ baseUrl: BASE, apiKey: 'secret-token' });
     expect(await client.listModels()).toEqual([]);
@@ -65,21 +74,44 @@ describe('OpenAICompatibleClient', () => {
 
   it('requires a model before calling the network', async () => {
     const client = new OpenAICompatibleClient({ baseUrl: BASE });
-    await expect(client.chat([{ role: 'user', content: 'hi' }])).rejects.toMatchObject({ code: 'invalid-input', retryable: false });
+    await expect(client.chat([{ role: 'user', content: 'hi' }])).rejects.toMatchObject({
+      code: 'invalid-input',
+      retryable: false,
+    });
   });
 
   it('maps 401 to auth and 429 to retryable rate-limit', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(401, { message: 'bad key' });
-    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({ code: 'auth', retryable: false });
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(429, { message: 'slow' });
-    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({ code: 'rate-limit', retryable: true });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(401, { message: 'bad key' });
+    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({
+      code: 'auth',
+      retryable: false,
+    });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(429, { message: 'slow' });
+    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({
+      code: 'rate-limit',
+      retryable: true,
+    });
   });
 
   it('maps malformed JSON to provider-down and a slow reply to timeout', async () => {
     agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(200, 'not json{{{');
-    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({ code: 'provider-down' });
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(200, { data: [] }).delay(300);
-    await expect(new OpenAICompatibleClient({ baseUrl: BASE, timeoutMs: 40 }).listModels()).rejects.toMatchObject({ code: 'timeout' });
+    await expect(new OpenAICompatibleClient({ baseUrl: BASE }).listModels()).rejects.toMatchObject({
+      code: 'provider-down',
+    });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(200, { data: [] })
+      .delay(300);
+    await expect(
+      new OpenAICompatibleClient({ baseUrl: BASE, timeoutMs: 40 }).listModels(),
+    ).rejects.toMatchObject({ code: 'timeout' });
   });
 });
 
@@ -92,30 +124,57 @@ describe('OpenAICompatibleProvider', () => {
   });
 
   it('enhances a prompt with the system prompt and returns the text', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(200, completion('enhanced prompt'));
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(200, completion('enhanced prompt'));
     expect(await provider().enhance('cat', 'You enhance prompts.')).toBe('enhanced prompt');
     agent.assertNoPendingInterceptors();
   });
 
   it('treats an empty enhancement as a retryable provider-down', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/chat/completions', method: 'POST' }).reply(200, completion('   '));
-    await expect(provider().enhance('cat', 'sys')).rejects.toMatchObject({ code: 'provider-down', retryable: true });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/chat/completions', method: 'POST' })
+      .reply(200, completion('   '));
+    await expect(provider().enhance('cat', 'sys')).rejects.toMatchObject({
+      code: 'provider-down',
+      retryable: true,
+    });
   });
 
   it('validates credentials by listing models', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(200, { data: [{ id: 'llama3.2' }] });
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(200, { data: [{ id: 'llama3.2' }] });
     await expect(provider().validateCredentials({})).resolves.toBeUndefined();
   });
 
   it('lists models as text-capability provider models', async () => {
-    agent.get(ORIGIN).intercept({ path: '/v1/models', method: 'GET' }).reply(200, { data: [{ id: 'llama3.2' }] });
-    expect(await provider().listModels()).toEqual([{ id: 'llama3.2', name: 'llama3.2', capability: 'text' }]);
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(200, { data: [{ id: 'llama3.2' }] });
+    expect(await provider().listModels()).toEqual([
+      { id: 'llama3.2', name: 'llama3.2', capability: 'text' },
+    ]);
   });
 
   it('does not support generation jobs', async () => {
-    const generation: GenerationRequest = { capability: 'text', modelId: 'llama3.2', prompt: 'x', params: {}, inputs: [] };
+    const generation: GenerationRequest = {
+      capability: 'text',
+      modelId: 'llama3.2',
+      prompt: 'x',
+      params: {},
+      inputs: [],
+    };
     await expect(provider().submit(generation)).rejects.toMatchObject({ code: 'unsupported' });
-    await expect(provider().poll({ providerId: 'openai-compatible', jobId: 'j' })).rejects.toMatchObject({ code: 'unsupported' });
-    await expect(provider().cancel({ providerId: 'openai-compatible', jobId: 'j' })).rejects.toMatchObject({ code: 'unsupported' });
+    await expect(
+      provider().poll({ providerId: 'openai-compatible', jobId: 'j' }),
+    ).rejects.toMatchObject({ code: 'unsupported' });
+    await expect(
+      provider().cancel({ providerId: 'openai-compatible', jobId: 'j' }),
+    ).rejects.toMatchObject({ code: 'unsupported' });
   });
 });

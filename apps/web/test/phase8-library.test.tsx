@@ -11,7 +11,12 @@ stubDomApis();
 
 function CurrentLocation() {
   const location = useLocation();
-  return <output aria-label="Current location">{location.pathname}{location.search}</output>;
+  return (
+    <output aria-label="Current location">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
 }
 
 function renderPage() {
@@ -39,7 +44,9 @@ describe('Library page', () => {
     expect(screen.getByRole('heading', { name: PRESET.name })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Harbor Project' })).toBeDefined();
     expect(screen.getByText('Harbor at dusk', { selector: 'article p' })).toBeDefined();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search Library' }), { target: { value: 'Harbor' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search Library' }), {
+      target: { value: 'Harbor' },
+    });
     expect(screen.queryByRole('heading', { name: APP.name })).toBeNull();
     expect(screen.getByRole('heading', { name: PRESET.name })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Harbor Project' })).toBeDefined();
@@ -51,7 +58,9 @@ describe('Library page', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: `Favorite ${PRESET.name}` }));
     await screen.findByRole('button', { name: `Unfavorite ${PRESET.name}` });
-    expect(state.calls.find((call) => call.url === '/api/presets/p1/favorite')?.body).toEqual({ favorite: true });
+    expect(state.calls.find((call) => call.url === '/api/presets/p1/favorite')?.body).toEqual({
+      favorite: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Use in Studio' }));
     expect(screen.getByLabelText('Current location').textContent).toBe('/?preset=p1');
   });
@@ -62,7 +71,9 @@ describe('Library page', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: `Delete ${PRESET.name}` }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: PRESET.name })).toBeNull());
-    expect(state.calls.some((call) => call.url === '/api/presets/p1' && call.method === 'DELETE')).toBe(true);
+    expect(
+      state.calls.some((call) => call.url === '/api/presets/p1' && call.method === 'DELETE'),
+    ).toBe(true);
   });
 
   it('exports visible presets and imports a validated preset file', async () => {
@@ -80,15 +91,23 @@ describe('Library page', () => {
     fireEvent.change(within(presets).getByLabelText('Import'), {
       target: { files: [jsonFile({ version: 1, presets: [PRESET] }, 'minkai-presets.json')] },
     });
-    await waitFor(() => expect(state.calls.some((call) => call.url === '/api/presets/import' && call.method === 'POST')).toBe(true));
-    expect(state.calls.find((call) => call.url === '/api/presets/import')?.headers['x-session-token']).toBe('test-token');
+    await waitFor(() =>
+      expect(
+        state.calls.some((call) => call.url === '/api/presets/import' && call.method === 'POST'),
+      ).toBe(true),
+    );
+    expect(
+      state.calls.find((call) => call.url === '/api/presets/import')?.headers['x-session-token'],
+    ).toBe('test-token');
   });
 
   it('rejects malformed preset imports before the API', async () => {
     const state = stubPhase8Api();
     renderPage();
     const presets = await screen.findByRole('region', { name: 'Presets' });
-    fireEvent.change(within(presets).getByLabelText('Import'), { target: { files: [jsonFile('{', 'minkai-presets.json')] } });
+    fireEvent.change(within(presets).getByLabelText('Import'), {
+      target: { files: [jsonFile('{', 'minkai-presets.json')] },
+    });
     expect(await screen.findByText('File is not valid JSON.')).toBeDefined();
     expect(state.calls.some((call) => call.url === '/api/presets/import')).toBe(false);
   });
@@ -108,16 +127,30 @@ describe('Library page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate Harbor Project' }));
     await screen.findByRole('heading', { name: 'Harbor Project (copy)' });
-    expect(state.calls.some((call) => call.url === '/api/projects/project-1/duplicate' && call.method === 'POST')).toBe(true);
+    expect(
+      state.calls.some(
+        (call) => call.url === '/api/projects/project-1/duplicate' && call.method === 'POST',
+      ),
+    ).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Export Harbor Project' }));
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
-    expect(state.calls.some((call) => call.url === '/api/projects/project-1/export' && call.method === 'GET')).toBe(true);
+    expect(
+      state.calls.some(
+        (call) => call.url === '/api/projects/project-1/export' && call.method === 'GET',
+      ),
+    ).toBe(true);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:project');
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Harbor Project' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Harbor Project' })).toBeNull());
-    expect(state.calls.some((call) => call.url === '/api/projects/project-1' && call.method === 'DELETE')).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Harbor Project' })).toBeNull(),
+    );
+    expect(
+      state.calls.some(
+        (call) => call.url === '/api/projects/project-1' && call.method === 'DELETE',
+      ),
+    ).toBe(true);
   });
 
   it('favorites and deletes assets', async () => {
@@ -126,9 +159,15 @@ describe('Library page', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Favorite asset a1' }));
     await screen.findByRole('button', { name: 'Unfavorite asset a1' });
-    expect(state.calls.find((call) => call.url === '/api/assets/a1/favorite')?.body).toEqual({ favorite: true });
+    expect(state.calls.find((call) => call.url === '/api/assets/a1/favorite')?.body).toEqual({
+      favorite: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Delete asset a1' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete asset a1' })).toBeNull());
-    expect(state.calls.some((call) => call.url === '/api/assets/a1' && call.method === 'DELETE')).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Delete asset a1' })).toBeNull(),
+    );
+    expect(
+      state.calls.some((call) => call.url === '/api/assets/a1' && call.method === 'DELETE'),
+    ).toBe(true);
   });
 });

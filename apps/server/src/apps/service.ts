@@ -34,10 +34,15 @@ function parseDefinition(raw: unknown): AppDefinition {
     return parseAppDefinition(raw);
   } catch (error) {
     if (error instanceof SafeJsonError) {
-      throw new AppError(400, error.code === 'TOO_LARGE' ? 'APP_TOO_LARGE' : 'INVALID_APP_FILE', error.message);
+      throw new AppError(
+        400,
+        error.code === 'TOO_LARGE' ? 'APP_TOO_LARGE' : 'INVALID_APP_FILE',
+        error.message,
+      );
     }
     if (error instanceof GraphVersionError) throw new AppError(400, 'GRAPH_VERSION', error.message);
-    if (error instanceof ZodError) throw new AppError(400, 'INVALID_APP', 'App validation failed.', error.issues);
+    if (error instanceof ZodError)
+      throw new AppError(400, 'INVALID_APP', 'App validation failed.', error.issues);
     throw error;
   }
 }
@@ -47,10 +52,15 @@ function parseFile(content: string): AppDefinition {
     return parseAppFile(content);
   } catch (error) {
     if (error instanceof SafeJsonError) {
-      throw new AppError(400, error.code === 'TOO_LARGE' ? 'APP_TOO_LARGE' : 'INVALID_APP_FILE', error.message);
+      throw new AppError(
+        400,
+        error.code === 'TOO_LARGE' ? 'APP_TOO_LARGE' : 'INVALID_APP_FILE',
+        error.message,
+      );
     }
     if (error instanceof GraphVersionError) throw new AppError(400, 'GRAPH_VERSION', error.message);
-    if (error instanceof ZodError) throw new AppError(400, 'INVALID_APP', 'App validation failed.', error.issues);
+    if (error instanceof ZodError)
+      throw new AppError(400, 'INVALID_APP', 'App validation failed.', error.issues);
     throw error;
   }
 }
@@ -62,7 +72,11 @@ function compile(definition: AppDefinition): ExecutionPlan {
     return plan;
   } catch (error) {
     if (error instanceof CompileError) {
-      throw new AppError(400, error.code === 'cycle' ? 'GRAPH_CYCLE' : 'INVALID_CONNECTION', error.message);
+      throw new AppError(
+        400,
+        error.code === 'cycle' ? 'GRAPH_CYCLE' : 'INVALID_CONNECTION',
+        error.message,
+      );
     }
     throw error;
   }
@@ -73,11 +87,21 @@ function validateModels(definition: AppDefinition): void {
     if (!['model', 'video', 'upscale'].includes(node.type)) continue;
     const modelId = typeof node.data.modelId === 'string' ? node.data.modelId : '';
     const model = CATALOG.find((candidate) => candidate.id === modelId);
-    if (!model) throw new AppError(400, 'UNKNOWN_MODEL', `App node ${node.id} uses unknown model ${modelId || '(none)'}.`);
+    if (!model)
+      throw new AppError(
+        400,
+        'UNKNOWN_MODEL',
+        `App node ${node.id} uses unknown model ${modelId || '(none)'}.`,
+      );
     if (node.type === 'upscale' && !model.capabilities.includes('upscale')) {
       throw new AppError(400, 'UNSUPPORTED_CAPABILITY', `Model ${modelId} cannot upscale.`);
     }
-    if (node.type === 'video' && !model.capabilities.some((capability) => capability === 'text-to-video' || capability === 'image-to-video')) {
+    if (
+      node.type === 'video' &&
+      !model.capabilities.some(
+        (capability) => capability === 'text-to-video' || capability === 'image-to-video',
+      )
+    ) {
       throw new AppError(400, 'UNSUPPORTED_CAPABILITY', `Model ${modelId} cannot generate video.`);
     }
   }
@@ -102,11 +126,13 @@ function summary(record: AppRecord): AppSummary {
 function matches(record: AppRecord, query: AppListQuery): boolean {
   const { definition } = record;
   if (query.category && definition.category !== query.category) return false;
-  if (query.tag && !definition.tags.some((tag) => tag.toLowerCase() === query.tag?.toLowerCase())) return false;
+  if (query.tag && !definition.tags.some((tag) => tag.toLowerCase() === query.tag?.toLowerCase()))
+    return false;
   const needle = query.q?.toLowerCase();
   if (!needle) return true;
-  return [definition.id, definition.name, definition.description, ...definition.tags]
-    .some((value) => value.toLowerCase().includes(needle));
+  return [definition.id, definition.name, definition.description, ...definition.tags].some(
+    (value) => value.toLowerCase().includes(needle),
+  );
 }
 
 export class AppService {
@@ -162,13 +188,15 @@ export class AppService {
       if (!['model', 'video', 'upscale'].includes(node.type)) return [];
       const modelId = typeof node.data.modelId === 'string' ? node.data.modelId : '';
       const model = CATALOG.find((candidate) => candidate.id === modelId);
-      return [{
-        nodeId: node.id,
-        type: node.type as 'model' | 'video' | 'upscale',
-        modelId,
-        providerId: model?.provider ?? null,
-        capabilities: model?.capabilities ?? [],
-      }];
+      return [
+        {
+          nodeId: node.id,
+          type: node.type as 'model' | 'video' | 'upscale',
+          modelId,
+          providerId: model?.provider ?? null,
+          capabilities: model?.capabilities ?? [],
+        },
+      ];
     });
     return appPreviewSchema.parse({
       definition,
@@ -183,10 +211,15 @@ export class AppService {
   }
 
   async remove(id: string): Promise<void> {
-    if (!await this.store.delete(id)) throw new AppError(404, 'APP_NOT_FOUND', `Unknown App: ${id}`);
+    if (!(await this.store.delete(id)))
+      throw new AppError(404, 'APP_NOT_FOUND', `Unknown App: ${id}`);
   }
 
-  async startRun(id: string, values: Record<string, unknown>, projectId?: string | null): Promise<AppRunAccepted> {
+  async startRun(
+    id: string,
+    values: Record<string, unknown>,
+    projectId?: string | null,
+  ): Promise<AppRunAccepted> {
     const record = await this.get(id);
     let graph: CanvasGraph;
     try {
@@ -214,7 +247,9 @@ export class AppService {
     const appId = this.runApps.get(runId);
     if (!appId) return undefined;
     const result = this.runner.getResult(runId);
-    return result ? { appId, status: 'finished', result } : { appId, status: 'running', result: null };
+    return result
+      ? { appId, status: 'finished', result }
+      : { appId, status: 'running', result: null };
   }
 
   cancel(runId: string): boolean {

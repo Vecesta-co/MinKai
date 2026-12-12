@@ -2,13 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { graphV2Schema, type CanvasGraph, type GraphNode } from '@minkai/shared';
 import { canonical, compileGraph, CompileError, nodeCacheKey, stableHash } from '../src/compile.js';
 
-const node = (id: string, type: GraphNode['type'], data: Record<string, unknown> = {}): GraphNode => ({
+const node = (
+  id: string,
+  type: GraphNode['type'],
+  data: Record<string, unknown> = {},
+): GraphNode => ({
   id,
   type,
   position: { x: 0, y: 0 },
   data,
 });
-const edge = (id: string, source: string, sourcePort: string, target: string, targetPort: string) => ({
+const edge = (
+  id: string,
+  source: string,
+  sourcePort: string,
+  target: string,
+  targetPort: string,
+) => ({
   id,
   source,
   sourcePort,
@@ -16,14 +26,22 @@ const edge = (id: string, source: string, sourcePort: string, target: string, ta
   targetPort,
 });
 const withData = (graph: CanvasGraph, id: string, data: Record<string, unknown>): CanvasGraph =>
-  graphV2Schema.parse({ ...graph, nodes: graph.nodes.map((n) => (n.id === id ? { ...n, data } : n)) });
+  graphV2Schema.parse({
+    ...graph,
+    nodes: graph.nodes.map((n) => (n.id === id ? { ...n, data } : n)),
+  });
 
 // A diamond: one prompt branches into an image model and a video model, which
 // merge again at the output node.
 const diamond = () =>
   graphV2Schema.parse({
     version: 2,
-    nodes: [node('p', 'prompt', { text: 'a cat' }), node('m1', 'model', { modelId: 'x' }), node('m2', 'model', { modelId: 'y', output: 'video' }), node('o', 'output')],
+    nodes: [
+      node('p', 'prompt', { text: 'a cat' }),
+      node('m1', 'model', { modelId: 'x' }),
+      node('m2', 'model', { modelId: 'y', output: 'video' }),
+      node('o', 'output'),
+    ],
     edges: [
       edge('e1', 'p', 'text', 'm1', 'prompt'),
       edge('e2', 'p', 'text', 'm2', 'prompt'),
@@ -92,7 +110,11 @@ describe('cache keys', () => {
     const b = compileGraph(diamond());
     expect(a.keys).toEqual(b.keys);
     const g = diamond();
-    const reordered = graphV2Schema.parse({ version: 2, nodes: [...g.nodes].reverse(), edges: [...g.edges].reverse() });
+    const reordered = graphV2Schema.parse({
+      version: 2,
+      nodes: [...g.nodes].reverse(),
+      edges: [...g.edges].reverse(),
+    });
     expect(compileGraph(reordered).keys).toEqual(a.keys);
   });
 
@@ -104,7 +126,9 @@ describe('cache keys', () => {
 
   it('leave unrelated parallel branches untouched', () => {
     const base = compileGraph(diamond());
-    const changed = compileGraph(withData(diamond(), 'm1', { modelId: 'x', params: { steps: 30 } }));
+    const changed = compileGraph(
+      withData(diamond(), 'm1', { modelId: 'x', params: { steps: 30 } }),
+    );
     expect(changed.keys.m1).not.toBe(base.keys.m1);
     expect(changed.keys.o).not.toBe(base.keys.o);
     expect(changed.keys.p).toBe(base.keys.p);
@@ -115,6 +139,8 @@ describe('cache keys', () => {
     expect(canonical({ b: 1, a: 2 })).toBe(canonical({ a: 2, b: 1 }));
     expect(stableHash('abc')).toBe(stableHash('abc'));
     expect(stableHash('abc')).not.toBe(stableHash('abd'));
-    expect(nodeCacheKey(node('p', 'prompt', { text: 'x' }), [], {})).toBe(nodeCacheKey(node('p', 'prompt', { text: 'x' }), [], {}));
+    expect(nodeCacheKey(node('p', 'prompt', { text: 'x' }), [], {})).toBe(
+      nodeCacheKey(node('p', 'prompt', { text: 'x' }), [], {}),
+    );
   });
 });

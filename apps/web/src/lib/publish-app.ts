@@ -25,7 +25,12 @@ export class AppPublishError extends Error {
 }
 
 function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'studio-app';
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'studio-app'
+  );
 }
 
 function appField(key: string, field: ParamField, value: unknown): AppField | null {
@@ -52,40 +57,59 @@ function appField(key: string, field: ParamField, value: unknown): AppField | nu
 
 export function buildStudioApp(input: PublishStudioInput): AppDefinition {
   if (input.settings.referenceAssetId !== null) {
-    throw new AppPublishError('Remove the reference image before publishing a portable App. Reference files are not bundled in App files.');
+    throw new AppPublishError(
+      'Remove the reference image before publishing a portable App. Reference files are not bundled in App files.',
+    );
   }
   const body = buildJobBodies(input.settings, input.model)[0];
   if (!body) throw new AppPublishError('This Studio configuration cannot be published.');
   const isVideo = input.settings.mode === 'video';
   const generateType = isVideo ? 'video' : 'model';
   const outputPort = isVideo ? 'video' : 'result';
-  const fields: AppField[] = [{
-    id: 'scene',
-    nodeId: 'prompt',
-    path: 'text',
-    type: 'textarea',
-    label: 'Scene',
-    defaultValue: body.prompt,
-    required: true,
-    minLength: 1,
-    maxLength: 8_000,
-    help: 'Describe the subject, setting and action you want.',
-  }];
+  const fields: AppField[] = [
+    {
+      id: 'scene',
+      nodeId: 'prompt',
+      path: 'text',
+      type: 'textarea',
+      label: 'Scene',
+      defaultValue: body.prompt,
+      required: true,
+      minLength: 1,
+      maxLength: 8_000,
+      help: 'Describe the subject, setting and action you want.',
+    },
+  ];
   if (body.negativePrompt) {
     fields.push({
-      id: 'negative-prompt', nodeId: 'generate', path: 'negativePrompt', type: 'textarea',
-      label: 'Avoid', defaultValue: body.negativePrompt, required: false, maxLength: 8_000,
+      id: 'negative-prompt',
+      nodeId: 'generate',
+      path: 'negativePrompt',
+      type: 'textarea',
+      label: 'Avoid',
+      defaultValue: body.negativePrompt,
+      required: false,
+      maxLength: 8_000,
       help: 'Optional details the model should avoid.',
     });
   }
   if (body.seed !== undefined) {
     fields.push({
-      id: 'seed', nodeId: 'generate', path: 'seed', type: 'seed', label: 'Seed',
-      defaultValue: body.seed, required: false, min: 0, max: 4_294_967_295,
+      id: 'seed',
+      nodeId: 'generate',
+      path: 'seed',
+      type: 'seed',
+      label: 'Seed',
+      defaultValue: body.seed,
+      required: false,
+      min: 0,
+      max: 4_294_967_295,
       help: 'Use the same seed to reproduce a similar result.',
     });
   }
-  const available = new Map(describeParams(input.model.params, []).map((field) => [field.key, field]));
+  const available = new Map(
+    describeParams(input.model.params, []).map((field) => [field.key, field]),
+  );
   for (const key of new Set(input.exposedKeys)) {
     const field = available.get(key);
     if (!field) continue;
@@ -104,7 +128,9 @@ export function buildStudioApp(input: PublishStudioInput): AppDefinition {
       nodes: [
         { id: 'prompt', type: 'prompt', position: { x: 0, y: 0 }, data: { text: body.prompt } },
         {
-          id: 'generate', type: generateType, position: { x: 260, y: 0 },
+          id: 'generate',
+          type: generateType,
+          position: { x: 260, y: 0 },
           data: {
             modelId: body.modelId,
             params: body.params,
@@ -115,8 +141,20 @@ export function buildStudioApp(input: PublishStudioInput): AppDefinition {
         { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
       ],
       edges: [
-        { id: 'prompt-to-generate', source: 'prompt', sourcePort: 'text', target: 'generate', targetPort: 'prompt' },
-        { id: 'generate-to-output', source: 'generate', sourcePort: outputPort, target: 'output', targetPort: isVideo ? 'video' : 'image' },
+        {
+          id: 'prompt-to-generate',
+          source: 'prompt',
+          sourcePort: 'text',
+          target: 'generate',
+          targetPort: 'prompt',
+        },
+        {
+          id: 'generate-to-output',
+          source: 'generate',
+          sourcePort: outputPort,
+          target: 'output',
+          targetPort: isVideo ? 'video' : 'image',
+        },
       ],
     },
     fields,

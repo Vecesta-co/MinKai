@@ -23,9 +23,7 @@ function stubProjectApi(saveStatus: 200 | 409): Call[] {
       const url = String(input);
       const method = init?.method ?? 'GET';
       const body =
-        typeof init?.body === 'string'
-          ? (JSON.parse(init.body) as Record<string, unknown>)
-          : {};
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
       calls.push({ url, method, body });
       const json = (data: unknown, status = 200): Response =>
         new Response(JSON.stringify(data), {
@@ -128,9 +126,7 @@ describe('Canvas editor polish', () => {
     await screen.findByLabelText('Node Prompt');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(
-      await screen.findByText('This project changed elsewhere — Reload'),
-    ).toBeDefined();
+    expect(await screen.findByText('This project changed elsewhere — Reload')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload latest' }));
     await waitFor(() => {

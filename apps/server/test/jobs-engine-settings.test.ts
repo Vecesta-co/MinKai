@@ -35,8 +35,14 @@ function stubDefinition(
         capabilities: (): Capability[] => ['text-to-image'],
         listModels: async () => models,
         validateCredentials: async () => undefined,
-        submit: async (_request: GenerationRequest): Promise<ProviderJobRef> => ({ providerId: 'mock-local', jobId: 'j1' }),
-        poll: async (_ref: ProviderJobRef): Promise<ProviderPollResult> => ({ status: 'running', progress: 0.5 }),
+        submit: async (_request: GenerationRequest): Promise<ProviderJobRef> => ({
+          providerId: 'mock-local',
+          jobId: 'j1',
+        }),
+        poll: async (_ref: ProviderJobRef): Promise<ProviderPollResult> => ({
+          status: 'running',
+          progress: 0.5,
+        }),
         cancel: async () => undefined,
         dispose: () => {
           disposed.count += 1;
@@ -83,6 +89,9 @@ describe('JobEngine provider caching with connection settings', () => {
     await h.engine.tick();
 
     expect(created).toHaveLength(0);
-    expect(await status(h.db, job.id)).toMatchObject({ status: 'failed', errorCode: 'provider-down' });
+    expect(await status(h.db, job.id)).toMatchObject({
+      status: 'failed',
+      errorCode: 'provider-down',
+    });
   });
 });

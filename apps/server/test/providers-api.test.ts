@@ -26,7 +26,16 @@ describe('GET /api/providers', () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
     expect(res.statusCode).toBe(200);
     const providers = (res.json() as unknown[]).map((p) => providerInfoSchema.parse(p));
-    expect(providers.map((p) => p.id)).toEqual(['mock-hosted', 'mock-local', 'mock-llm', 'fal', 'replicate', 'higgsfield', 'comfyui', 'openai-compatible']);
+    expect(providers.map((p) => p.id)).toEqual([
+      'mock-hosted',
+      'mock-local',
+      'mock-llm',
+      'fal',
+      'replicate',
+      'higgsfield',
+      'comfyui',
+      'openai-compatible',
+    ]);
     const hosted = providers.find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('needs-key');
     expect(hosted?.key).toBeNull();
@@ -54,7 +63,9 @@ describe('POST /api/providers/:id/key', () => {
     expect(res.body).not.toContain('mock-secret-abcd1234');
 
     const list = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
-    const hosted = (list.json() as unknown[]).map((p) => providerInfoSchema.parse(p)).find((p) => p.id === 'mock-hosted');
+    const hosted = (list.json() as unknown[])
+      .map((p) => providerInfoSchema.parse(p))
+      .find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('ready');
     expect(hosted?.key?.last4).toBe('1234');
   });
@@ -62,18 +73,27 @@ describe('POST /api/providers/:id/key', () => {
   it('rejects an unknown provider, a missing token, and an empty key', async () => {
     ctx = await createTestApp();
     const unknown = await ctx.app.inject({
-      method: 'POST', url: '/api/providers/nope/key', headers: auth(), payload: { apiKey: 'mock-abcd1234' },
+      method: 'POST',
+      url: '/api/providers/nope/key',
+      headers: auth(),
+      payload: { apiKey: 'mock-abcd1234' },
     });
     expect(unknown.statusCode).toBe(404);
     expect(apiErrorSchema.parse(unknown.json()).error.code).toBe('UNKNOWN_PROVIDER');
 
     const noToken = await ctx.app.inject({
-      method: 'POST', url: '/api/providers/mock-hosted/key', headers: host, payload: { apiKey: 'mock-abcd1234' },
+      method: 'POST',
+      url: '/api/providers/mock-hosted/key',
+      headers: host,
+      payload: { apiKey: 'mock-abcd1234' },
     });
     expect(noToken.statusCode).toBe(401);
 
     const empty = await ctx.app.inject({
-      method: 'POST', url: '/api/providers/mock-hosted/key', headers: auth(), payload: { apiKey: '' },
+      method: 'POST',
+      url: '/api/providers/mock-hosted/key',
+      headers: auth(),
+      payload: { apiKey: '' },
     });
     expect(empty.statusCode).toBe(400);
     expect(apiErrorSchema.parse(empty.json()).error.code).toBe('VALIDATION_ERROR');
@@ -84,26 +104,48 @@ describe('POST /api/providers/:id/test', () => {
   it('succeeds for a valid stored key and for a keyless provider', async () => {
     ctx = await createTestApp();
     await ctx.app.inject({
-      method: 'POST', url: '/api/providers/mock-hosted/key', headers: auth(), payload: { apiKey: 'mock-valid-key-9999' },
+      method: 'POST',
+      url: '/api/providers/mock-hosted/key',
+      headers: auth(),
+      payload: { apiKey: 'mock-valid-key-9999' },
     });
-    const hosted = await ctx.app.inject({ method: 'POST', url: '/api/providers/mock-hosted/test', headers: auth() });
+    const hosted = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/mock-hosted/test',
+      headers: auth(),
+    });
     expect(providerTestResultSchema.parse(hosted.json())).toEqual({ ok: true });
 
-    const local = await ctx.app.inject({ method: 'POST', url: '/api/providers/mock-local/test', headers: auth() });
+    const local = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/mock-local/test',
+      headers: auth(),
+    });
     expect(providerTestResultSchema.parse(local.json()).ok).toBe(true);
   });
 
   it('reports auth failure for a missing or malformed key without leaking it', async () => {
     ctx = await createTestApp();
-    const missing = await ctx.app.inject({ method: 'POST', url: '/api/providers/mock-hosted/test', headers: auth() });
+    const missing = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/mock-hosted/test',
+      headers: auth(),
+    });
     const missingResult = providerTestResultSchema.parse(missing.json());
     expect(missingResult.ok).toBe(false);
     expect(missingResult.code).toBe('auth');
 
     await ctx.app.inject({
-      method: 'POST', url: '/api/providers/mock-hosted/key', headers: auth(), payload: { apiKey: 'bad-key' },
+      method: 'POST',
+      url: '/api/providers/mock-hosted/key',
+      headers: auth(),
+      payload: { apiKey: 'bad-key' },
     });
-    const bad = await ctx.app.inject({ method: 'POST', url: '/api/providers/mock-hosted/test', headers: auth() });
+    const bad = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/providers/mock-hosted/test',
+      headers: auth(),
+    });
     const badResult = providerTestResultSchema.parse(bad.json());
     expect(badResult.ok).toBe(false);
     expect(badResult.code).toBe('auth');
@@ -115,12 +157,21 @@ describe('DELETE /api/providers/:id/key', () => {
   it('removes the key and returns the provider to needs-key', async () => {
     ctx = await createTestApp();
     await ctx.app.inject({
-      method: 'POST', url: '/api/providers/mock-hosted/key', headers: auth(), payload: { apiKey: 'mock-delete-me-4321' },
+      method: 'POST',
+      url: '/api/providers/mock-hosted/key',
+      headers: auth(),
+      payload: { apiKey: 'mock-delete-me-4321' },
     });
-    const del = await ctx.app.inject({ method: 'DELETE', url: '/api/providers/mock-hosted/key', headers: auth() });
+    const del = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/providers/mock-hosted/key',
+      headers: auth(),
+    });
     expect(del.statusCode).toBe(204);
     const list = await ctx.app.inject({ method: 'GET', url: '/api/providers', headers: host });
-    const hosted = (list.json() as unknown[]).map((p) => providerInfoSchema.parse(p)).find((p) => p.id === 'mock-hosted');
+    const hosted = (list.json() as unknown[])
+      .map((p) => providerInfoSchema.parse(p))
+      .find((p) => p.id === 'mock-hosted');
     expect(hosted?.status).toBe('needs-key');
     expect(hosted?.key).toBeNull();
   });
@@ -129,7 +180,11 @@ describe('DELETE /api/providers/:id/key', () => {
 describe('provider settings routes', () => {
   it('defaults to empty settings and round-trips a ComfyUI base URL + auth header name', async () => {
     ctx = await createTestApp();
-    const initial = await ctx.app.inject({ method: 'GET', url: '/api/providers/comfyui/settings', headers: host });
+    const initial = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/providers/comfyui/settings',
+      headers: host,
+    });
     expect(providerSettingsSchema.parse(initial.json())).toEqual({});
 
     const put = await ctx.app.inject({
@@ -144,7 +199,11 @@ describe('provider settings routes', () => {
       authHeaderName: 'Authorization',
     });
 
-    const again = await ctx.app.inject({ method: 'GET', url: '/api/providers/comfyui/settings', headers: host });
+    const again = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/providers/comfyui/settings',
+      headers: host,
+    });
     expect(providerSettingsSchema.parse(again.json()).baseUrl).toBe('http://127.0.0.1:8188');
   });
 
@@ -157,12 +216,19 @@ describe('provider settings routes', () => {
       payload: { baseUrl: 'http://localhost:11434/v1', model: 'llama3.2' },
     });
     expect(put.statusCode).toBe(200);
-    expect(providerSettingsSchema.parse(put.json())).toEqual({ baseUrl: 'http://localhost:11434/v1', model: 'llama3.2' });
+    expect(providerSettingsSchema.parse(put.json())).toEqual({
+      baseUrl: 'http://localhost:11434/v1',
+      model: 'llama3.2',
+    });
   });
 
   it('rejects SSRF-risky and malformed base URLs', async () => {
     ctx = await createTestApp();
-    for (const baseUrl of ['http://169.254.169.254/latest', 'file:///etc/passwd', 'http://user:pass@127.0.0.1']) {
+    for (const baseUrl of [
+      'http://169.254.169.254/latest',
+      'file:///etc/passwd',
+      'http://user:pass@127.0.0.1',
+    ]) {
       const res = await ctx.app.inject({
         method: 'PUT',
         url: '/api/providers/comfyui/settings',
@@ -218,11 +284,17 @@ describe('provider settings routes', () => {
   it('rejects an unknown provider and a missing session token', async () => {
     ctx = await createTestApp();
     const unknown = await ctx.app.inject({
-      method: 'PUT', url: '/api/providers/nope/settings', headers: auth(), payload: { baseUrl: 'http://127.0.0.1:8188' },
+      method: 'PUT',
+      url: '/api/providers/nope/settings',
+      headers: auth(),
+      payload: { baseUrl: 'http://127.0.0.1:8188' },
     });
     expect(unknown.statusCode).toBe(404);
     const noToken = await ctx.app.inject({
-      method: 'PUT', url: '/api/providers/comfyui/settings', headers: host, payload: { baseUrl: 'http://127.0.0.1:8188' },
+      method: 'PUT',
+      url: '/api/providers/comfyui/settings',
+      headers: host,
+      payload: { baseUrl: 'http://127.0.0.1:8188' },
     });
     expect(noToken.statusCode).toBe(401);
   });

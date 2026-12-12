@@ -5,7 +5,8 @@ const MAX_OBJECT_KEYS = 1_000;
 const MAX_STRING_CHARS = 100_000;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
-const EXECUTABLE_TEXT = /<script\b|javascript:|data:text\/html|vbscript:|<iframe\b|on(?:error|load|click)\s*=|<\?php|child_process/i;
+const EXECUTABLE_TEXT =
+  /<script\b|javascript:|data:text\/html|vbscript:|<iframe\b|on(?:error|load|click)\s*=|<\?php|child_process/i;
 
 export type SafeJsonErrorCode = 'TOO_LARGE' | 'MALFORMED' | 'UNSAFE';
 
@@ -52,8 +53,10 @@ export function assertSafeJsonValue(value: unknown, maxBytes = MAX_JSON_BYTES): 
     if (current === null || typeof current === 'boolean') continue;
     if (typeof current === 'string') {
       if (current.length > MAX_STRING_CHARS) unsafe(`Text value is too long at ${path}.`);
-      if (CONTROL_CHARS.test(current)) unsafe(`Text contains unsupported control characters at ${path}.`);
-      if (EXECUTABLE_TEXT.test(current)) unsafe(`Text contains executable-looking content at ${path}.`);
+      if (CONTROL_CHARS.test(current))
+        unsafe(`Text contains unsupported control characters at ${path}.`);
+      if (EXECUTABLE_TEXT.test(current))
+        unsafe(`Text contains executable-looking content at ${path}.`);
       continue;
     }
     if (typeof current === 'number') {
@@ -67,7 +70,8 @@ export function assertSafeJsonValue(value: unknown, maxBytes = MAX_JSON_BYTES): 
     stack.push({ value: current, path, depth, exit: true });
     if (Array.isArray(current)) {
       if (current.length > MAX_ARRAY_ITEMS) unsafe(`Array is too large at ${path}.`);
-      if (Object.keys(current).length !== current.length) unsafe(`Array has unsupported entries at ${path}.`);
+      if (Object.keys(current).length !== current.length)
+        unsafe(`Array has unsupported entries at ${path}.`);
       for (let index = 0; index < current.length; index += 1) {
         stack.push({ value: current[index], path: `${path}[${index}]`, depth: depth + 1 });
       }
@@ -75,8 +79,10 @@ export function assertSafeJsonValue(value: unknown, maxBytes = MAX_JSON_BYTES): 
     }
 
     const prototype = Object.getPrototypeOf(current);
-    if (prototype !== Object.prototype && prototype !== null) unsafe(`JSON contains a non-plain object at ${path}.`);
-    if (Object.getOwnPropertySymbols(current).length > 0) unsafe(`JSON contains symbol keys at ${path}.`);
+    if (prototype !== Object.prototype && prototype !== null)
+      unsafe(`JSON contains a non-plain object at ${path}.`);
+    if (Object.getOwnPropertySymbols(current).length > 0)
+      unsafe(`JSON contains symbol keys at ${path}.`);
     const entries = Object.entries(current);
     if (entries.length > MAX_OBJECT_KEYS) unsafe(`Object has too many keys at ${path}.`);
     for (const [key, child] of entries) {

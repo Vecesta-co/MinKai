@@ -45,7 +45,9 @@ export function humanize(key: string): string {
 
 function enumOptions(values: unknown[]): EnumOption[] {
   return values
-    .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number')
+    .filter(
+      (value): value is string | number => typeof value === 'string' || typeof value === 'number',
+    )
     .map((value) => ({ value, label: String(value) }));
 }
 
@@ -56,7 +58,9 @@ function describeProperty(key: string, property: JsonProperty): ParamField | nul
   }
   // A union of literals (e.g. duration 5 | 10) arrives as anyOf of consts.
   if (Array.isArray(property.anyOf)) {
-    const consts = property.anyOf.map((entry) => entry.const).filter((value) => value !== undefined);
+    const consts = property.anyOf
+      .map((entry) => entry.const)
+      .filter((value) => value !== undefined);
     if (consts.length > 0) return { key, label, kind: 'enum', options: enumOptions(consts) };
   }
   if (property.type === 'boolean') return { key, label, kind: 'boolean' };

@@ -33,7 +33,11 @@ export interface ComfyUIProviderOptions extends ComfyClientOptions {
   backoffCapMs?: number;
 }
 
-const INPUT_EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const INPUT_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+};
 
 // Local adapter for a user-run ComfyUI. Coupling is HTTP + WebSocket only
 // (ADR-002): MinKai never imports, bundles or copies ComfyUI code.
@@ -73,7 +77,11 @@ export class ComfyUIProvider implements Provider {
   }
 
   async listModels(): Promise<ProviderModel[]> {
-    return this.templates.map((template) => ({ id: template.id, name: template.name, capability: template.capability }));
+    return this.templates.map((template) => ({
+      id: template.id,
+      name: template.name,
+      capability: template.capability,
+    }));
   }
 
   // "Test connection" for a local server means: it answers /system_stats.
@@ -94,15 +102,20 @@ export class ComfyUIProvider implements Provider {
     const template = this.templateFor(request.modelId);
     const check = await this.preflight(request.modelId);
     if (!check.ok) {
-      throw new ProviderError('invalid-input', check.message ?? 'ComfyUI is missing required files.', {
-        retryable: false,
-        details: check,
-      });
+      throw new ProviderError(
+        'invalid-input',
+        check.message ?? 'ComfyUI is missing required files.',
+        {
+          retryable: false,
+          details: check,
+        },
+      );
     }
     const values: Record<string, unknown> = { ...request.params, prompt: request.prompt };
     if (request.negativePrompt !== undefined) values.negativePrompt = request.negativePrompt;
     if (request.seed !== undefined) values.seed = request.seed;
-    if (template.params.some((param) => param.type === 'image')) values.image = await this.uploadInput(request);
+    if (template.params.some((param) => param.type === 'image'))
+      values.image = await this.uploadInput(request);
     const graph = applyResolvedModels(this.inject(template, values), check.resolved);
 
     const promptId = randomUUID();
@@ -124,7 +137,10 @@ export class ComfyUIProvider implements Provider {
     const template = this.jobs.get(ref.jobId);
     const tracked = this.tracker.get(ref.jobId);
     if (!template || !tracked) {
-      throw new ProviderError('provider-down', 'MinKai lost track of this ComfyUI run; it will be queued again.');
+      throw new ProviderError(
+        'provider-down',
+        'MinKai lost track of this ComfyUI run; it will be queued again.',
+      );
     }
     if (tracked.stale) await this.confirmFromHistory(ref.jobId);
     const state = this.tracker.get(ref.jobId) ?? tracked;
@@ -137,7 +153,11 @@ export class ComfyUIProvider implements Provider {
         this.finish(ref.jobId);
         return {
           status: 'failed',
-          error: { code: 'invalid-input', message: state.error?.message ?? 'ComfyUI run failed.', retryable: false },
+          error: {
+            code: 'invalid-input',
+            message: state.error?.message ?? 'ComfyUI run failed.',
+            retryable: false,
+          },
         };
       case 'interrupted':
         this.finish(ref.jobId);
@@ -150,7 +170,10 @@ export class ComfyUIProvider implements Provider {
         this.finish(ref.jobId);
         return {
           status: 'succeeded',
-          result: { assets, metadata: { provider: this.id, prompt_id: ref.jobId, template: template.id } },
+          result: {
+            assets,
+            metadata: { provider: this.id, prompt_id: ref.jobId, template: template.id },
+          },
         };
       }
     }
@@ -186,7 +209,8 @@ export class ComfyUIProvider implements Provider {
 
   private templateFor(modelId: string): WorkflowTemplate {
     const template = this.templates.find((candidate) => candidate.id === modelId);
-    if (!template) throw new ProviderError('unsupported', `ComfyUI has no MinKai template named ${modelId}.`);
+    if (!template)
+      throw new ProviderError('unsupported', `ComfyUI has no MinKai template named ${modelId}.`);
     return template;
   }
 
@@ -194,19 +218,27 @@ export class ComfyUIProvider implements Provider {
     try {
       return injectParams(template, values, { random: this.random }).graph;
     } catch (error) {
-      if (isWorkflowError(error)) throw new ProviderError('invalid-input', error.message, { retryable: false, cause: error });
+      if (isWorkflowError(error))
+        throw new ProviderError('invalid-input', error.message, { retryable: false, cause: error });
       throw error;
     }
   }
 
   private async uploadInput(request: GenerationRequest): Promise<string> {
     const input = request.inputs.find((candidate) => candidate.kind === 'image');
-    if (!input) throw new ProviderError('invalid-input', 'This workflow needs an input image.', { retryable: false });
-    const ext = INPUT_EXTENSIONS[input.mimeType];
-    if (!ext) {
-      throw new ProviderError('invalid-input', `ComfyUI input images must be PNG, JPEG or WebP, not ${input.mimeType}.`, {
+    if (!input)
+      throw new ProviderError('invalid-input', 'This workflow needs an input image.', {
         retryable: false,
       });
+    const ext = INPUT_EXTENSIONS[input.mimeType];
+    if (!ext) {
+      throw new ProviderError(
+        'invalid-input',
+        `ComfyUI input images must be PNG, JPEG or WebP, not ${input.mimeType}.`,
+        {
+          retryable: false,
+        },
+      );
     }
     return this.client.uploadImage(input.data, `minkai-${input.assetId}.${ext}`, input.mimeType);
   }

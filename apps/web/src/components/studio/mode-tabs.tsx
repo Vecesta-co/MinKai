@@ -7,7 +7,13 @@ const MODES = [
   { value: 'video', label: 'Video', icon: Video },
 ] as const;
 
-export function ModeTabs({ mode, onChange }: { mode: StudioMode; onChange: (mode: StudioMode) => void }) {
+export function ModeTabs({
+  mode,
+  onChange,
+}: {
+  mode: StudioMode;
+  onChange: (mode: StudioMode) => void;
+}) {
   return (
     <div
       role="group"

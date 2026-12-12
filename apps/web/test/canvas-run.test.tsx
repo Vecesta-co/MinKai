@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, Toaster } from '@minkai/ui';
 import { CanvasEditor } from '../src/components/canvas/canvas-editor';
 import { ProjectToolbar } from '../src/components/canvas/project-toolbar';
-import { canvasRunReducer, initialRunState, type CanvasRunState } from '../src/components/canvas/run-state';
+import {
+  canvasRunReducer,
+  initialRunState,
+  type CanvasRunState,
+} from '../src/components/canvas/run-state';
 import { PROJECT } from './fixtures/phase8';
 import { FakeEventSource } from './fake-event-source';
 import { stubDomApis } from './dom-setup';
@@ -106,9 +110,7 @@ describe('Canvas run UI', () => {
       error: 'Provider failed.\n    at run (runner.ts:10)',
     });
     expect(statusOf('node-status-output')).toBe('failed');
-    expect(screen.getByTestId('node-status-output').getAttribute('title')).toBe(
-      'Provider failed.',
-    );
+    expect(screen.getByTestId('node-status-output').getAttribute('title')).toBe('Provider failed.');
     expect(screen.getByTestId('run-status').textContent).toContain('1 failed');
     expect(disabled('Cancel')).toBe(true);
   });
@@ -158,10 +160,7 @@ describe('Canvas run UI', () => {
 });
 
 describe('ProjectToolbar run controls', () => {
-  function toolbarRun(
-    state: CanvasRunState,
-    selectedCount: number,
-  ) {
+  function toolbarRun(state: CanvasRunState, selectedCount: number) {
     return render(
       <ProjectToolbar
         projectName="Harbor"

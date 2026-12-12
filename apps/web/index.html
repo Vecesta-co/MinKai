@@ -18,7 +18,11 @@
             if (saved && ['light', 'dark', 'system'].indexOf(saved.mode) !== -1) {
               mode = saved.mode;
             }
-            if (saved && typeof saved.accent === 'string' && /^[a-z][a-z0-9-]*$/.test(saved.accent)) {
+            if (
+              saved &&
+              typeof saved.accent === 'string' &&
+              /^[a-z][a-z0-9-]*$/.test(saved.accent)
+            ) {
               accent = saved.accent;
             }
           }

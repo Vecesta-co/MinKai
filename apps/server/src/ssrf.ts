@@ -107,7 +107,12 @@ function isBlockedIPv6(hextets: number[], policy: SafeUrlPolicy): boolean {
   if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
   // fd00:ec2::254 — AWS IPv6 instance metadata.
-  if (first === 0xfd00 && second === 0x0ec2 && hextets.slice(2, 7).every((h) => h === 0) && h7 === 0x0254) {
+  if (
+    first === 0xfd00 &&
+    second === 0x0ec2 &&
+    hextets.slice(2, 7).every((h) => h === 0) &&
+    h7 === 0x0254
+  ) {
     return true;
   }
   return false;
@@ -142,7 +147,11 @@ export function parseSafeUrl(raw: string, policy: SafeUrlPolicy = 'remote'): URL
     throw new AppError(400, 'URL_USERINFO', 'URLs with embedded credentials are not allowed.');
   }
   if (url.search !== '' || url.hash !== '') {
-    throw new AppError(400, 'URL_QUERY', 'The base URL must not include a query string or fragment.');
+    throw new AppError(
+      400,
+      'URL_QUERY',
+      'The base URL must not include a query string or fragment.',
+    );
   }
   const host = stripBrackets(url.hostname);
   if (isIP(host) !== 0 && isBlockedAddress(host, policy)) {
@@ -176,7 +185,11 @@ export async function assertSafeUrl(raw: string, options: SafeUrlOptions = {}): 
   }
   for (const { address } of addresses) {
     if (isBlockedAddress(address, policy)) {
-      throw new AppError(400, 'BLOCKED_ADDRESS', 'That host resolves to an address that is not allowed.');
+      throw new AppError(
+        400,
+        'BLOCKED_ADDRESS',
+        'That host resolves to an address that is not allowed.',
+      );
     }
   }
   return url;

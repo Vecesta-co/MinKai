@@ -32,12 +32,12 @@ release that claims local generation works.
 Place each file in the exact folder under your ComfyUI `models/` directory. The
 readiness panel and preflight name these paths if anything is missing.
 
-| Template | File | Folder |
-| --- | --- | --- |
-| SD 1.5 t2i / i2i | `v1-5-pruned-emaonly-fp16.safetensors` | `models/checkpoints/` |
-| Wan 2.2 t2v / i2v | `wan2.2_ti2v_5B_fp16.safetensors` | `models/diffusion_models/` |
-| Wan 2.2 t2v / i2v | `umt5_xxl_fp8_e4m3fn_scaled.safetensors` | `models/text_encoders/` |
-| Wan 2.2 t2v / i2v | `wan2.2_vae.safetensors` | `models/vae/` |
+| Template          | File                                     | Folder                     |
+| ----------------- | ---------------------------------------- | -------------------------- |
+| SD 1.5 t2i / i2i  | `v1-5-pruned-emaonly-fp16.safetensors`   | `models/checkpoints/`      |
+| Wan 2.2 t2v / i2v | `wan2.2_ti2v_5B_fp16.safetensors`        | `models/diffusion_models/` |
+| Wan 2.2 t2v / i2v | `umt5_xxl_fp8_e4m3fn_scaled.safetensors` | `models/text_encoders/`    |
+| Wan 2.2 t2v / i2v | `wan2.2_vae.safetensors`                 | `models/vae/`              |
 
 - [ ] Download each from its official Comfy-Org Hugging Face page (the readiness
       panel links the exact page). Verify the filename matches exactly.

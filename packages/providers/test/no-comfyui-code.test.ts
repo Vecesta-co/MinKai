@@ -39,7 +39,12 @@ function specifiers(text: string): string[] {
 // workspace packages are ours, not ComfyUI. Anything else naming "comfy" would
 // be an external ComfyUI module.
 function isOwn(spec: string): boolean {
-  return spec.startsWith('.') || spec.startsWith('@/') || spec.startsWith('node:') || spec.startsWith('@minkai/');
+  return (
+    spec.startsWith('.') ||
+    spec.startsWith('@/') ||
+    spec.startsWith('node:') ||
+    spec.startsWith('@minkai/')
+  );
 }
 
 describe('ComfyUI coupling is HTTP/WebSocket only (ADR-002)', () => {
@@ -51,7 +56,8 @@ describe('ComfyUI coupling is HTTP/WebSocket only (ADR-002)', () => {
     const offenders: string[] = [];
     for (const file of sourceFiles) {
       for (const spec of specifiers(readFileSync(file, 'utf8'))) {
-        if (!isOwn(spec) && /comfy/i.test(spec)) offenders.push(`${relative(ROOT, file)} -> ${spec}`);
+        if (!isOwn(spec) && /comfy/i.test(spec))
+          offenders.push(`${relative(ROOT, file)} -> ${spec}`);
       }
     }
     expect(offenders).toEqual([]);
@@ -64,9 +70,13 @@ describe('ComfyUI coupling is HTTP/WebSocket only (ADR-002)', () => {
         dependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
       };
-      const names = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})];
+      const names = [
+        ...Object.keys(pkg.dependencies ?? {}),
+        ...Object.keys(pkg.devDependencies ?? {}),
+      ];
       for (const name of names) {
-        if (!name.startsWith('@minkai/') && /comfy/i.test(name)) offenders.push(`${relative(ROOT, file)} -> ${name}`);
+        if (!name.startsWith('@minkai/') && /comfy/i.test(name))
+          offenders.push(`${relative(ROOT, file)} -> ${name}`);
       }
     }
     expect(offenders).toEqual([]);

@@ -48,7 +48,10 @@ export function runContractSuite(spec: ContractSpec): void {
     });
 
     const interceptSubmit = (status: number, body: unknown, delayMs?: number) => {
-      const scope = agent.get(spec.origin).intercept({ path: spec.submitPath, method: spec.submitMethod }).reply(status, body as object);
+      const scope = agent
+        .get(spec.origin)
+        .intercept({ path: spec.submitPath, method: spec.submitMethod })
+        .reply(status, body as object);
       if (delayMs !== undefined) scope.delay(delayMs);
       return scope;
     };
@@ -56,7 +59,10 @@ export function runContractSuite(spec: ContractSpec): void {
     it('success: submit, poll, and download real asset bytes', async () => {
       interceptSubmit(200, spec.submitBody);
       for (const poll of spec.pollIntercepts) {
-        agent.get(spec.origin).intercept({ path: poll.path, method: poll.method ?? 'GET' }).reply(200, poll.body as object);
+        agent
+          .get(spec.origin)
+          .intercept({ path: poll.path, method: poll.method ?? 'GET' })
+          .reply(200, poll.body as object);
       }
       agent
         .get(spec.assetOrigin)
@@ -77,29 +83,42 @@ export function runContractSuite(spec: ContractSpec): void {
 
     it('auth failure (401) maps to a non-retryable auth error', async () => {
       interceptSubmit(401, { message: 'invalid key' });
-      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({ code: 'auth', retryable: false });
+      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({
+        code: 'auth',
+        retryable: false,
+      });
     });
 
     it('rate limit (429) maps to a retryable rate-limit error', async () => {
       interceptSubmit(429, { message: 'slow down' });
-      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({ code: 'rate-limit', retryable: true });
+      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({
+        code: 'rate-limit',
+        retryable: true,
+      });
     });
 
     it('malformed JSON maps to provider-down', async () => {
       interceptSubmit(200, 'this is not json{{{');
-      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({ code: 'provider-down' });
+      await expect(spec.create({}).submit(spec.request)).rejects.toMatchObject({
+        code: 'provider-down',
+      });
     });
 
     it('a slow provider maps to timeout', async () => {
       interceptSubmit(200, spec.submitBody, 300);
-      await expect(spec.create({ timeoutMs: 40 }).submit(spec.request)).rejects.toMatchObject({ code: 'timeout' });
+      await expect(spec.create({ timeoutMs: 40 }).submit(spec.request)).rejects.toMatchObject({
+        code: 'timeout',
+      });
     });
 
     it('cancel resolves against the provider cancel endpoint', async () => {
       interceptSubmit(200, spec.submitBody);
       const provider = spec.create({});
       const ref = await provider.submit(spec.request);
-      agent.get(spec.origin).intercept({ path: spec.cancelPath, method: spec.cancelMethod }).reply(204, '');
+      agent
+        .get(spec.origin)
+        .intercept({ path: spec.cancelPath, method: spec.cancelMethod })
+        .reply(204, '');
       await provider.cancel(ref);
       agent.assertNoPendingInterceptors();
     });

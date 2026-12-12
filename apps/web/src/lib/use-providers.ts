@@ -15,7 +15,10 @@ export function useProviders(): { state: ProvidersState; reload: () => Promise<v
       const providers = await createApiClient().providers();
       setState({ kind: 'ready', providers });
     } catch (error) {
-      setState({ kind: 'error', message: error instanceof Error ? error.message : 'Unknown error' });
+      setState({
+        kind: 'error',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
     }
   }, []);
 

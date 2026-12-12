@@ -1,5 +1,10 @@
-export function downloadFile(filename: string, content: string, mimeType = 'application/json'): void {
-  const safeName = filename.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'minkai-export.json';
+export function downloadFile(
+  filename: string,
+  content: string,
+  mimeType = 'application/json',
+): void {
+  const safeName =
+    filename.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'minkai-export.json';
   const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
   const anchor = document.createElement('a');
   anchor.href = url;
