@@ -71,6 +71,8 @@ function setup(overrides: Partial<GalleryProps> = {}) {
     onFavorite: vi.fn(),
     onRemove: vi.fn(),
     onReuse: vi.fn(),
+    onOpenInCanvas: vi.fn(),
+    openCanvasBlocked: false,
     modelName,
     ...overrides,
   };
@@ -172,6 +174,20 @@ describe('Gallery', () => {
     expect(props.onRemove).toHaveBeenCalledWith('a1');
     fireEvent.click(screen.getAllByRole('button', { name: 'Reuse settings' })[0]!);
     expect(props.onReuse).toHaveBeenCalledWith(ITEM_A.job);
+  });
+
+  it('dispatches Open in Canvas with the row job', () => {
+    const { props } = setup();
+    const [open] = screen.getAllByRole('button', { name: 'Open in Canvas' });
+    fireEvent.click(open!);
+    expect(props.onOpenInCanvas).toHaveBeenCalledWith(ITEM_A.job);
+  });
+
+  it('disables Open in Canvas while a generation is running', () => {
+    setup({ openCanvasBlocked: true });
+    const buttons = screen.getAllByRole('button', { name: 'Open in Canvas' });
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(true);
   });
 
   it('opens the lightbox, navigates with arrows and closes on Escape', () => {

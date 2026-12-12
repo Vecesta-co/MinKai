@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { observeElementRect, useVirtualizer } from '@tanstack/react-virtual';
-import { Check, Download, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { Check, Download, RotateCcw, Star, Trash2, Workflow } from 'lucide-react';
 import type { Job } from '@minkai/shared';
 import { Button, cn } from '@minkai/ui';
 import type { GalleryItem } from '@/lib/use-studio-history';
@@ -31,6 +31,8 @@ export function VirtualGalleryGrid({
   onFavorite,
   onRemove,
   onReuse,
+  onOpenInCanvas,
+  openCanvasBlocked,
   modelName,
 }: {
   items: GalleryItem[];
@@ -41,6 +43,8 @@ export function VirtualGalleryGrid({
   onFavorite: (id: string, value: boolean) => void;
   onRemove: (id: string) => void;
   onReuse: (job: Job) => void;
+  onOpenInCanvas: (job: Job) => void;
+  openCanvasBlocked: boolean;
   modelName: (id: string) => string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -184,15 +188,29 @@ export function VirtualGalleryGrid({
                     <Download aria-hidden className="size-4" />
                   </a>
                   {job ? (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={iconButton}
-                      aria-label="Reuse settings"
-                      onClick={() => onReuse(job)}
-                    >
-                      <RotateCcw aria-hidden />
-                    </Button>
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={iconButton}
+                        aria-label="Open in Canvas"
+                        title={openCanvasBlocked ? 'Finish current generation first' : undefined}
+                        disabled={openCanvasBlocked}
+                        data-testid={`gallery-open-in-canvas-${job.id}`}
+                        onClick={() => onOpenInCanvas(job)}
+                      >
+                        <Workflow aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={iconButton}
+                        aria-label="Reuse settings"
+                        onClick={() => onReuse(job)}
+                      >
+                        <RotateCcw aria-hidden />
+                      </Button>
+                    </>
                   ) : null}
                   <Button
                     variant="ghost"

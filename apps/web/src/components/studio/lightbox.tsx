@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Download, RotateCcw, Star, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, RotateCcw, Star, Trash2, Workflow, X } from 'lucide-react';
 import type { Job } from '@minkai/shared';
 import { Button, buttonVariants, cn } from '@minkai/ui';
 import type { GalleryItem } from '@/lib/use-studio-history';
@@ -16,12 +16,16 @@ function LightboxActions({
   onFavorite,
   onRemove,
   onReuse,
+  onOpenInCanvas,
+  openCanvasBlocked,
   onClose,
 }: {
   item: GalleryItem;
   onFavorite: (id: string, value: boolean) => void;
   onRemove: (id: string) => void;
   onReuse: (job: Job) => void;
+  onOpenInCanvas: (job: Job) => void;
+  openCanvasBlocked: boolean;
   onClose: () => void;
 }) {
   const iconClass = 'text-white hover:bg-white/15 hover:text-white';
@@ -47,18 +51,35 @@ function LightboxActions({
         <Download aria-hidden />
       </a>
       {job ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className={iconClass}
-          aria-label="Reuse settings"
-          onClick={() => {
-            onReuse(job);
-            onClose();
-          }}
-        >
-          <RotateCcw aria-hidden />
-        </Button>
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={iconClass}
+            aria-label="Open in Canvas"
+            title={openCanvasBlocked ? 'Finish current generation first' : undefined}
+            disabled={openCanvasBlocked}
+            data-testid={`lightbox-open-in-canvas-${job.id}`}
+            onClick={() => {
+              onOpenInCanvas(job);
+              onClose();
+            }}
+          >
+            <Workflow aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={iconClass}
+            aria-label="Reuse settings"
+            onClick={() => {
+              onReuse(job);
+              onClose();
+            }}
+          >
+            <RotateCcw aria-hidden />
+          </Button>
+        </>
       ) : null}
       <Button
         variant="ghost"
@@ -85,6 +106,8 @@ export function Lightbox({
   onFavorite,
   onRemove,
   onReuse,
+  onOpenInCanvas,
+  openCanvasBlocked,
   modelName,
 }: {
   items: GalleryItem[];
@@ -95,6 +118,8 @@ export function Lightbox({
   onFavorite: (id: string, value: boolean) => void;
   onRemove: (id: string) => void;
   onReuse: (job: Job) => void;
+  onOpenInCanvas: (job: Job) => void;
+  openCanvasBlocked: boolean;
   modelName: (id: string) => string;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -141,6 +166,8 @@ export function Lightbox({
               onFavorite={onFavorite}
               onRemove={onRemove}
               onReuse={onReuse}
+              onOpenInCanvas={onOpenInCanvas}
+              openCanvasBlocked={openCanvasBlocked}
               onClose={onClose}
             />
           ) : null}

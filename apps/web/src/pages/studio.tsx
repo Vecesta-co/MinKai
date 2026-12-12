@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ImageOff } from 'lucide-react';
+import { ImageOff, Workflow } from 'lucide-react';
 import { Button, Card, CardContent, EmptyState, Skeleton, toast } from '@minkai/ui';
 import { CinemaControls } from '@/components/studio/cinema-controls';
 import { Gallery } from '@/components/studio/gallery';
@@ -15,6 +15,7 @@ import { SavePresetPanel } from '@/components/studio/save-preset-panel';
 import { StudioHeader } from '@/components/studio/studio-header';
 import { capabilityNeedsReference, pickCapability } from '@/lib/studio-request';
 import { createPhase8ApiClient } from '@/lib/phase8-api';
+import { useOpenInCanvas } from '@/lib/use-open-in-canvas';
 import { useStudio } from '@/lib/use-studio';
 
 export function StudioPage() {
@@ -24,6 +25,11 @@ export function StudioPage() {
   const { models, history, settings, selectedModel } = studio;
   const presetId = searchParams.get('preset');
   const applyPreset = studio.applyPreset;
+  const openInCanvas = useOpenInCanvas({
+    settings,
+    selectedModel,
+    generating: studio.generating,
+  });
 
   useEffect(() => {
     if (!presetId || !models.ready) return;
@@ -144,6 +150,16 @@ export function StudioPage() {
                 onNegative={(value) => studio.update({ negativePrompt: value })}
                 onGenerate={() => void studio.generate()}
               />
+              <Button
+                variant="outline"
+                className="w-full"
+                data-testid="open-in-canvas"
+                onClick={() => void openInCanvas.openCurrent()}
+                disabled={openInCanvas.disabled || selectedModel === null}
+                title={studio.generating ? 'Finish current generation first' : undefined}
+              >
+                <Workflow aria-hidden /> Open in Canvas
+              </Button>
               <ReferenceDropzone
                 reference={studio.reference}
                 uploading={studio.uploading}
@@ -198,6 +214,8 @@ export function StudioPage() {
             onFavorite={history.favorite}
             onRemove={history.remove}
             onReuse={studio.reuse}
+            onOpenInCanvas={(job) => void openInCanvas.openJob(job)}
+            openCanvasBlocked={openInCanvas.disabled}
             modelName={modelName}
           />
         </div>

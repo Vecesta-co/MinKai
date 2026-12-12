@@ -22,6 +22,8 @@ export function Gallery({
   onFavorite,
   onRemove,
   onReuse,
+  onOpenInCanvas,
+  openCanvasBlocked = false,
   modelName,
 }: {
   items: GalleryItem[];
@@ -31,6 +33,8 @@ export function Gallery({
   onFavorite: (id: string, value: boolean) => void;
   onRemove: (id: string) => void;
   onReuse: (job: Job) => void;
+  onOpenInCanvas: (job: Job) => void;
+  openCanvasBlocked?: boolean;
   modelName: (id: string) => string;
 }) {
   const [query, setQuery] = useState('');
@@ -185,6 +189,8 @@ export function Gallery({
           onFavorite={onFavorite}
           onRemove={onRemove}
           onReuse={onReuse}
+          onOpenInCanvas={onOpenInCanvas}
+          openCanvasBlocked={openCanvasBlocked}
           modelName={modelName}
         />
       )}
@@ -202,6 +208,8 @@ export function Gallery({
           onFavorite={onFavorite}
           onRemove={onRemove}
           onReuse={onReuse}
+          onOpenInCanvas={onOpenInCanvas}
+          openCanvasBlocked={openCanvasBlocked}
           modelName={modelName}
         />
       ) : null}
