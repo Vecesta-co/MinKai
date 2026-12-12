@@ -43,6 +43,11 @@ function messageFor(caught: unknown): string {
 // Debounced autosave around the existing optimistic PUT + expectedRevision
 // protocol. A 409 pauses all writes until the user reloads; a network failure
 // retries exactly once before leaving a retry banner and the changes in memory.
+//
+// Invariant: a manual Save after a completed autosave confirms the existing
+// revision instead of issuing another PUT. The graph is already persisted, so
+// bumping the revision would create a no-op history entry and invalidate other
+// clients for no change.
 export function useAutosave({
   api,
   projectId,

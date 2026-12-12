@@ -99,6 +99,25 @@ describe('useAutosave', () => {
     expect(result.current.revision).toBe(1);
   });
 
+  it('confirms a manual save after autosave without bumping the revision again', async () => {
+    vi.useFakeTimers();
+    const update = updateMock();
+    const { result } = setup(update);
+
+    act(() => result.current.loaded(PROJECT));
+    act(() => result.current.markDirty());
+    await advance(750);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(result.current.revision).toBe(1);
+    expect(result.current.lastSavedAt).toBeInstanceOf(Date);
+
+    act(() => result.current.saveNow());
+    await advance(0);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(result.current.revision).toBe(1);
+    expect(result.current.dirty).toBe(false);
+  });
+
   it('pauses after a revision conflict and only clears on reload', async () => {
     vi.useFakeTimers();
     const update = updateMock();
