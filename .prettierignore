@@ -4,4 +4,3 @@ coverage
 data
 pnpm-lock.yaml
 apps/server/drizzle
-apps/web/src/components/ui

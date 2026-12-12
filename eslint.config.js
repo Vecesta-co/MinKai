@@ -7,7 +7,6 @@ export default tseslint.config(
       '**/dist/**',
       '**/node_modules/**',
       '**/drizzle/**',
-      'apps/web/src/components/ui/**',
       'data/**',
       'coverage/**',
     ],
