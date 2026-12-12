@@ -7,10 +7,10 @@ Defects found during the hardening campaign. Severity: **P0** blocks all use or 
 | P0        |      0 |      0 |     0 |
 | P1        |      3 |      3 |     0 |
 | P2        |     14 |     14 |     0 |
-| P3        |      3 |      2 |     1 |
-| **Total** | **20** | **19** | **1** |
+| P3        |      3 |      3 |     0 |
+| **Total** | **20** | **20** | **0** |
 
-The only open item is MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
+All recorded defects are closed. There are no open P0/P1 defects.
 
 | ID        | Severity | Status | Decision | Summary                                                                    |
 | --------- | -------- | ------ | -------- | -------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ The only open item is MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
 | MK-P9-017 | P3       | Fixed  | Fix now  | The bundle audit dropped the first path character on Windows.              |
 | MK-P9-018 | P2       | Fixed  | Fix now  | A CRLF checkout made the generated catalog barrel appear stale.            |
 | MK-P9-019 | P2       | Fixed  | Fix now  | Catalog initialization discarded a prompt entered during loading.          |
-| MK-P9-020 | P3       | Open   | Backlog  | Repository-wide Prettier check reports pre-existing formatting drift.      |
+| MK-P9-020 | P3       | Closed | Fix now  | Repository-wide Prettier drift corrected and gated in CI.                  |
 
 ## MK-P9-001 — Non-loopback server binding
 
@@ -195,10 +195,11 @@ The only open item is MK-P9-020 (P3, backlog). There are no open P0/P1 defects.
 - **Resolution:** initialize through the same field-preserving merge used for model/mode changes, wait for model reconciliation in the preset UI test, and add a deterministic deferred-catalog hook regression.
 - **Evidence:** `apps/web/src/lib/use-studio.ts`, `apps/web/test/use-studio.test.tsx`, and `apps/web/test/studio.test.tsx`.
 
-## MK-P9-020 — Repository-wide Prettier check fails on existing files
+## MK-P9-020 - Repository-wide Prettier check fails on existing files
 
-- **Reproduce:** run `pnpm format:check` on the Phase 9 Windows working tree.
-- **Expected:** the repository formatting command succeeds, or formatting is enforced as part of the documented quality gate.
-- **Actual:** Prettier reports style drift in 306 files, including untouched source, tests, prompts, and JSON fixtures; a targeted check of every file changed for Phase 9 passes.
-- **Decision:** backlog. Mass-formatting unrelated files would obscure the hardening changes and is not required by `pnpm check`; normalize formatting in a dedicated mechanical change.
-- **Evidence:** `pnpm format:check` and the targeted `pnpm exec prettier --check` over the Phase 9 changed files.
+- **Status:** CLOSED.
+- **Reproduce:** run `pnpm format:check` before commit `b66cae0`.
+- **Expected:** the repository formatting command succeeds and is enforced as part of the quality gate.
+- **Actual before the fix:** Prettier reported drift in 338 files (the issue's 306 had grown with later Phase 7 work), including source, tests, prompts, and JSON fixtures. No file was generated or a lockfile.
+- **Resolution:** formatting drift corrected, no semantic changes; `pnpm format:check` is now a CI gate. The sweep used the unchanged `.prettierrc.json`, touched no lockfile or generated artifact, and left `.prettierignore` unchanged. The dedicated `Formatting (prettier)` job in `.github/workflows/ci.yml` runs on `ubuntu-latest` so the LF-based check is not affected by Windows checkout line endings.
+- **Evidence:** `pnpm format` commit `b66cae0` (338 files, wrapping and final newlines only), `pnpm format:check`, `pnpm check`, `pnpm test:e2e`, and the CI job in `.github/workflows/ci.yml`.
