@@ -10,7 +10,7 @@ MinKai is an open-source, local-first generative image/video studio. Bring your 
 
 - **Studio** — guided image/video creation with schema-driven model params, cinema controls, presets, references, progress, and gallery
 - **Apps** — publish a graph as a simple form, run seven original Demo-ready built-ins, and safely import/export `.minkai-app.json`
-- **Canvas core** — typed graph schema, topological compiler, per-node caching, and server execution over the same job engine; the interactive editor remains Phase 7 work
+- **Canvas** — typed graph schema, topological compiler, per-node caching, and server execution over the same job engine, plus an interactive @xyflow/react editor with project persistence and a Studio “Open in Canvas” bridge
 - **Presets and Library** — save effective Studio settings; search Apps, Presets, Projects, and Assets together
 - **Bring your own compute** — hosted APIs with your keys, local models via ComfyUI, OpenAI-compatible LLMs
 - **Hardware-aware** — detects CPU/RAM/GPU/VRAM and tells you what will run
@@ -36,7 +36,7 @@ pnpm dev
 
 Pre-alpha. **Phase 8 is in place:** Studio publishing exposes selected graph parameters as labelled, constrained form fields; the Apps page runs them through the existing Canvas runner and job engine; seven original built-ins (Cinematic Shot, Product Photo, Portrait Studio, Motion Study, Storyboard Panels, Style Remix, Cover Concept) work with zero-key Demo defaults. App import is preview-first and data-only, with a 512 KiB limit, shared browser/server validation, exact form and execution-plan preview, and canonical export. Persistent presets support tags, search, favorites, Studio restoration, and import/export. Cinema controls compile shot type, lens, aperture, movement, lighting, and mood through per-model-family JSON rules. The unified Library searches Apps, Presets, Projects, and Assets.
 
-**Phase 7 is partially complete:** the versioned graph schema, typed-port validation, topological compiler, stable per-node cache keys, and server run-all/run-selected/cancel/skip-on-failure runner are implemented. The interactive @xyflow/react editor, project CRUD/import/export, Studio "Open in Canvas" bridge, and measured 200-node gate remain open; the Library currently lists projects read-only.
+**Phase 7 is complete (tag `phase-7`):** the versioned graph schema, typed-port validation, topological compiler, stable per-node cache keys, and server run-all/run-selected/cancel/skip-on-failure runner are joined by an interactive @xyflow/react editor with undo/redo, clipboard, multi-select, snapping, minimap, keyboard shortcuts, and revisioned autosave. Projects support create/open/duplicate/delete plus validated JSON import/export, and the Library exposes open, duplicate, export, and delete. Studio's "Open in Canvas" converts the current form or a gallery item into a runnable project. The 200-node interactive gate holds p95 under 32 ms in Chromium and Firefox; see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 Earlier phases remain in place:
 
