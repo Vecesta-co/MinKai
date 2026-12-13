@@ -93,6 +93,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - ~~`use-autosave.ts` mixed its state machine with timer plumbing~~ — done in `91d7ebf`: state machine in `use-autosave.ts`, debounce/one-shot retry in `use-autosave-retry.ts`, shared types in `autosave-types.ts`; behavior unchanged.
 - ~~Canvas node cache could serve one e2e spec from another~~ — done in `614a032`: `seededPrompt` appends the spec name so identical fixture prompts never collide; the prompt-variation band-aid is gone.
 - ~~Canvas runs required GET polling because no terminal event existed~~ — done in `710cc34`: the server streams `canvas-run-complete` with the authoritative result; the client keeps one 5 s fallback GET and no longer polls.
+- ComfyUI preflight returns `ok:false` when the SnapRef adapter is missing, even for text-only generation. Relax the check when the job's capability is text-to-image without a reference.
 - The `studio-to-graph` converter and its catalog cross-check live in `apps/web`; move them to a shared package if the Studio → Canvas bridge grows beyond the current conversion surface.
 - Studio (the landing route) and the app shell stay eager by design so first paint never waits on a route chunk; revisit only if a lighter shell or a deferred command palette becomes worthwhile.
 
