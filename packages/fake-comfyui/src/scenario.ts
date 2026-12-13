@@ -4,6 +4,7 @@ import t2i from './scenarios/t2i.json' with { type: 'json' };
 import i2i from './scenarios/i2i.json' with { type: 'json' };
 import t2v from './scenarios/t2v.json' with { type: 'json' };
 import i2v from './scenarios/i2v.json' with { type: 'json' };
+import animaT2i from './scenarios/anima-t2i.json' with { type: 'json' };
 import errorOom from './scenarios/error-oom.json' with { type: 'json' };
 
 // A recorded run: the exact WebSocket message sequence a real ComfyUI emitted
@@ -38,7 +39,7 @@ export type Scenario = z.infer<typeof scenarioSchema>;
 export type ScenarioStep = z.infer<typeof stepSchema>;
 
 export const SCENARIOS: Record<string, Scenario> = Object.fromEntries(
-  [t2i, i2i, t2v, i2v, errorOom].map((raw) => {
+  [t2i, i2i, t2v, i2v, animaT2i, errorOom].map((raw) => {
     const scenario = scenarioSchema.parse(raw);
     return [scenario.id, scenario];
   }),
@@ -54,6 +55,10 @@ export function getScenario(id: string): Scenario {
 export function pickScenario(graph: Record<string, GraphNode>): Scenario {
   const classes = new Set(Object.values(graph).map((node) => node.class_type));
   const hasImage = classes.has('LoadImage');
-  if (classes.has('UNETLoader')) return getScenario(hasImage ? 'i2v' : 't2v');
+  if (classes.has('Wan22ImageToVideoLatent') || classes.has('SaveWEBM'))
+    return getScenario(hasImage ? 'i2v' : 't2v');
+  // Split-file image models (Anima) use UNETLoader + EmptyLatentImage. SnapRef
+  // takes the reference as a file name, so no LoadImage node is present.
+  if (classes.has('UNETLoader') && classes.has('EmptyLatentImage')) return getScenario('anima-t2i');
   return getScenario(hasImage ? 'i2i' : 't2i');
 }

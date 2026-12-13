@@ -57,8 +57,9 @@ describe('GET /api/comfyui/status', () => {
     expect(status.version).not.toBeNull();
     expect(status.nodeCount).toBeGreaterThan(0);
     expect(status.installGuide).toBeNull();
-    expect(status.templates).toHaveLength(4);
+    expect(status.templates).toHaveLength(5);
     expect(status.templates.find((t) => t.id === 'comfyui-sd15-t2i')?.ready).toBe(true);
+    expect(status.templates.find((t) => t.id === 'anima-snapref-local')?.ready).toBe(true);
   });
 
   it('returns an install guide when ComfyUI is unreachable', async () => {
@@ -127,6 +128,45 @@ describe('POST /api/comfyui/preflight', () => {
     expect(result.ok).toBe(false);
     expect(result.missingNodes).toContain('KSampler');
     expect(result.message).toContain('update ComfyUI');
+  });
+
+  it('passes for the Anima + SnapRef template with its custom node and files installed', async () => {
+    const server = await startFake();
+    ctx = await createTestApp();
+    await connect(ctx, server.baseUrl);
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'anima-snapref-local' },
+    });
+    expect(res.statusCode).toBe(200);
+    const result = preflightResultSchema.parse(res.json());
+    expect(result.ok).toBe(true);
+    expect(result.resolved.map((model) => model.value)).toEqual(
+      expect.arrayContaining([
+        'anima-base-v1.0.safetensors',
+        'qwen_3_06b_base.safetensors',
+        'qwen_image_vae.safetensors',
+        'snapref_v3.safetensors',
+      ]),
+    );
+  });
+
+  it('explains how to install the missing SnapRef custom node', async () => {
+    const server = await startFake({ missingNodes: ['SnapRefSimple'] });
+    ctx = await createTestApp();
+    await connect(ctx, server.baseUrl);
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/comfyui/preflight',
+      headers: auth(),
+      payload: { modelId: 'anima-snapref-local' },
+    });
+    const result = preflightResultSchema.parse(res.json());
+    expect(result.ok).toBe(false);
+    expect(result.missingNodes).toContain('SnapRefSimple');
+    expect(result.message).toContain('ComfyUI/custom_nodes/snapref');
   });
 
   it('is a 503 when ComfyUI is unreachable, not a hang', async () => {

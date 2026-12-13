@@ -26,9 +26,12 @@ const CORE_NODES = new Set([
   'SaveWEBM',
 ]);
 
+// Nodes a starter template may load from a documented custom node pack.
+const CUSTOM_NODES = new Set(['SnapRefSimple']);
+
 describe('starter templates', () => {
   it('ships one template per capability', () => {
-    expect(TEMPLATES.map((template) => template.capability).sort()).toEqual([
+    expect([...new Set(TEMPLATES.map((template) => template.capability))].sort()).toEqual([
       'image-to-image',
       'image-to-video',
       'text-to-image',
@@ -37,11 +40,11 @@ describe('starter templates', () => {
   });
 
   it.each(TEMPLATES.map((template) => [template.id, template] as const))(
-    '%s is valid and uses core nodes only',
+    '%s is valid and uses known nodes only',
     (_id, template) => {
       expect(() => validateTemplate(template)).not.toThrow();
       for (const classType of requiredNodeClasses(template))
-        expect(CORE_NODES.has(classType)).toBe(true);
+        expect(CORE_NODES.has(classType) || CUSTOM_NODES.has(classType)).toBe(true);
       expect(template.verification).toBe('unverified');
       expect(template.requirement.minVramGb).toBeGreaterThan(0);
     },

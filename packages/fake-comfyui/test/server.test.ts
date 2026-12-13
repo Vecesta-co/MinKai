@@ -76,7 +76,7 @@ describe('fake ComfyUI HTTP surface', () => {
     >;
     expect(v3Info.VAELoader?.input.required.vae_name).toEqual([
       'COMBO',
-      { options: ['wan2.2_vae.safetensors'] },
+      { options: ['wan2.2_vae.safetensors', 'qwen_image_vae.safetensors'] },
     ]);
     expect(await (await fetch(`${v3.baseUrl}/object_info/NoSuchNode`)).json()).toEqual({});
   });
@@ -264,7 +264,7 @@ describe('fake ComfyUI runs', () => {
 
 describe('recorded scenarios', () => {
   it('every scenario ends in a terminal event and parses', () => {
-    for (const id of ['t2i', 'i2i', 't2v', 'i2v', 'error-oom']) {
+    for (const id of ['t2i', 'i2i', 't2v', 'i2v', 'anima-t2i', 'error-oom']) {
       const scenario = getScenario(id);
       const last = scenario.steps[scenario.steps.length - 1]?.type;
       expect(['execution_success', 'execution_error']).toContain(last);

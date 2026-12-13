@@ -5,14 +5,16 @@
 
 export const DEFAULT_MODELS: Record<string, string[]> = {
   checkpoints: ['v1-5-pruned-emaonly-fp16.safetensors'],
-  diffusion_models: ['wan2.2_ti2v_5B_fp16.safetensors'],
-  text_encoders: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors'],
-  vae: ['wan2.2_vae.safetensors'],
+  diffusion_models: ['wan2.2_ti2v_5B_fp16.safetensors', 'anima-base-v1.0.safetensors'],
+  text_encoders: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'qwen_3_06b_base.safetensors'],
+  vae: ['wan2.2_vae.safetensors', 'qwen_image_vae.safetensors'],
   clip_vision: ['clip_vision_h.safetensors'],
+  loras: ['snapref_v3.safetensors'],
 };
 
 export const SAMPLERS = [
   'euler',
+  'er_sde',
   'euler_cfg_pp',
   'euler_ancestral',
   'dpmpp_2m',
@@ -62,6 +64,21 @@ const NODES: Record<string, NodeDef> = {
   VAELoader: { combos: { vae_name: { folder: 'vae' } } },
   CLIPVisionLoader: { combos: { clip_name: { folder: 'clip_vision' } } },
   LoadImage: { combos: { image: { uploads: true } } },
+  // Custom node pack (custom_nodes/snapref), registered as SnapRefSimple.
+  // `reference` is a filename combo with image_upload, like LoadImage; the real
+  // node returns MODEL and needs model/clip/vae from the split-file loaders.
+  SnapRefSimple: {
+    combos: {
+      adapter: { folder: 'loras' },
+      reference: { uploads: true },
+      mode: { options: ['Character & Style', 'Character', 'Style', 'Mix'] },
+    },
+    scalars: {
+      strength: ['FLOAT', { default: 1, min: 0, max: 2, step: 0.05 }],
+      fidelity: ['FLOAT', { default: 1, min: 0, max: 1, step: 0.05 }],
+    },
+    links: { model: 'MODEL', clip: 'CLIP', vae: 'VAE' },
+  },
   CLIPTextEncode: { scalars: { text: ['STRING', { multiline: true }] }, links: { clip: 'CLIP' } },
   EmptyLatentImage: {
     scalars: {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FakeComfyServer, fakePng } from '@minkai/fake-comfyui';
+import { FakeComfyServer, fakePng, DEFAULT_MODELS } from '@minkai/fake-comfyui';
+import { ANIMA_PROMPT_PREFIX } from '@minkai/workflows';
 import { ComfyUIProvider } from '../src/comfyui/provider.js';
 import { ComfyClient } from '../src/comfyui/client.js';
 import { isProviderError } from '../src/errors.js';
@@ -222,6 +223,99 @@ describe('ComfyUIProvider against the fake server', () => {
     expect(discovery.nodeCount).toBeGreaterThan(5);
     expect(discovery.templates.every((template) => template.ready)).toBe(true);
     expect(discovery.models.checkpoints).toContain('v1-5-pruned-emaonly-fp16.safetensors');
+    expect(discovery.models.loras).toContain('snapref_v3.safetensors');
+  });
+
+  it('runs Anima + SnapRef with a reference image end to end', async () => {
+    const { fake: server, provider: comfy } = await setup();
+    const ref = await comfy.submit(
+      request({
+        capability: 'image-to-image',
+        modelId: 'anima-snapref-local',
+        prompt: '1girl, red coat, city street at night',
+        params: { steps: 2, cfg: 4, sampler: 'er_sde', width: 1024, height: 1024 },
+        inputs: [
+          {
+            assetId: 'anima-ref',
+            kind: 'image',
+            mimeType: 'image/png',
+            data: fakePng(11),
+          },
+        ],
+      }),
+    );
+    const state = await runToCompletion(comfy, ref);
+    expect(state.status).toBe('succeeded');
+    if (state.status !== 'succeeded') throw new Error('unreachable');
+    expect(state.result.metadata).toMatchObject({
+      provider: 'comfyui',
+      template: 'anima-snapref-local',
+    });
+    expect(state.result.assets[0]).toMatchObject({ kind: 'image', mimeType: 'image/png' });
+    expect(server.uploads.has('minkai-anima-ref.png')).toBe(true);
+
+    const graph = server.history.get(ref.jobId)?.prompt[2] as
+      Record<string, { inputs: Record<string, unknown> }> | undefined;
+    expect(graph?.['10']?.inputs.reference).toBe('minkai-anima-ref.png');
+    expect(graph?.['10']?.inputs.adapter).toBe('snapref_v3.safetensors');
+    expect(graph?.['10']?.inputs.model).toEqual(['1', 0]);
+    expect(graph?.['6']?.inputs.text).toBe(
+      `${ANIMA_PROMPT_PREFIX}1girl, red coat, city street at night`,
+    );
+    expect(graph?.['5']?.inputs).toMatchObject({
+      steps: 2,
+      cfg: 4,
+      sampler_name: 'er_sde',
+      scheduler: 'simple',
+    });
+  });
+
+  it('runs Anima text-to-image without a reference by bypassing SnapRef', async () => {
+    const { fake: server, provider: comfy } = await setup();
+    const ref = await comfy.submit(
+      request({
+        modelId: 'anima-snapref-local',
+        prompt: 'masterpiece, best quality, score_7, safe, 1girl at a window',
+        params: { steps: 2, cfg: 4, sampler: 'er_sde', width: 1024, height: 1024 },
+      }),
+    );
+    const state = await runToCompletion(comfy, ref);
+    expect(state.status).toBe('succeeded');
+    const graph = server.history.get(ref.jobId)?.prompt[2] as
+      Record<string, { inputs: Record<string, unknown> }> | undefined;
+    expect(graph?.['10']).toBeUndefined();
+    expect(graph?.['5']?.inputs.model).toEqual(['1', 0]);
+    // A prompt that already starts with the prefix is not prefixed twice.
+    expect(graph?.['6']?.inputs.text).toBe(
+      'masterpiece, best quality, score_7, safe, 1girl at a window',
+    );
+    expect(server.log.some((entry) => entry.url === '/upload/image')).toBe(false);
+  });
+
+  it('tells the user to install the SnapRef custom node', async () => {
+    const { provider: comfy } = await setup({ missingNodes: ['SnapRefSimple'] });
+    const check = await comfy.preflight('anima-snapref-local');
+    expect(check.ok).toBe(false);
+    expect(check.missingNodes).toContain('SnapRefSimple');
+    expect(check.message).toContain('SnapRef custom node');
+    expect(check.message).toContain('ComfyUI/custom_nodes/snapref');
+  });
+
+  it('names the missing SnapRef adapter and its loras folder', async () => {
+    const { provider: comfy } = await setup({
+      models: { ...DEFAULT_MODELS, loras: [] },
+    });
+    const check = await comfy.preflight('anima-snapref-local');
+    expect(check.ok).toBe(false);
+    expect(check.missingModels).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          filename: 'snapref_v3.safetensors',
+          folder: 'loras',
+          path: 'ComfyUI/models/loras/',
+        }),
+      ]),
+    );
   });
 });
 
