@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Capability } from '@minkai/shared';
 import {
+  ANIMA_PROMPT_PREFIX,
+  ANIMA_SNAPREF_TEMPLATE_ID,
   injectParams,
   isWorkflowError,
   requiredNodeClasses,
@@ -10,6 +12,7 @@ import {
 } from '@minkai/workflows';
 import { ProviderError } from '../errors.js';
 import type {
+  AssetRef,
   GenerationRequest,
   Provider,
   ProviderJobRef,
@@ -20,6 +23,7 @@ import { ComfyClient, type ComfyClientOptions } from './client.js';
 import { discover, type ComfyDiscovery } from './discover.js';
 import { collectAssets, historyOutcome } from './outputs.js';
 import { applyResolvedModels, preflight, type PreflightResult } from './preflight.js';
+import { bypassReferenceNode } from './reference.js';
 import { ComfySocket, type SocketFactory } from './socket.js';
 import { progressOf, PromptTracker } from './tracker.js';
 
@@ -111,12 +115,27 @@ export class ComfyUIProvider implements Provider {
         },
       );
     }
-    const values: Record<string, unknown> = { ...request.params, prompt: request.prompt };
+    const values: Record<string, unknown> = {
+      ...request.params,
+      prompt: this.promptFor(template, request.prompt),
+    };
     if (request.negativePrompt !== undefined) values.negativePrompt = request.negativePrompt;
     if (request.seed !== undefined) values.seed = request.seed;
-    if (template.params.some((param) => param.type === 'image'))
-      values.image = await this.uploadInput(request);
-    const graph = applyResolvedModels(this.inject(template, values), check.resolved);
+    const imageParam = template.params.find((param) => param.type === 'image');
+    let image: string | null = null;
+    if (imageParam) {
+      const input = request.inputs.find((candidate) => candidate.kind === 'image');
+      if (input) image = await this.uploadInput(input);
+      else if (imageParam.required)
+        throw new ProviderError('invalid-input', 'This workflow needs an input image.', {
+          retryable: false,
+        });
+    }
+    if (image !== null) values.image = image;
+    let graph = applyResolvedModels(this.inject(template, values), check.resolved);
+    // Optional reference: run the base model alone, as SnapRef itself would.
+    if (imageParam && !imageParam.required && image === null)
+      graph = bypassReferenceNode(graph, imageParam.nodeId);
 
     const promptId = randomUUID();
     this.tracker.track(promptId, Object.keys(graph).length);
@@ -224,12 +243,14 @@ export class ComfyUIProvider implements Provider {
     }
   }
 
-  private async uploadInput(request: GenerationRequest): Promise<string> {
-    const input = request.inputs.find((candidate) => candidate.kind === 'image');
-    if (!input)
-      throw new ProviderError('invalid-input', 'This workflow needs an input image.', {
-        retryable: false,
-      });
+  private promptFor(template: WorkflowTemplate, prompt: string): string {
+    if (template.id !== ANIMA_SNAPREF_TEMPLATE_ID) return prompt;
+    const trimmed = prompt.trim();
+    if (trimmed.toLowerCase().startsWith(ANIMA_PROMPT_PREFIX.trim().toLowerCase())) return trimmed;
+    return `${ANIMA_PROMPT_PREFIX}${trimmed}`;
+  }
+
+  private async uploadInput(input: AssetRef): Promise<string> {
     const ext = INPUT_EXTENSIONS[input.mimeType];
     if (!ext) {
       throw new ProviderError(

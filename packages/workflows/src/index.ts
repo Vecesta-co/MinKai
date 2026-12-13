@@ -30,4 +30,12 @@ export {
   type ParamType,
   type WorkflowTemplate,
 } from './schema.js';
-export { getTemplate, TEMPLATES } from './templates/index.js';
+export {
+  ANIMA_NEGATIVE_PROMPT,
+  ANIMA_PROMPT_PREFIX,
+  ANIMA_SNAPREF_ADAPTER,
+  ANIMA_SNAPREF_NODE,
+  ANIMA_SNAPREF_TEMPLATE_ID,
+  getTemplate,
+  TEMPLATES,
+} from './templates/index.js';

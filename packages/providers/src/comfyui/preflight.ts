@@ -20,6 +20,16 @@ export interface ResolvedModel {
   value: string;
 }
 
+// SnapRef is a custom node pack, not a core ComfyUI node: a generic "update
+// ComfyUI" hint would send the user to the wrong place.
+const CUSTOM_NODES: Record<string, { name: string; install: string }> = {
+  SnapRefSimple: {
+    name: 'SnapRef',
+    install:
+      'Copy the comfyui_nodes/snapref folder from https://github.com/ArcAnima/SnapRef into ComfyUI/custom_nodes/snapref, then restart ComfyUI.',
+  },
+};
+
 export interface PreflightResult {
   ok: boolean;
   missingNodes: string[];
@@ -45,10 +55,15 @@ export function describeMissing(
 ): string | null {
   if (missingNodes.length === 0 && missingModels.length === 0) return null;
   const lines = ['ComfyUI is missing what this workflow needs.'];
-  if (missingNodes.length > 0) {
+  const coreNodes = missingNodes.filter((classType) => !(classType in CUSTOM_NODES));
+  if (coreNodes.length > 0) {
     lines.push(
-      `Missing nodes: ${missingNodes.join(', ')}. These are core ComfyUI nodes; update ComfyUI to a recent release and restart it.`,
+      `Missing nodes: ${coreNodes.join(', ')}. These are core ComfyUI nodes; update ComfyUI to a recent release and restart it.`,
     );
+  }
+  for (const classType of missingNodes) {
+    const help = CUSTOM_NODES[classType];
+    if (help) lines.push(`Missing the ${help.name} custom node (${classType}). ${help.install}`);
   }
   for (const model of missingModels) {
     const from = model.source ? ` Download it from ${model.source}` : '';
