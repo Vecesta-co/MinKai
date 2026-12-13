@@ -41,6 +41,15 @@ test('Run All drives every node queued, running, success and reports completion'
   request,
   services: _services,
 }) => {
+  // SSE must finish the run; the 5 s fallback GET is a safety net, not the
+  // normal path.
+  const runPolls: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && request.url().includes('/api/canvas/runs/')) {
+      runPolls.push(request.url());
+    }
+  });
+
   await openProject(page, request, 'Canvas Run All', {
     version: 2,
     nodes: [
@@ -71,6 +80,7 @@ test('Run All drives every node queued, running, success and reports completion'
   await expect(output).toHaveAttribute('data-status', 'success');
   await expect(page.getByTestId('run-status')).toContainText('3/3 succeeded');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  expect(runPolls).toEqual([]);
 });
 
 test('Run Selected runs the selection plus its upstream nodes and skips the rest', async ({

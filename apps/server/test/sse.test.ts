@@ -91,4 +91,23 @@ describe('SSE', () => {
     expect(text).toContain('event: second');
     expect(text).not.toContain('event: first');
   });
+
+  it('replays a canvas-run-complete payload after a reconnect', async () => {
+    const c = await start();
+    const node = c.sse.broadcast('canvas-node', { runId: 'r1', nodeId: 'm', status: 'succeeded' });
+    c.sse.broadcast('canvas-run-complete', {
+      runId: 'r1',
+      status: 'succeeded',
+      statuses: { m: 'succeeded' },
+      values: { m: { assetIds: ['a1'], kind: 'image' } },
+      errors: {},
+    });
+    const text = await collectEvents(`${baseUrl}/api/events`, {
+      lastEventId: String(node.id),
+      until: (t) => t.includes('event: canvas-run-complete'),
+    });
+    expect(text).toContain('event: canvas-run-complete');
+    expect(text).toContain('"runId":"r1"');
+    expect(text).toContain('"status":"succeeded"');
+  });
 });

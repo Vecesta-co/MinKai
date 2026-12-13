@@ -42,6 +42,9 @@ export function createCanvasRunner(d: CanvasSetupDeps): CanvasRunner {
     emit: (event) => {
       d.sse.broadcast('canvas-node', event);
     },
+    emitComplete: (result) => {
+      d.sse.broadcast('canvas-run-complete', result);
+    },
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => Date.now(),
   };

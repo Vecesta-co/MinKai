@@ -1,4 +1,9 @@
-import { appNodeStatusSchema, appNodeValueSchema, type AppRunResult } from '@minkai/shared';
+import {
+  appNodeStatusSchema,
+  appNodeValueSchema,
+  appRunResultSchema,
+  type AppRunResult,
+} from '@minkai/shared';
 import { z } from 'zod';
 
 // The server's canvas stream name is `canvas-node`; the payload is this shape.
@@ -15,6 +20,11 @@ export const canvasNodeEventSchema = z
   })
   .strict();
 export type CanvasNodeEvent = z.infer<typeof canvasNodeEventSchema>;
+
+// The terminal `canvas-run-complete` frame carries the same authoritative
+// result as GET /api/canvas/runs/:id, so one schema covers both.
+export const canvasRunCompleteEventSchema = appRunResultSchema;
+export type CanvasRunCompleteEvent = AppRunResult;
 
 export type NodeRunState =
   'idle' | 'queued' | 'running' | 'success' | 'failed' | 'skipped' | 'canceled';
@@ -90,6 +100,12 @@ function applyable(current: NodeRunState, next: NodeRunState): boolean {
   return RANK[next] > RANK[current];
 }
 
+function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
+  const aKeys = Object.keys(a);
+  if (aKeys.length !== Object.keys(b).length) return false;
+  return aKeys.every((key) => a[key] === b[key]);
+}
+
 function inferLifecycle(state: CanvasRunState): RunLifecycle {
   if (state.lifecycle !== 'running') return state.lifecycle;
   const statuses = Object.values(state.nodes);
@@ -141,20 +157,32 @@ export function canvasRunReducer(state: CanvasRunState, action: CanvasRunAction)
       for (const [id, status] of Object.entries(action.result.statuses)) {
         nodes[id] = mapNodeStatus(status);
       }
+      const errors = { ...state.errors, ...action.result.errors };
       const lifecycle: RunLifecycle =
         action.result.status === 'canceled'
           ? 'cancelled'
           : action.result.status === 'failed'
             ? 'failed'
             : 'completed';
+      // The authoritative result confirms cancellation even if the SSE
+      // terminal frame was missed.
+      const cancelRequested = state.cancelRequested || action.result.status === 'canceled';
+      // SSE replay and the fallback GET can deliver the same result; a second
+      // application must not churn component state.
+      if (
+        lifecycle === state.lifecycle &&
+        cancelRequested === state.cancelRequested &&
+        sameRecord(nodes, state.nodes) &&
+        sameRecord(errors, state.errors)
+      ) {
+        return state;
+      }
       return {
         ...state,
         nodes,
-        errors: { ...state.errors, ...action.result.errors },
+        errors,
         lifecycle,
-        // The authoritative result confirms cancellation even if the SSE
-        // terminal frame was missed.
-        cancelRequested: state.cancelRequested || action.result.status === 'canceled',
+        cancelRequested,
       };
     }
     case 'cancel-requested': {

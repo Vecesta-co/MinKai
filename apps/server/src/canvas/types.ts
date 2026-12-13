@@ -49,6 +49,8 @@ export interface RunnerDeps {
   enhance(prompt: string, mode: EnhanceMode): Promise<string>;
   cache: CacheStore;
   emit(event: CanvasNodeEvent): void;
+  /** The single terminal payload, broadcast after the run result is stored. */
+  emitComplete?(result: RunResult): void;
   sleep(ms: number): Promise<void>;
   now(): number;
   pollMs?: number;

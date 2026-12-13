@@ -146,6 +146,7 @@ export class CanvasRunner {
       const oldest = this.results.keys().next().value;
       if (oldest !== undefined) this.results.delete(oldest);
     }
+    this.deps.emitComplete?.(result);
     return result;
   }
 }

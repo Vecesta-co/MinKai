@@ -144,7 +144,7 @@ describe('canvasRunReducer', () => {
     expect(queuedReplay).toBe(state);
   });
 
-  it('reconciles an authoritative finished result from the polling endpoint', () => {
+  it('reconciles an authoritative finished result from the completion event or GET', () => {
     let state = started();
     state = send(state, { nodeId: 'prompt', status: 'succeeded' });
     state = canvasRunReducer(state, {
@@ -160,6 +160,23 @@ describe('canvasRunReducer', () => {
 
     expect(state.lifecycle).toBe('completed');
     expect(state.nodes).toEqual({ prompt: 'success', model: 'success', output: 'success' });
+  });
+
+  it('treats a repeated run-complete result as a no-op', () => {
+    const result = {
+      runId: 'run-1',
+      status: 'succeeded' as const,
+      statuses: {
+        prompt: 'succeeded' as const,
+        model: 'cached' as const,
+        output: 'succeeded' as const,
+      },
+      values: {},
+      errors: {},
+    };
+    const once = canvasRunReducer(started(), { type: 'finish', result });
+    const twice = canvasRunReducer(once, { type: 'finish', result });
+    expect(twice).toBe(once);
   });
 
   it('resets and records a start failure without leaving run flags enabled', () => {

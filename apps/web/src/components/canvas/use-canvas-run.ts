@@ -6,9 +6,11 @@ import { createCanvasRunApiClient } from '@/lib/api-canvas';
 import { ApiClientError } from '@/lib/api-http';
 import {
   canvasNodeEventSchema,
+  canvasRunCompleteEventSchema,
   canvasRunReducer,
   initialRunState,
   type CanvasNodeEvent,
+  type CanvasRunCompleteEvent,
   type CanvasRunState,
 } from './run-state';
 
@@ -21,20 +23,42 @@ export interface CanvasRunController {
   isRunning: boolean;
 }
 
-const POLL_MS = 500;
+// The terminal event normally arrives before this; a single GET is the
+// safety net for a dropped frame, not a polling loop.
+const FALLBACK_MS = 5000;
+
+type BufferedFrame =
+  { kind: 'node'; event: CanvasNodeEvent } | { kind: 'complete'; result: CanvasRunCompleteEvent };
 
 function messageFor(error: unknown): string {
   return error instanceof Error ? error.message : 'Could not start this run.';
+}
+
+function parseFrame(raw: unknown): BufferedFrame | null {
+  try {
+    const data: unknown = JSON.parse(String(raw));
+    const complete = canvasRunCompleteEventSchema.safeParse(data);
+    if (complete.success) return { kind: 'complete', result: complete.data };
+    const node = canvasNodeEventSchema.safeParse(data);
+    if (node.success) return { kind: 'node', event: node.data };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function frameRunId(frame: BufferedFrame): string {
+  return frame.kind === 'node' ? frame.event.runId : frame.result.runId;
 }
 
 export function useCanvasRun(): CanvasRunController {
   const api = useMemo(() => createCanvasRunApiClient(), []);
   const [runState, dispatch] = useReducer(canvasRunReducer, undefined, initialRunState);
 
-  // A canvas-node event can arrive before the POST 202 response resolves, so
+  // A terminal event can arrive before the POST 202 response resolves, so
   // buffer while starting and replay only the accepted run's frames afterwards.
   const startingRef = useRef(false);
-  const bufferRef = useRef<CanvasNodeEvent[]>([]);
+  const bufferRef = useRef<BufferedFrame[]>([]);
   const runIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -44,27 +68,25 @@ export function useCanvasRun(): CanvasRunController {
   useEffect(() => {
     const source = new EventSource(EVENTS_PATH);
     const listener = (event: MessageEvent): void => {
-      let parsed: ReturnType<typeof canvasNodeEventSchema.safeParse>;
-      try {
-        parsed = canvasNodeEventSchema.safeParse(JSON.parse(String(event.data)));
-      } catch {
-        return;
-      }
-      if (!parsed.success) return;
+      const frame = parseFrame(event.data);
+      if (frame === null) return;
       if (startingRef.current) {
-        bufferRef.current.push(parsed.data);
+        bufferRef.current.push(frame);
         if (bufferRef.current.length > 1000) bufferRef.current.shift();
         return;
       }
-      if (runIdRef.current !== null && parsed.data.runId === runIdRef.current) {
-        dispatch({ type: 'event', event: parsed.data });
+      if (runIdRef.current !== null && frameRunId(frame) === runIdRef.current) {
+        if (frame.kind === 'node') dispatch({ type: 'event', event: frame.event });
+        else dispatch({ type: 'finish', result: frame.result });
       }
     };
     // Native EventSource reconnects automatically and sends Last-Event-ID; the
     // server replays from its ring buffer and the reducer drops duplicate frames.
     source.addEventListener('canvas-node', listener);
+    source.addEventListener('canvas-run-complete', listener);
     return () => {
       source.removeEventListener('canvas-node', listener);
+      source.removeEventListener('canvas-run-complete', listener);
       source.close();
     };
   }, []);
@@ -83,8 +105,10 @@ export function useCanvasRun(): CanvasRunController {
           runId: accepted.runId,
           nodeIds: graph.nodes.map((node) => node.id),
         });
-        for (const event of bufferRef.current.splice(0)) {
-          if (event.runId === accepted.runId) dispatch({ type: 'event', event });
+        for (const frame of bufferRef.current.splice(0)) {
+          if (frameRunId(frame) !== accepted.runId) continue;
+          if (frame.kind === 'node') dispatch({ type: 'event', event: frame.event });
+          else dispatch({ type: 'finish', result: frame.result });
         }
       } catch (error) {
         startingRef.current = false;
@@ -120,8 +144,8 @@ export function useCanvasRun(): CanvasRunController {
     try {
       await api.cancel(runId);
     } catch (error) {
-      // A 404 means the run finished before the click landed; terminal events
-      // or the poll will settle the UI, so it is not worth a toast.
+      // A 404 means the run finished before the click landed; the completion
+      // event or the fallback GET will settle the UI, so no toast is needed.
       if (!(error instanceof ApiClientError && error.status === 404)) {
         toast.error(error instanceof Error ? error.message : 'Could not cancel this run.');
       }
@@ -132,25 +156,24 @@ export function useCanvasRun(): CanvasRunController {
     dispatch({ type: 'reset' });
   }, []);
 
-  // GET is authoritative but 404s until completion, so poll alongside SSE while
-  // running; SSE still paints each node and the reducer ignores duplicates.
+  // One fallback confirmation if `canvas-run-complete` was lost. The GET only
+  // succeeds once the terminal result is stored, so a still-running 404 simply
+  // leaves SSE in charge.
   useEffect(() => {
     const runId = runState.runId;
     if (runState.lifecycle !== 'running' || runId === null) return;
     let active = true;
-    const poll = async (): Promise<void> => {
-      try {
-        const result = await api.status(runId);
-        if (active) dispatch({ type: 'finish', result });
-      } catch {
-        // 404 while running is expected; transient failures leave SSE in charge.
-      }
-    };
-    void poll();
-    const timer = window.setInterval(() => void poll(), POLL_MS);
+    const timer = window.setTimeout(() => {
+      void api
+        .status(runId)
+        .then((result) => {
+          if (active) dispatch({ type: 'finish', result });
+        })
+        .catch(() => undefined);
+    }, FALLBACK_MS);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, [api, runState.lifecycle, runState.runId]);
 

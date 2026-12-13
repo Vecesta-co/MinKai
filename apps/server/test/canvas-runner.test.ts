@@ -3,7 +3,7 @@ import { graphV2Schema, type CanvasGraph, type GraphEdge, type GraphNode } from 
 import { compileGraph } from '@minkai/workflows';
 import { MemoryCache } from '../src/canvas/cache.js';
 import { CanvasRunner } from '../src/canvas/runner.js';
-import type { CanvasNodeEvent, RunnerDeps } from '../src/canvas/types.js';
+import type { CanvasNodeEvent, RunResult, RunnerDeps } from '../src/canvas/types.js';
 import { getJobRow, toJob } from '../src/jobs/queue.js';
 import { cleanupHarness, makeHarness, type Harness } from './fixtures/engine-harness.js';
 
@@ -62,8 +62,14 @@ const merge = (): CanvasGraph =>
 function runnerFor(
   h: Harness,
   overrides: Partial<RunnerDeps> = {},
-): { runner: CanvasRunner; events: CanvasNodeEvent[]; counter: { jobs: number } } {
+): {
+  runner: CanvasRunner;
+  events: CanvasNodeEvent[];
+  completes: RunResult[];
+  counter: { jobs: number };
+} {
   const events: CanvasNodeEvent[] = [];
+  const completes: RunResult[] = [];
   const counter = { jobs: 0 };
   const deps: RunnerDeps = {
     createJob: async (body) => {
@@ -81,6 +87,7 @@ function runnerFor(
     enhance: async (text) => `enhanced:${text}`,
     cache: new MemoryCache(),
     emit: (event) => events.push(event),
+    emitComplete: (result) => completes.push(result),
     // Drive the engine deterministically: each poll advances the fake clock and
     // ticks the queue, exactly as the production interval would. The real timer
     // yield keeps the event loop free so vi.waitFor/testTimeout can fire even
@@ -94,13 +101,13 @@ function runnerFor(
     pollMs: 60,
     ...overrides,
   };
-  return { runner: new CanvasRunner(deps), events, counter };
+  return { runner: new CanvasRunner(deps), events, completes, counter };
 }
 
 describe('CanvasRunner over the real job engine', () => {
   it('runs a chain end to end and emits per-node status', async () => {
     const h = await makeHarness({ latencyMs: 50 });
-    const { runner, events, counter } = runnerFor(h);
+    const { runner, events, completes, counter } = runnerFor(h);
     const graph = chain();
     const result = await runner.run(graph, compileGraph(graph));
     expect(result.status).toBe('succeeded');
@@ -110,6 +117,16 @@ describe('CanvasRunner over the real job engine', () => {
     const mEvents = events.filter((e) => e.nodeId === 'm').map((e) => e.status);
     expect(mEvents).toContain('running');
     expect(mEvents).toContain('succeeded');
+    // The one terminal broadcast matches the stored result exactly, so the SSE
+    // consumer can dispatch it as an authoritative finish.
+    expect(completes).toEqual([result]);
+    expect(Object.keys(completes[0] ?? {}).sort()).toEqual([
+      'errors',
+      'runId',
+      'status',
+      'statuses',
+      'values',
+    ]);
   });
 
   it('caches unchanged nodes so a second run queues no jobs', async () => {
@@ -165,18 +182,19 @@ describe('CanvasRunner over the real job engine', () => {
       maxAttempts: 1,
       failRun: { code: 'provider-down', count: 99 },
     });
-    const { runner } = runnerFor(h);
+    const { runner, completes } = runnerFor(h);
     const graph = chain();
     const result = await runner.run(graph, compileGraph(graph));
     expect(result.status).toBe('failed');
     expect(result.statuses.m).toBe('failed');
     expect(result.statuses.o).toBe('skipped');
     expect(result.errors.m).toMatch(/Mock run failure/);
+    expect(completes).toEqual([result]);
   });
 
   it('cancels a running graph and its child job', async () => {
     const h = await makeHarness({ latencyMs: 100000 });
-    const { runner, counter } = runnerFor(h);
+    const { runner, completes, counter } = runnerFor(h);
     const graph = chain();
     const promise = runner.run(graph, compileGraph(graph), { runId: 'run-1' });
     await vi.waitFor(() => expect(counter.jobs).toBe(1));
@@ -184,6 +202,7 @@ describe('CanvasRunner over the real job engine', () => {
     const result = await promise;
     expect(result.status).toBe('canceled');
     expect(result.statuses.m).toBe('canceled');
+    expect(completes).toEqual([result]);
   });
 
   it('run selected skips unrelated branches', async () => {

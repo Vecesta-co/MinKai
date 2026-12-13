@@ -1,5 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, Toaster } from '@minkai/ui';
 import { CanvasEditor } from '../src/components/canvas/canvas-editor';
@@ -9,6 +18,7 @@ import {
   initialRunState,
   type CanvasRunState,
 } from '../src/components/canvas/run-state';
+import { useCanvasRun } from '../src/components/canvas/use-canvas-run';
 import { PROJECT } from './fixtures/phase8';
 import { FakeEventSource } from './fake-event-source';
 import { stubDomApis } from './dom-setup';
@@ -20,7 +30,7 @@ interface Call {
   method: string;
 }
 
-function stubCanvasApi(): Call[] {
+function stubCanvasApi(runResult?: unknown): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -38,10 +48,23 @@ function stubCanvasApi(): Call[] {
       if (url === `/api/projects/${PROJECT.id}` && method === 'GET') return json(PROJECT);
       if (url === '/api/canvas/run' && method === 'POST') return json({ runId: 'run-1' }, 202);
       if (url === '/api/canvas/cancel' && method === 'POST') return json({ canceled: true });
+      if (url.startsWith('/api/canvas/runs/') && method === 'GET' && runResult !== undefined) {
+        return json(runResult);
+      }
       return json({ error: { code: 'RUN_NOT_FOUND', message: 'still running' } }, 404);
     }),
   );
   return calls;
+}
+
+function runPolls(calls: Call[]): Call[] {
+  return calls.filter((call) => call.method === 'GET' && call.url.startsWith('/api/canvas/runs/'));
+}
+
+function runnableGraph() {
+  const graph = PROJECT.graph;
+  if (!graph) throw new Error('PROJECT fixture must include a graph');
+  return graph;
 }
 
 function renderEditor() {
@@ -81,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -163,6 +187,63 @@ describe('Canvas run UI', () => {
       'Stopped when the run was cancelled',
     );
     expect(statusOf('node-status-prompt')).toBe('success');
+  });
+
+  it('completes from the canvas-run-complete event without polling', async () => {
+    vi.useFakeTimers();
+    const calls = stubCanvasApi();
+    const { result } = renderHook(() => useCanvasRun());
+
+    await act(async () => {
+      await result.current.runAll(runnableGraph());
+    });
+    expect(result.current.runState.lifecycle).toBe('running');
+
+    const source = FakeEventSource.latest();
+    act(() => {
+      source.emit('canvas-run-complete', {
+        runId: 'run-1',
+        status: 'succeeded',
+        statuses: { prompt: 'succeeded', output: 'succeeded' },
+        values: {},
+        errors: {},
+      });
+    });
+
+    expect(result.current.runState.lifecycle).toBe('completed');
+    expect(result.current.runState.nodes).toEqual({ prompt: 'success', output: 'success' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(runPolls(calls)).toHaveLength(0);
+  });
+
+  it('falls back to exactly one GET when the completion event is lost', async () => {
+    vi.useFakeTimers();
+    const calls = stubCanvasApi({
+      runId: 'run-1',
+      status: 'succeeded',
+      statuses: { prompt: 'succeeded', output: 'succeeded' },
+      values: {},
+      errors: {},
+    });
+    const { result } = renderHook(() => useCanvasRun());
+
+    await act(async () => {
+      await result.current.runAll(runnableGraph());
+    });
+    expect(runPolls(calls)).toHaveLength(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4999);
+    });
+    expect(runPolls(calls)).toHaveLength(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(result.current.runState.lifecycle).toBe('completed');
+    expect(runPolls(calls)).toHaveLength(1);
   });
 });
 
