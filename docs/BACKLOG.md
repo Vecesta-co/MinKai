@@ -89,7 +89,10 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 ## Post-Phase-7 polish
 
-- Run-status reducer currently maps `canceled` to `skipped`; split the two terminal states so the Canvas run UI can explain a user cancellation distinctly from a scheduler skip.
+- ~~Run-status reducer mapped `canceled` to `skipped`~~ — done in `00ed30b`: `canceled` is its own terminal node state with a distinct theme-token badge, tooltip, summary count, and Cancel e2e assertion.
+- ~~`use-autosave.ts` mixed its state machine with timer plumbing~~ — done in `91d7ebf`: state machine in `use-autosave.ts`, debounce/one-shot retry in `use-autosave-retry.ts`, shared types in `autosave-types.ts`; behavior unchanged.
+- ~~Canvas node cache could serve one e2e spec from another~~ — done in `614a032`: `seededPrompt` appends the spec name so identical fixture prompts never collide; the prompt-variation band-aid is gone.
+- ~~Canvas runs required GET polling because no terminal event existed~~ — done in `710cc34`: the server streams `canvas-run-complete` with the authoritative result; the client keeps one 5 s fallback GET and no longer polls.
 - The `studio-to-graph` converter and its catalog cross-check live in `apps/web`; move them to a shared package if the Studio → Canvas bridge grows beyond the current conversion surface.
 - Studio (the landing route) and the app shell stay eager by design so first paint never waits on a route chunk; revisit only if a lighter shell or a deferred command palette becomes worthwhile.
 
