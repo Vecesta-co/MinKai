@@ -1,6 +1,8 @@
 import { expect, test } from './fixtures/services';
-import { runCanvas } from './helpers/api';
+import { runCanvas, seededPrompt } from './helpers/api';
 import { skipWelcome } from './helpers/navigation';
+
+const PROMPT = seededPrompt('a quiet harbor at dawn', 'canvas-api');
 
 const graph = {
   version: 2,
@@ -9,7 +11,7 @@ const graph = {
       id: 'prompt',
       type: 'prompt',
       position: { x: 0, y: 0 },
-      data: { text: 'a quiet harbor at dawn' },
+      data: { text: PROMPT },
     },
     {
       id: 'generate',

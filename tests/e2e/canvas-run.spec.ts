@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
 import { expect, test, type Page } from './fixtures/services';
-import { jsonResponse, sessionHeaders } from './helpers/api';
+import { jsonResponse, seededPrompt, sessionHeaders } from './helpers/api';
 import { skipWelcome } from './helpers/navigation';
 
 const projectResponseSchema = z.object({ id: z.string().min(1) });
@@ -44,14 +44,11 @@ test('Run All drives every node queued, running, success and reports completion'
   await openProject(page, request, 'Canvas Run All', {
     version: 2,
     nodes: [
-      // Distinct from canvas-api.spec's graph: the server cache is process-wide,
-      // and an identical prompt/params would satisfy this run from cache before
-      // the queued/running states could render.
       {
         id: 'prompt',
         type: 'prompt',
         position: { x: 0, y: 0 },
-        data: { text: 'a quiet harbor at dusk' },
+        data: { text: seededPrompt('a quiet harbor at dawn', 'canvas-run') },
       },
       model('model', 260, 0),
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },
@@ -88,7 +85,7 @@ test('Run Selected runs the selection plus its upstream nodes and skips the rest
         id: 'prompt',
         type: 'prompt',
         position: { x: 0, y: 0 },
-        data: { text: 'a brass lantern in the rain' },
+        data: { text: seededPrompt('a brass lantern in the rain', 'canvas-run') },
       },
       model('m1', 260, 0),
       model('m2', 260, 200),
@@ -130,7 +127,7 @@ test('Cancel stops a running graph and leaves terminal node states visible', asy
         id: 'prompt',
         type: 'prompt',
         position: { x: 0, y: 0 },
-        data: { text: 'a glass lantern on a windowsill' },
+        data: { text: seededPrompt('a glass lantern on a windowsill', 'canvas-run') },
       },
       model('model', 260, 0),
       { id: 'output', type: 'output', position: { x: 520, y: 0 }, data: {} },

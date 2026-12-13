@@ -64,6 +64,14 @@ export async function runCanvas(request: APIRequestContext, graph: unknown): Pro
   );
 }
 
+// The node cache is content-addressed and process-wide for the whole Playwright
+// run, so two specs with identical prompts and params can serve one another
+// from cache before queued/running states render. Append the spec name so the
+// same fixture text never collides across files.
+export function seededPrompt(text: string, spec: string): string {
+  return `${text} · ${spec}`;
+}
+
 export async function jobs(request: APIRequestContext): Promise<E2EJob[]> {
   return jsonResponse(await request.get('/api/jobs?limit=200'), z.array(jobSchema));
 }

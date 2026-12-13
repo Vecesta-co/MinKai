@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { expect, test } from './fixtures/services';
-import { jsonResponse, sessionHeaders } from './helpers/api';
+import { jsonResponse, seededPrompt, sessionHeaders } from './helpers/api';
 import { skipWelcome } from './helpers/navigation';
 
 const projectDocumentSchema = z.object({
@@ -45,7 +45,9 @@ test('Studio opens a runnable project in Canvas, runs it and saves', async ({
   await expect(model).toBeVisible();
   await model.selectOption('sd-1.5');
 
-  await page.locator('#studio-prompt').fill('a quiet harbor at dawn');
+  await page
+    .locator('#studio-prompt')
+    .fill(seededPrompt('a quiet harbor at dawn', 'studio-to-canvas'));
   await page.locator('#studio-seed').fill('42');
   await page
     .getByRole('group', { name: 'Aspect ratio' })
@@ -79,7 +81,7 @@ test('Studio opens a runnable project in Canvas, runs it and saves', async ({
     'prompt',
   ]);
   const promptNode = project.graph.nodes.find((node) => node.type === 'prompt');
-  expect(promptNode?.data.text).toBe('a quiet harbor at dawn');
+  expect(promptNode?.data.text).toBe(seededPrompt('a quiet harbor at dawn', 'studio-to-canvas'));
   const modelNode = project.graph.nodes.find((node) => node.type === 'model');
   expect(modelNode?.data.modelId).toBe('sd-1.5');
   expect(modelNode?.data.output).toBe('image');
