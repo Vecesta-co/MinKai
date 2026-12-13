@@ -2,7 +2,74 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
-## ADR-014 — Apps and presets: data-only portable files, preview-first import, one execution engine, data-driven cinema phrasing
+## ADR-016 - Desktop packaging: Tauri 2 + Node sidecar (with Electron fallback)
+
+- **Date:** 2026-12-13
+- **Status:** Proposed
+
+**Context.** Step 8 must choose a desktop packaging path without shipping production installers yet. MinKai is a local-first TypeScript monorepo: `apps/server` is a Fastify API and `apps/web` is the Studio SPA. A desktop build must launch `node apps/server/dist/main.js` with `HOST=127.0.0.1`, bind a retry-safe loopback port, load Studio, complete a mock-provider generation, terminate the server when the window closes, and keep the API unreachable from the LAN. No Tauri dependency may enter `package.json` until this ADR is accepted.
+
+The spike ran on Windows 11 Pro (build 26300, x64) because that was the available machine; macOS and Linux were not exercised. It lived in a git-ignored `scratch/tauri-spike` directory and was never committed. The shell used Tauri CLI/crate 2.13.1, `tauri-plugin-shell` 2.6.0, and wry 0.58.2. `apps/server` currently has no static-file serving, so the spike used a throwaway Node wrapper that served `apps/web/dist` and proxied `/api` to Fastify. That wrapper is evidence scaffolding, not the proposed production shape.
+
+**Decision.** Propose Tauri 2 plus a Node sidecar as the default desktop path, subject to PM acceptance and the Step 8b gates below. The Tauri shell owns only process and window lifecycle: allocate loopback ports, spawn one Node process for the server, wait for `/api/health`, open the webview at the chosen loopback origin, and terminate the process tree on close. The server keeps `HOST=127.0.0.1`, an exact `WEB_ORIGIN`, the Host allow-list, the session token, and same-origin bootstrap; the webview receives no Tauri IPC permissions beyond `core:default`.
+
+Step 8b should remove the spike wrapper by teaching `apps/server` to serve `apps/web/dist` itself, so the installed app runs one Node process, not a wrapper plus Fastify. Electron remains a first-class fallback: if Step 8b fails a gate on cross-platform WebView behavior, process cleanup, CI cost, or signing, switch to Electron with Fastify hosted in the main or a utility process. No Tauri package is added to the repository by this ADR.
+
+**Alternatives considered.**
+
+- **Tauri 2 + Node sidecar (proposed).** Smallest installer, keeps the existing TypeScript server unchanged, and uses the OS webview.
+- **Electron 45 with Fastify in the main/utility process (fallback).** Bundled Chromium and Node, consistent rendering, one toolchain, but a much larger install.
+- **Launcher-only (browser plus tray/CLI).** Simplest to ship but not a one-click desktop product; rejected for this milestone.
+- **Tauri with the server rewritten in Rust.** Would remove the Node runtime but duplicates the Fastify/job/provider stack; rejected as a rewrite, not packaging.
+- **Neutralino, Wails, or other shells.** Not evaluated; outside the Step 8 spike.
+
+**Evidence.**
+
+| Dimension          | Tauri 2 + Node sidecar (Windows measurement)                                                                                                                                                                                                                        | Electron 45 (runtime measurement / estimate)                                                                                                                                                | Notes                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install size       | 27.63 MiB NSIS installer; 112.11 MiB installed (10.64 MiB app + 100.44 MiB bundled `node.exe` + 1.02 MiB web). WebView2 is a shared OS runtime and is not counted.                                                                                                  | 151.17 MiB official `win32-x64` zip; 357.58 MiB unpacked runtime plus ~1 MiB app. Installer was not built; estimate ~150 MiB.                                                               | Tauri is ~3.2x smaller installed and ~5.5x smaller to download. The 100.44 MiB Node sidecar, not Tauri, sets the floor. Tauri's "as small as 600 KB" claim describes an empty shell. |
+| Startup            | Measured to window built: 6.3 s first run, 1.67-3.46 s warm. Server ready 2.08 s after sidecar spawn; first API call 0.84 s after the window was built.                                                                                                             | Not measured. Unknown; do not compare until a packaged Electron build is timed on the same machine.                                                                                         | Windows Defender and disk cache make first-run numbers noisy; repeat warm launches are the useful comparison.                                                                        |
+| Cross-platform     | Windows WebView2 only tested. Tauri supports macOS WKWebView and Linux WebKitGTK, but both need platform dependencies and rendering-parity tests.                                                                                                                   | Bundles Chromium and Node on Windows, macOS, and Linux. Not packaged or tested here. Rendering is consistent by construction.                                                               | WebView2 ships with Windows 10 1803+/11; Linux needs WebKitGTK packages. Electron removes WebView variance but is larger.                                                            |
+| Sidecar complexity | `externalBin` requires target-triple-suffixed binaries; the shell plugin spawns them; readiness needs a poll. On Windows a parent-only kill orphans the Fastify grandchild, so the spike used `taskkill /T /F`. Production needs a Job Object or one process.       | Node is built in; Fastify can run in the main or a utility process, so there is no second runtime or wrapper. Port, readiness, and cleanup still exist, but there are fewer moving parts.   | The spike wrapper existed only because the server cannot serve the SPA. Step 8b should add static serving rather than ship a proxy.                                                  |
+| Security           | Capabilities/permissions restrict IPC; the loopback page used no Tauri IPC. CSP was `null` in the spike and is not acceptable. Host allow-list, session token, and same-origin bootstrap stayed intact; listeners were `127.0.0.1` only and the LAN IP was refused. | Use `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`; no preload if the page only calls HTTP. Main-process Node is fully privileged. The same server controls apply. | Both need a restrictive CSP, no remote content, and the existing loopback checks. Tauri's IPC model is mostly unused when the page is a remote loopback URL.                         |
+| Build/CI           | Rust 1.100.1 + MSVC 14.44 + Windows SDK 10.0.26100; release build took 3m12s here. CI needs Rust and native dependencies on three OSes, plus caching.                                                                                                               | Node 24+ only, matching the repo; electron-builder or Forge; simpler CI, no Rust. Signing is still platform-specific.                                                                       | Tauri adds a second toolchain and language to a TypeScript-only repo. The Rust shell was small, but the toolchain is not.                                                            |
+| Updates            | Official updater uses signed bundles and a static JSON endpoint; full-bundle updates by default; key management is required. Not implemented.                                                                                                                       | `autoUpdater`/Squirrel.Windows and macOS; electron-updater; signed artifacts required; Linux support depends on packaging. Not implemented.                                                 | Neither path was exercised. Both need code signing and notarization before a real release.                                                                                           |
+| 2-year maintenance | Tauri 2 is stable; WebView2 is evergreen on Windows, WKWebView follows macOS, and WebKitGTK varies by distro. Plugin and Rust churn is small but real; Linux packaging is fragmented.                                                                               | Eight-week major cadence (45.7.0 on 2026-12-09), frequent Chromium security upgrades, large ecosystem, native/N-API checks; larger binary.                                                  | For a TypeScript-only team, Electron is lower language risk; Tauri is lower runtime size but adds Rust plus a WebView matrix.                                                        |
+| Local-first fit    | Strong: small download, local data, OS webview. Rendering parity on macOS and Linux is unproven.                                                                                                                                                                    | Strong: local data, consistent Chromium rendering, easy canvas parity, at roughly three times the installed size.                                                                           | MinKai downloads multi-GB models anyway, so 100-250 MiB matters less than rendering and maintenance; the installer is still about five times smaller with Tauri.                     |
+
+**Spike evidence.**
+
+- The release app launched `node apps/server/dist/main.js` with `HOST=127.0.0.1`, a per-run `PORT`, a scratch `DATA_DIR`, and `WEB_ORIGIN` equal to the webview origin.
+- Studio loaded in the real WebView2 window. Playwright over CDP confirmed the title `MinKai`, model `sd-1.5`, a real prompt, and a succeeded job with `providerId: mock-local` that produced one 512x512 asset.
+- `Get-NetTCPConnection` showed listeners only on `127.0.0.1`; connecting to the machine's LAN address on the same port was actively refused.
+- After the close path was fixed to exit explicitly, a clean run removed the app, wrapper, and Fastify processes and left no listeners; the process tree was gone about 6 seconds after `taskkill /PID <app>`. A parent-only kill had previously left Fastify running, which is why the spike uses `taskkill /T /F`.
+- The Electron floor was measured from `electron@45.7.0`: 357.58 MiB unpacked `win32-x64` runtime, with `electron.exe` alone at 239.2 MiB. The official `electron-v45.7.0-win32-x64.zip` is 151.17 MiB.
+
+**Consequences.**
+
+- This ADR is Proposed, not Accepted. No Tauri dependency, script, workflow, or production packaging change is committed by Step 8.
+- The positive result is Windows-only. macOS WKWebView, Linux WebKitGTK, signing, notarization, and auto-update remain unproven.
+- Tauri's headline size claim is misleading for MinKai: the Node sidecar is 100.44 MiB, so the realistic installed saving over Electron is about 3x, not orders of magnitude.
+- The spike's `taskkill /T /F` cleanup is not production quality. A Job Object with kill-on-close, or a single-process sidecar, is required.
+- The server must serve the built SPA before packaging. Shipping the spike wrapper would add a second process, another port, and a proxy hop.
+- `PORT=0` is currently rejected and the spike pre-bound and released an ephemeral port, leaving a small race. Step 8b should either let the server bind port `0` and report the chosen port or add retry-safe allocation.
+- CSP was disabled in the spike. A production shell needs a restrictive CSP, no remote debugging, minimal capabilities, and no Tauri IPC surface unless the webview actually uses it.
+- Electron remains a viable fallback because it avoids Rust and the WebView matrix, at the cost of a roughly 3x larger install.
+
+**Follow-up (Step 8b, only after PM accepts this ADR).**
+
+1. Add static serving for `apps/web/dist` inside `apps/server`, including SPA fallback and cache headers, so one Node process serves Studio and `/api`.
+2. Spawn that single process from the Tauri shell; keep `HOST=127.0.0.1`, exact `WEB_ORIGIN`, and the existing Host/token/bootstrap checks.
+3. Replace `taskkill` with a Windows Job Object (kill-on-close) and a POSIX process group; verify no orphan after window close, crash, and forced exit.
+4. Remove the ephemeral-port bind/release race by allowing the server to bind port `0` and report the actual port, or by retrying on `EADDRINUSE`.
+5. Set a restrictive CSP, disable remote debugging, and keep capabilities at `core:default` with no IPC unless required.
+6. Build and test macOS and Linux packages, including Canvas/WebGL parity, before declaring cross-platform support.
+7. Define signing, notarization, and update-channel requirements; do not enable auto-update in Step 8.
+8. If any gate fails or the Rust/WebView maintenance cost is unacceptable, switch to the Electron fallback and keep the server API unchanged.
+
+**Sources.** Tauri sidecar: <https://v2.tauri.app/develop/sidecar/>. Tauri security: <https://v2.tauri.app/security/>. Tauri Windows installer/WebView2: <https://v2.tauri.app/distribute/windows-installer/>. Tauri updater: <https://v2.tauri.app/plugin/updater/>. Tauri prerequisites: <https://v2.tauri.app/start/prerequisites/>. Tauri size claim: <https://v2.tauri.app/>. Electron process model: <https://www.electronjs.org/docs/latest/tutorial/process-model>. Electron security: <https://www.electronjs.org/docs/latest/tutorial/security>. Electron updates: <https://www.electronjs.org/docs/latest/tutorial/updates>. Electron 45.7.0 release assets: <https://github.com/electron/electron/releases/tag/v45.7.0>.
+
+## ADR-014 - Apps and presets: data-only portable files, preview-first import, one execution engine, data-driven cinema phrasing
 
 - **Date:** 2026-11-28
 - **Status:** Accepted
