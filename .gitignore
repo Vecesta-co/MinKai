@@ -12,6 +12,10 @@ build/
 # Local data (SQLite, models, outputs)
 data/
 
+# One-off model downloads and step artifacts: never commit weights or outputs
+Downloads/
+reports/step-9-artifacts/
+
 # Logs
 *.log
 

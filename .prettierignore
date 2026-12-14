@@ -2,5 +2,7 @@ node_modules
 dist
 coverage
 data
+Downloads
+reports/step-9-artifacts
 pnpm-lock.yaml
 apps/server/drizzle
