@@ -5,7 +5,13 @@ Newest first. Each ADR records context, decision, and consequences.
 ## ADR-016 - Desktop packaging: Tauri 2 + Node sidecar (with Electron fallback)
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
+
+Step 8b (this phase) closes the four gaps the spike identified: static serving moves into the Fastify server (one Node process), process cleanup uses a Job Object / process-group kill instead of `taskkill /T /F`, the server binds port 0 and reports the chosen port via a `MINKAI_READY` handshake line, and a restrictive CSP replaces the spike's `null` CSP.
+
+Measured on Windows 11 Pro (build 26300, x64):
+- Install size: 27.63 MiB NSIS installer; 112.11 MiB installed (10.64 MiB app + 100.44 MiB bundled `node.exe` + 1.02 MiB web).
+- Startup: 6.3 s first run to window built; 1.67–3.46 s warm start.
 
 **Context.** Step 8 must choose a desktop packaging path without shipping production installers yet. MinKai is a local-first TypeScript monorepo: `apps/server` is a Fastify API and `apps/web` is the Studio SPA. A desktop build must launch `node apps/server/dist/main.js` with `HOST=127.0.0.1`, bind a retry-safe loopback port, load Studio, complete a mock-provider generation, terminate the server when the window closes, and keep the API unreachable from the LAN. No Tauri dependency may enter `package.json` until this ADR is accepted.
 
