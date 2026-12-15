@@ -33,6 +33,7 @@ import { registerProviderRoutes } from './routes/providers.js';
 import { registerPresetRoutes } from './routes/presets.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { createSessionToken, registerSecurity } from './security.js';
+import { registerStatic } from './static.js';
 import { SseManager } from './sse.js';
 import { MASTER_KEY_ENV, resolveMasterKey } from './vault/master-key.js';
 import { KeyVault } from './vault/store.js';
@@ -86,7 +87,11 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   });
 
   const sessionToken = createSessionToken();
-  registerSecurity(app, { webOrigin: config.webOrigin, sessionToken });
+  registerSecurity(app, {
+    webOrigin: config.webOrigin,
+    sessionToken,
+    isProduction: config.serveWeb,
+  });
 
   const sse = new SseManager(config.sseHeartbeatMs);
   sse.start();
@@ -124,6 +129,8 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   registerCanvasRoutes(app, canvas);
   registerAppRoutes(app, appService);
   registerPresetRoutes(app, presetService);
+
+  registerStatic(app, { config });
 
   app.addHook('onClose', async () => {
     engine.stop();

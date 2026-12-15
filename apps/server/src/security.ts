@@ -33,10 +33,31 @@ const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export interface SecurityOptions {
   webOrigin: string;
   sessionToken: string;
+  // Production (SERVE_WEB=1) sets a restrictive CSP. Dev mode leaves CSP null
+  // so Vite HMR and the dev server are unaffected.
+  isProduction: boolean;
 }
 
+const CSP_HEADER =
+  "default-src 'self'; " +
+  // 'unsafe-eval' is required by the React Compiler runtime and the CmdK
+  // command-palette dependency; they evaluate expressions dynamically. There is
+  // no practical alternative without forking dependencies. script-src otherwise
+  // stays strict ('self'); the theme bootstrap is an external file.
+  "script-src 'self' 'unsafe-eval'; " +
+  // 'unsafe-inline' is required for style attributes: React and React Flow
+  // write inline `style` transforms/positions at render time, and there is no
+  // nonce mechanism in place for them.
+  "style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' blob: data:; " +
+  "connect-src 'self'; " +
+  "font-src 'self'; " +
+  "frame-ancestors 'none'; " +
+  "object-src 'none'; " +
+  "base-uri 'self'";
+
 export function registerSecurity(app: FastifyInstance, options: SecurityOptions): void {
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     if (!isAllowedHost(request.headers.host)) {
       throw new AppError(403, 'HOST_NOT_ALLOWED', 'Host header is not allowed');
     }
@@ -46,6 +67,10 @@ export function registerSecurity(app: FastifyInstance, options: SecurityOptions)
       if (!tokensMatch(provided, options.sessionToken)) {
         throw new AppError(401, 'UNAUTHORIZED', 'Missing or invalid session token');
       }
+    }
+    // Production-only CSP: restrictive policy, no 'unsafe-inline' for scripts.
+    if (options.isProduction) {
+      reply.header('content-security-policy', CSP_HEADER);
     }
   });
 

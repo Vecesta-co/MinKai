@@ -149,3 +149,42 @@ describe('CORS', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
+
+describe('CSP headers (production only)', () => {
+  it('sets a restrictive CSP when SERVE_WEB=1', async () => {
+    ctx = await createTestApp({ SERVE_WEB: '1' });
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { host: '127.0.0.1:8787' },
+    });
+    expect(res.statusCode).toBe(200);
+    const csp = res.headers['content-security-policy'];
+    expect(csp).toBeDefined();
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("img-src 'self' blob: data:");
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).toContain("font-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'self'");
+    // No 'unsafe-inline' for scripts.
+    expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+    await ctx.cleanup();
+    ctx = undefined;
+  });
+
+  it('does not set CSP when SERVE_WEB=0 (dev mode)', async () => {
+    ctx = await createTestApp({ SERVE_WEB: '0' });
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { host: '127.0.0.1:8787' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-security-policy']).toBeUndefined();
+    await ctx.cleanup();
+    ctx = undefined;
+  });
+});

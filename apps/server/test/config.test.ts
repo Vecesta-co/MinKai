@@ -10,6 +10,7 @@ describe('parseConfig', () => {
       webOrigin: 'http://localhost:5173',
       logLevel: 'info',
       sseHeartbeatMs: 15000,
+      serveWeb: false,
     });
   });
 
@@ -32,11 +33,16 @@ describe('parseConfig', () => {
       webOrigin: 'http://localhost:3000',
       logLevel: 'debug',
       sseHeartbeatMs: 500,
+      serveWeb: false,
     });
   });
 
-  it.each(['abc', '0', '70000', ''])('rejects PORT=%s', (port) => {
+  it.each(['abc', '70000'])('rejects PORT=%s', (port) => {
     expect(() => parseConfig({ PORT: port })).toThrow(ConfigError);
+  });
+
+  it('accepts PORT=0 for ephemeral binding', () => {
+    expect(parseConfig({ PORT: '0' }).port).toBe(0);
   });
 
   it.each(['', 'localhost', '0.0.0.0', '192.168.1.2', '::', 'example.com'])(

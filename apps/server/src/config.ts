@@ -10,9 +10,12 @@ const envSchema = z.object({
       message: 'HOST must be a literal loopback address (127.0.0.1 or ::1).',
     })
     .default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  // PORT=0 means an ephemeral port chosen by the OS; the chosen port is
+  // reported on stdout as MINKAI_READY so the Tauri shell can read it.
+  PORT: z.coerce.number().int().min(0).max(65535).default(8787),
   DATA_DIR: z.string().min(1).default('./data'),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  SERVE_WEB: z.enum(['0', '1']).default('0'),
   LOG_LEVEL: logLevelSchema.default('info'),
   SSE_HEARTBEAT_MS: z.coerce.number().int().min(100).max(300000).default(15000),
 });
@@ -24,6 +27,7 @@ export interface Config {
   webOrigin: string;
   logLevel: LogLevel;
   sseHeartbeatMs: number;
+  serveWeb: boolean;
 }
 
 export class ConfigError extends Error {
@@ -47,5 +51,6 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     webOrigin: parsed.WEB_ORIGIN,
     logLevel: parsed.LOG_LEVEL,
     sseHeartbeatMs: parsed.SSE_HEARTBEAT_MS,
+    serveWeb: parsed.SERVE_WEB === '1',
   };
 }

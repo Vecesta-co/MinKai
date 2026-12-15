@@ -10,6 +10,7 @@ Newest first. Each ADR records context, decision, and consequences.
 Step 8b (this phase) closes the four gaps the spike identified: static serving moves into the Fastify server (one Node process), process cleanup uses a Job Object / process-group kill instead of `taskkill /T /F`, the server binds port 0 and reports the chosen port via a `MINKAI_READY` handshake line, and a restrictive CSP replaces the spike's `null` CSP.
 
 Measured on Windows 11 Pro (build 26300, x64):
+
 - Install size: 27.63 MiB NSIS installer; 112.11 MiB installed (10.64 MiB app + 100.44 MiB bundled `node.exe` + 1.02 MiB web).
 - Startup: 6.3 s first run to window built; 1.67–3.46 s warm start.
 
