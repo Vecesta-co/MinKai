@@ -2,12 +2,44 @@
 
 Newest first. Each ADR records context, decision, and consequences.
 
+## ADR-017 - Desktop shell lifecycle and master-key persistence
+
+- **Date:** 2026-12-16
+- **Status:** Accepted (Windows verified; macOS/Linux UNVERIFIED)
+
+**Context.** Step 8b turns the ADR-016 Tauri 2 + Node sidecar spike into a production desktop build. ADR-016 closed the four spike gaps (single-process static serving, process cleanup, port-0 handshake, real CSP); this ADR records how the shell is wired, how the sidecar is torn down, and how the vault master key survives launches. Provider id `comfyui` and the web API are unchanged.
+
+**Decision.**
+
+- **Shell and capabilities.** `apps/desktop` is a Tauri 2 Rust binary with `productName: MinKai`, identifier `com.minkai.desktop`, version read from the root `package.json`, original generated icons, and no web code. Its only embedded asset is a local loading placeholder. The single capability `capabilities/default.json` grants only `core:default` to window `main`; the shell exposes no IPC commands. The embedded placeholder uses `default-src 'none'; style-src 'unsafe-inline'`; production Studio is served by Fastify with its own CSP (ADR-016, Phase B).
+- **Sidecar spawn.** On start the shell resolves the staged runtime (`<resources>/app` in release, `src-tauri/resources/app` or `MINKAI_DESKTOP_APP_DIR` in debug), loads or creates the master key, and spawns `<app>/node.exe apps/server/dist/main.js` with `HOST=127.0.0.1`, `PORT=0`, `SERVE_WEB=1`, `WEB_ORIGIN=auto`, `DATA_DIR=<Tauri app data dir>`, and `MINKAI_MASTER_KEY=<key>`. It reads stdout until the single `MINKAI_READY {"host":"127.0.0.1","port":<n>}` line, with a 30 s deadline and a bounded stderr tail; stderr is never logged with the key. On success the window navigates to `http://127.0.0.1:<n>/` and is shown; on timeout/exit/validation failure it shows a visible self-contained `data:` error page with the reason. `WEB_ORIGIN=auto` was added so CORS grants no cross-origin access and `/api/bootstrap` pins Origin to the validated request Host (with port), since the port is unknown when the environment is created.
+- **Master-key persistence.** The first run generates 32 random bytes via the OS CSPRNG (`getrandom`), encodes them as 64 lowercase hex characters, and creates `<DATA_DIR>/master.key` exclusively (`create_new`), with mode `0600` on Unix or a protected DACL containing a single full-access ACE for the current user on Windows (`SetNamedSecurityInfoW`). Later launches read and validate the same file and reuse it, so encrypted provider keys stay decryptable; the key is never logged, passed on any command line, or written outside the data directory. A malformed existing key is a hard startup error — silently regenerating would make stored keys unreadable. Deleting the file likewise loses stored provider keys.
+- **Process cleanup and single instance.** Windows attaches the sidecar immediately after spawn to a Job Object configured with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (plus `CREATE_NO_WINDOW`), so closing the shell normally or crashing it closes the last handle and kills the sidecar tree. On Unix the child gets a new session/process group (`setsid`) and shutdown sends `SIGKILL` to `-pid`; Linux also sets `PR_SET_PDEATHSIG` from a thread kept alive for the process lifetime. `RunEvent::Exit` and `Sidecar::drop` both call the same kill path. `tauri-plugin-single-instance` is registered first; a second launch exits and focuses/unminimizes the existing window rather than spawning another server.
+- **Packaging.** `pnpm desktop:prepare` builds workspace libraries, server, and web, deploys the server with `pnpm --filter @minkai/server deploy --prod --node-linker=hoisted`, strips sources/tests from bundled workspace packages, copies the current Node runtime and staged app, and leaves it at `apps/desktop/src-tauri/resources/app` (gitignored). `pnpm desktop:build` runs the same preparation then `tauri build --bundles nsis` on Windows (NSIS only; MSI/WiX is not used). The installer bundles Node, `node_modules`, server dist/migrations/prompts, and web dist; it bundles no `data/`, keys, or model weights. The Tauri CLI is a local devDependency; no global install or desktop CI job is added (BACKLOG).
+
+**Measured outcome (Windows 11 Pro build 26300, x64, 2026-12-16).** NSIS installer `MinKai_0.0.0_x64-setup.exe` is 39.01 MiB (40,905,816 bytes); installed footprint is 167.93 MiB (100.44 MiB bundled `node.exe`, 57.67 MiB production `node_modules`, remainder app/web/server). Installed-app smoke evidence (`reports/step-8b-artifacts/smoke-evidence.json`, gitignored) across repeated clean runs:
+
+- Cold first run: loopback navigation visible to CDP in 1.14–2.91 s; Studio reload under CSP showed in 1.22–4.03 s. Warm launch reached visible Studio in 1.62–2.32 s (in-page render 0.61–1.20 s after navigation; final recorded run 1.62 s / 0.61 s).
+- Studio loaded under the production CSP with zero CSP violations/page errors, mock generation reached Done, and Open in Canvas showed the Node Prompt editor.
+- Listener was only `127.0.0.1:<ephemeral>`; loopback `/api/health` returned 200; the LAN address probe was unreachable; `Host: evil.example` and cross-origin `/api/bootstrap` both returned 403.
+- `master.key` appeared only in `%APPDATA%\com.minkai.desktop\master.key` (65-byte file, 64 hex chars + newline); `icacls` showed a single full-access ACE for the current user; SHA-256 of the key string was identical across cold and warm launches. The key bytes are not recorded in evidence.
+- Second launch exited with code 0 in under 8 s while process counts stayed at one shell and one bundled Node; graceful window close removed both processes and freed/refused the port in 0.87–0.92 s; hard-killing the shell (`SIGKILL`/TerminateProcess) removed the sidecar via the Job Object in 1.24–1.41 s.
+
+**Consequences.**
+
+- Windows x64 is the only desktop target built and smoke-tested. macOS/Linux shell code paths (process groups, `PR_SET_PDEATHSIG`, 0600 permissions, non-NSIS bundles) are written but **UNVERIFIED**.
+- The bundled Node runtime and `node_modules` dominate installer/installed size compared with the spike's measured footprint; this trades size for zero system Node dependency.
+- Installers are unsigned; code signing, macOS notarization, auto-update, and a CI desktop build are deferred to the BACKLOG.
+- The production CSP keeps `'unsafe-eval'` in `script-src` for a bundled dependency and `'unsafe-inline'` in `style-src` only (no `'unsafe-inline'` in `script-src`); theme bootstrap is an external module.
+
 ## ADR-016 - Desktop packaging: Tauri 2 + Node sidecar (with Electron fallback)
 
 - **Date:** 2026-12-13
 - **Status:** Accepted
 
 Step 8b (this phase) closes the four gaps the spike identified: static serving moves into the Fastify server (one Node process), process cleanup uses a Job Object / process-group kill instead of `taskkill /T /F`, the server binds port 0 and reports the chosen port via a `MINKAI_READY` handshake line, and a restrictive CSP replaces the spike's `null` CSP.
+
+**Step 8b outcome (2026-12-16).** Shipped as `apps/desktop`; see ADR-017 for the shell, sidecar lifecycle, `master.key` persistence, and production measurements (39.01 MiB NSIS installer, 167.93 MiB installed, 1.62–2.32 s warm launch to Studio; Windows verified, macOS/Linux UNVERIFIED). The spike numbers below remain the spike baseline.
 
 Measured on Windows 11 Pro (build 26300, x64):
 

@@ -27,7 +27,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - ~~Presets and structured cinema controls~~ — shipped in Phase 8 (ADR-014)
 - Settings: masked key management (theme picker shipped in Phase 2; Providers page key vault shipped in Phase 4)
 - Playwright e2e (from Phase 9); axe accessibility checks shipped in Phase 2
-- Packaging/distribution for desktop-local use
+- ~~Packaging/distribution for desktop-local use~~ - Windows NSIS desktop shell shipped in Step 8b (ADR-016, ADR-017); macOS/Linux builds, signing/notarization, auto-update, and desktop CI remain parked below
 
 ## Parked during Phase 2 (2026-11-12)
 
@@ -113,3 +113,11 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 
 - Anima + SnapRef is verified on ComfyUI CPU mode with the GT 730 / 8 GB RAM machine: preflight 5/5 ok:true and a text-only generation at 30 steps / 1024² / er_sde / simple / seed 42 completed successfully (~2 h 22 m per image, ~5 min/step). Real-GPU verification deferred to hardware availability.
   Hardware requirements: minimum practical Nvidia RTX 3060 12 GB or better. GT 730 / 8 GB RAM works but is unusable (~2.5 h/image). Reference generation is untested on this hardware.
+
+## Parked during Step 8b desktop (2026-12-16)
+
+- macOS and Linux desktop builds: the shell has cross-platform code paths (process-group kill, `PR_SET_PDEATHSIG`, `chmod 0600`, non-NSIS bundle targets) but only the Windows x64 NSIS installer is built and smoke-tested. Verify bundling, resource locations, permissions, icons, and cleanup on both before publishing.
+- Code signing and notarization: Windows installers are unsigned (no Authenticode); macOS would need Developer ID signing and notarization. Deferred until release distribution is planned.
+- Desktop auto-update: no Tauri updater plugin, update endpoint, or signing key is configured; users update by installing a newer build manually.
+- Desktop CI build: Rust + MSVC Build Tools + WebView2 and ~160 MiB of staged runtime/installer make hosted desktop CI heavy. Keep desktop builds local and document prerequisites until a dedicated release runner/workflow is justified.
+- Desktop master-key rotation UI: the desktop app reuses `master.key` silently; rotating it still requires the server `vault:rotate` CLI, and losing the file makes stored provider keys unrecoverable.

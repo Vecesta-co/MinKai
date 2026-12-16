@@ -32,6 +32,21 @@ pnpm dev
 - Server: http://127.0.0.1:8787 (health at `/api/health`)
 - Checks: `pnpm check` (lint + typecheck + WCAG contrast gate + catalog check + tests)
 
+## Desktop app (Windows installer)
+
+MinKai also builds as a Tauri 2 desktop app that hosts the same Fastify server and React Studio. Local build requirements: Node 24+, pnpm 12, Rust stable, and on Windows the MSVC Build Tools 2022 C++ workload plus the WebView2 runtime (included with Windows 11). The Tauri CLI is a local devDependency.
+
+```sh
+pnpm desktop:dev    # build web + server, stage the runtime, launch the dev shell
+pnpm desktop:build  # build and bundle the Windows NSIS installer
+```
+
+- Output: `apps/desktop/src-tauri/target/release/bundle/nsis/MinKai_0.0.0_x64-setup.exe` (Windows x64; macOS/Linux code paths exist but are **UNVERIFIED**).
+- Shell: `apps/desktop` is a thin Tauri 2 window with no bundled web code; it spawns the bundled Node runtime (`node.exe apps/server/dist/main.js`) on `127.0.0.1` with `PORT=0`, `SERVE_WEB=1`, `DATA_DIR=<per-user data dir>`, and a per-user master key, waits for the server’s `MINKAI_READY` line, then navigates the window to the loopback origin. Closing the window (or the shell crashing) kills the sidecar via a Windows Job Object or Unix process group. Installers bundle Node, the server, and the web build — never `data/` or model weights.
+- Data directory: Windows `%APPDATA%\com.minkai.desktop` (macOS `~/Library/Application Support/com.minkai.desktop`, Linux `~/.local/share/com.minkai.desktop`) holds SQLite, assets, and `master.key`. The key is generated on first run (32 random bytes, 64 hex chars), restricted to the current user (0600 on Unix; protected DACL with one user ACE on Windows), reused on later launches, and never logged. Deleting or replacing it makes stored provider keys unrecoverable.
+- Models are user-supplied — see the catalog license notes (`packages/catalog` records commercial/non-commercial model license metadata only). MinKai bundles no weights; ComfyUI checkpoints and LLMs are installed separately by the user.
+- Production CSP for served Studio: `default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'` (see ADR-016/ADR-017).
+
 ## Status
 
 Pre-alpha. **Phase 8 is in place:** Studio publishing exposes selected graph parameters as labelled, constrained form fields; the Apps page runs them through the existing Canvas runner and job engine; seven original built-ins (Cinematic Shot, Product Photo, Portrait Studio, Motion Study, Storyboard Panels, Style Remix, Cover Concept) work with zero-key Demo defaults. App import is preview-first and data-only, with a 512 KiB limit, shared browser/server validation, exact form and execution-plan preview, and canonical export. Persistent presets support tags, search, favorites, Studio restoration, and import/export. Cinema controls compile shot type, lens, aperture, movement, lighting, and mood through per-model-family JSON rules. The unified Library searches Apps, Presets, Projects, and Assets.

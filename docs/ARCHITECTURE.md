@@ -4,7 +4,7 @@
 
 MinKai is an open-source, local-first generative image/video studio by Vansh Dhawan (Vecesta.co). Phases 1–6 provide the pnpm monorepo, shared Zod contracts, secured Fastify server with SQLite and SSE, themeable app shell, hardware fit guidance, provider framework, encrypted key vault, model catalog, job engine, content-addressed assets, hosted adapters, Studio, onboarding, local ComfyUI bridge, and OpenAI-compatible prompt enhancement.
 
-Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and server runner, then completes the interactive editor, project CRUD/import/export, the Studio bridge, and the 200-node performance gate (p95 under 32 ms). Phase 8 adds publishable Apps, seven original Demo-ready built-ins, persistent presets, data-driven cinema controls, safe preview-first App import/export, and a unified Library. Demo generation runs through the real job engine with the deterministic Mock provider and requires no keys or real network calls. ComfyUI behavior is proven only against a fake replay server, not real hardware (docs/TESTING-LOCAL.md).
+Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and server runner, then completes the interactive editor, project CRUD/import/export, the Studio bridge, and the 200-node performance gate (p95 under 32 ms). Phase 8 adds publishable Apps, seven original Demo-ready built-ins, persistent presets, data-driven cinema controls, safe preview-first App import/export, and a unified Library. Demo generation runs through the real job engine with the deterministic Mock provider and requires no keys or real network calls. ComfyUI behavior is proven only against a fake replay server, not real hardware (docs/TESTING-LOCAL.md). Phase 9/Step 8b adds the Tauri 2 desktop shell (`apps/desktop`) that launches the server as a bundled Node sidecar and serves the Studio SPA from the same loopback process.
 
 ## Pillars
 
@@ -30,7 +30,8 @@ Phase 7 adds the versioned Canvas graph contract, compiler, per-node cache, and 
 ```
 apps/
   web/               # React + Vite client: Studio, Canvas, Apps, Settings
-  server/            # Fastify API, binds 127.0.0.1
+  server/            # Fastify API, binds 127.0.0.1; also serves the built web SPA in production
+  desktop/           # Tauri 2 shell: window host, sidecar lifecycle, master-key bootstrap
 packages/
   shared/            # Types and Zod schemas shared across apps
   providers/         # Provider adapters: hosted APIs, ComfyUI client, OpenAI-compatible LLMs
@@ -97,6 +98,29 @@ scripts/             # Dev/build/release scripts
 - **Presets** (`packages/shared/src/presets.ts`, `apps/server/src/routes/presets.ts`, Studio/Library panels). A versioned preset stores the effective prompt, model, params, tags, favorite state, and optional 32-bit seed. Search, favorites, Studio restoration, and validated import/export are persisted locally.
 - **Cinema controls** (`packages/shared/src/cinema.ts`, `cinema-compiler.ts`, `cinema-rules/*.json`). Shot type, lens/focal length, aperture, camera movement, lighting, and mood compile in stable order into bounded prompt fragments. Zod-validated JSON rule files for SD 1.5, SDXL, Flux, Wan, and generic families keep phrasing editable without code changes; snapshot tests pin each family's output.
 - **Library** (`apps/web/src/pages/library.tsx`, `components/library/`). Apps, Presets, Projects, and Assets load in parallel and share one search box. Asset captions use related job prompt/model metadata; presets and assets support favorite/delete and presets support import/export and Use in Studio.
+
+## Desktop runtime (Tauri 2 + Node sidecar, Step 8b)
+
+```
+minkai-desktop.exe (Tauri 2 shell, ~2 MB Rust binary; no web code bundled)
+   │  creates per-user master.key (first run, 0600 / user-only DACL)
+   │  spawns: <install>/app/node.exe apps/server/dist/main.js
+   │           HOST=127.0.0.1 PORT=0 SERVE_WEB=1 WEB_ORIGIN=auto
+   │           DATA_DIR=%APPDATA%\com.minkai.desktop MINKAI_MASTER_KEY=<key>
+   ▼
+bundled Node sidecar (single process)
+   ├─ Fastify /api/* + SSE on 127.0.0.1:<ephemeral>
+   ├─ static Studio SPA (apps/web/dist, SPA fallback, production CSP)
+   └─ SQLite + encrypted key vault under DATA_DIR
+   │  stdout: MINKAI_READY {"host":"127.0.0.1","port":<n>}  (30 s timeout)
+   ▼
+WebView2 window navigates to http://127.0.0.1:<n>/ (same-origin API, SSE, bootstrap)
+```
+
+- **One server process.** The shell never serves web assets over Tauri's custom protocol in production; it only shows a minimal local placeholder (CSP `default-src 'none'; style-src 'unsafe-inline'`) and a `data:` URL error page if the sidecar fails to become ready. The webview then loads the SPA from the same loopback origin as `/api/*`, so `WEB_ORIGIN=auto` pins CORS and `/api/bootstrap` Origin checks to the already Host-validated loopback host and ephemeral port.
+- **Packaging.** `scripts/desktop.mjs` builds workspace libraries, server, and web, runs `pnpm deploy --prod --node-linker=hoisted` for a real-file production tree, copies the current Node runtime and staged app under `apps/desktop/src-tauri/resources/app`, and bundles it as a Tauri resource. `pnpm desktop:build` produces only the Windows NSIS installer on Windows; installers contain no `data/`, keys, or model weights.
+- **Lifecycle.** On Windows the sidecar is assigned to a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and spawned with `CREATE_NO_WINDOW`; Unix uses `setsid` + `kill(-pid, SIGKILL)` and Linux adds `PR_SET_PDEATHSIG`. Tauri’s single-instance plugin focuses the existing window instead of starting a second sidecar. See ADR-017.
+- **Master key.** Generated with OS randomness on first run as `<DATA_DIR>/master.key` (64 hex chars), created exclusively, restricted to the current user, reused on every later launch, and never logged; a malformed existing key fails startup rather than silently regenerating. See ADR-017.
 
 ## Security posture (summary)
 
