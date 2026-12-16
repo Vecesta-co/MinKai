@@ -112,7 +112,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 - Normalize Prettier formatting across the 306 files reported by MK-P9-020 in a dedicated mechanical change; keep that cleanup separate from hardening fixes.
 
 - Anima + SnapRef is verified on ComfyUI CPU mode with the GT 730 / 8 GB RAM machine: preflight 5/5 ok:true and a text-only generation at 30 steps / 1024² / er_sde / simple / seed 42 completed successfully (~2 h 22 m per image, ~5 min/step). Real-GPU verification deferred to hardware availability.
-  Hardware requirements: minimum practical Nvidia RTX 3060 12 GB or better. GT 730 / 8 GB RAM works but is unusable (~2.5 h/image). Reference generation is untested on this hardware.
+  Hardware requirements: minimum practical Nvidia RTX 3060 12 GB or better. GT 730 / 8 GB RAM works but is unusable (~2.5 h/image). Reference generation (SnapRefSimple active path) verified on CPU at 5 steps / 512x512. Quality verification deferred to a GPU with adequate VRAM (RTX 3060 12GB or better).
 
 ## Parked during Step 8b desktop (2026-12-16)
 
