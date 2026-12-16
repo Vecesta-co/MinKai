@@ -40,11 +40,11 @@ export interface SecurityOptions {
 
 const CSP_HEADER =
   "default-src 'self'; " +
-  // 'unsafe-eval' is required by the React Compiler runtime and the CmdK
-  // command-palette dependency; they evaluate expressions dynamically. There is
-  // no practical alternative without forking dependencies. script-src otherwise
-  // stays strict ('self'); the theme bootstrap is an external file.
-  "script-src 'self' 'unsafe-eval'; " +
+  // No 'unsafe-eval': Zod runs jitless in the web client
+  // (apps/web/public/zod-config.js sets its global config before any module
+  // evaluates), so the bundle never needs Function/eval. The theme bootstrap is
+  // an external file, keeping script-src at 'self'.
+  "script-src 'self'; " +
   // 'unsafe-inline' is required for style attributes: React and React Flow
   // write inline `style` transforms/positions at render time, and there is no
   // nonce mechanism in place for them.

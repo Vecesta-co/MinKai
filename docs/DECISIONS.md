@@ -30,7 +30,7 @@ Newest first. Each ADR records context, decision, and consequences.
 - Windows x64 is the only desktop target built and smoke-tested. macOS/Linux shell code paths (process groups, `PR_SET_PDEATHSIG`, 0600 permissions, non-NSIS bundles) are written but **UNVERIFIED**.
 - The bundled Node runtime and `node_modules` dominate installer/installed size compared with the spike's measured footprint; this trades size for zero system Node dependency.
 - Installers are unsigned; code signing, macOS notarization, auto-update, and a CI desktop build are deferred to the BACKLOG.
-- The production CSP keeps `'unsafe-eval'` in `script-src` for a bundled dependency and `'unsafe-inline'` in `style-src` only (no `'unsafe-inline'` in `script-src`); theme bootstrap is an external module.
+- The production CSP uses `script-src 'self'` with no `'unsafe-eval'`: the web client's pre-module `public/zod-config.js` sets Zod's global config to `jitless: true`, disabling its `Function` probe and JIT compiler; `'unsafe-inline'` remains only in `style-src`, and theme bootstrap is an external module.
 
 ## ADR-016 - Desktop packaging: Tauri 2 + Node sidecar (with Electron fallback)
 

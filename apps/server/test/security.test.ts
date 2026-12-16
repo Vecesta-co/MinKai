@@ -179,7 +179,12 @@ describe('CSP headers (production only)', () => {
     });
     expect(res.statusCode).toBe(200);
     const csp = res.headers['content-security-policy'];
-    expect(csp).toBeDefined();
+    expect(csp).toBe(
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' blob: data:; connect-src 'self'; font-src 'self'; " +
+        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+    expect(csp).not.toContain("'unsafe-eval'");
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain("img-src 'self' blob: data:");
