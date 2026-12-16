@@ -117,6 +117,7 @@ Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints 
 ## Parked during Step 8b desktop (2026-12-16)
 
 - macOS and Linux desktop builds: the shell has cross-platform code paths (process-group kill, `PR_SET_PDEATHSIG`, `chmod 0600`, non-NSIS bundle targets) but only the Windows x64 NSIS installer is built and smoke-tested. Verify bundling, resource locations, permissions, icons, and cleanup on both before publishing.
+- macOS desktop verification deferred — requires a public repo for GitHub Actions macos-latest. Enable later by pushing to a public remote.
 - Code signing and notarization: Windows installers are unsigned (no Authenticode); macOS would need Developer ID signing and notarization. Deferred until release distribution is planned.
 - Desktop auto-update: no Tauri updater plugin, update endpoint, or signing key is configured; users update by installing a newer build manually.
 - Desktop CI build: Rust + MSVC Build Tools + WebView2 and ~160 MiB of staged runtime/installer make hosted desktop CI heavy. Keep desktop builds local and document prerequisites until a dedicated release runner/workflow is justified.

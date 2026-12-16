@@ -16,6 +16,7 @@ data/
 Downloads/
 reports/step-9-artifacts/
 reports/step-8b-artifacts/
+reports/step-11-kali-manual.md
 
 # Tauri build output, staged sidecar runtime, and generated schemas
 apps/desktop/src-tauri/target/
