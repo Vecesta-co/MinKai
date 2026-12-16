@@ -116,6 +116,25 @@ describe('bootstrap endpoint', () => {
     expect(res.statusCode).toBe(403);
     expect(apiErrorSchema.parse(res.json()).error.code).toBe('ORIGIN_NOT_ALLOWED');
   });
+
+  it('with WEB_ORIGIN=auto accepts the request Host origin and rejects others', async () => {
+    ctx = await createTestApp({ SERVE_WEB: '1', WEB_ORIGIN: 'auto' });
+    const allowed = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/bootstrap',
+      headers: { host: '127.0.0.1:54321', origin: 'http://127.0.0.1:54321' },
+    });
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.json()).toEqual({ token: ctx.sessionToken });
+
+    const foreign = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/bootstrap',
+      headers: { host: '127.0.0.1:54321', origin: 'http://evil.example' },
+    });
+    expect(foreign.statusCode).toBe(403);
+    expect(apiErrorSchema.parse(foreign.json()).error.code).toBe('ORIGIN_NOT_ALLOWED');
+  });
 });
 
 describe('CORS', () => {

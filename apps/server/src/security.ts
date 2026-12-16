@@ -78,8 +78,19 @@ export function registerSecurity(app: FastifyInstance, options: SecurityOptions)
   // same-origin GETs, so a foreign Origin means a cross-site reader.
   app.get('/api/bootstrap', async (request) => {
     const origin = request.headers.origin;
-    if (origin !== undefined && origin !== options.webOrigin) {
-      throw new AppError(403, 'ORIGIN_NOT_ALLOWED', 'Bootstrap is same-origin only');
+    if (origin !== undefined) {
+      const host = request.headers.host;
+      // 'auto' means the origin is the actual loopback origin; Host is already
+      // validated by the onRequest allow-list above, so pin to that host+port.
+      const expected =
+        options.webOrigin === 'auto'
+          ? host
+            ? `http://${host.toLowerCase()}`
+            : null
+          : options.webOrigin;
+      if (expected === null || origin.toLowerCase() !== expected.toLowerCase()) {
+        throw new AppError(403, 'ORIGIN_NOT_ALLOWED', 'Bootstrap is same-origin only');
+      }
     }
     return { token: options.sessionToken };
   });

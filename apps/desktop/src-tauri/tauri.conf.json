@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MinKai",
+  "version": "../../../package.json",
+  "identifier": "com.minkai.desktop",
+  "build": {
+    "frontendDist": "./assets"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; style-src 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "GraphicsAndDesign",
+    "publisher": "Vansh Dhawan, Vecesta.co",
+    "copyright": "Copyright (c) Vansh Dhawan, Vecesta.co",
+    "shortDescription": "Local-first generative image and video studio",
+    "longDescription": "MinKai is a local-first generative image and video studio. Studio, Canvas, and Apps are served by a local Fastify sidecar on 127.0.0.1; model weights are user-supplied and are not bundled.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "resources": {
+      "resources/app/": "app/"
+    }
+  }
+}

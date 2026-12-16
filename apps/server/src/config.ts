@@ -14,7 +14,9 @@ const envSchema = z.object({
   // reported on stdout as MINKAI_READY so the Tauri shell can read it.
   PORT: z.coerce.number().int().min(0).max(65535).default(8787),
   DATA_DIR: z.string().min(1).default('./data'),
-  WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  // 'auto' pins the allowed web origin to the actual loopback origin once the
+  // ephemeral port is bound (desktop sidecar with PORT=0 and SERVE_WEB=1).
+  WEB_ORIGIN: z.union([z.literal('auto'), z.url()]).default('http://localhost:5173'),
   SERVE_WEB: z.enum(['0', '1']).default('0'),
   LOG_LEVEL: logLevelSchema.default('info'),
   SSE_HEARTBEAT_MS: z.coerce.number().int().min(100).max(300000).default(15000),

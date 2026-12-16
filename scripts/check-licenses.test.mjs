@@ -11,11 +11,12 @@ test('accepts the project permissive license allowlist', () => {
   const result = auditLicenseInventory({
     MIT: [packageEntry('mit-package', 'MIT')],
     'Apache-2.0': [packageEntry('apache-package', 'Apache-2.0')],
+    'Apache-2.0 OR MIT': [packageEntry('dual-permissive-package', 'Apache-2.0 OR MIT')],
     'BSD-3-Clause': [packageEntry('bsd-package', 'BSD-3-Clause')],
     ISC: [packageEntry('isc-package', 'ISC')],
     '(MIT OR CC0-1.0)': [packageEntry('dual-license-package', '(MIT OR CC0-1.0)')],
   });
-  assert.equal(result.packageCount, 5);
+  assert.equal(result.packageCount, 6);
   assert.deepEqual(result.violations, []);
 });
 

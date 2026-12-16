@@ -1,0 +1,14 @@
+{
+  "name": "@minkai/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MinKai desktop shell: Tauri 2 window hosting the local Fastify server sidecar.",
+  "author": "Vansh Dhawan, Vecesta.co",
+  "license": "Apache-2.0",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

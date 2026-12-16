@@ -80,6 +80,9 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   await app.register(cors, {
     origin: (origin, cb) => {
       if (origin === undefined) return cb(null, true);
+      // 'auto' serves the web app from the server's own loopback origin, so
+      // same-origin requests need no CORS grant and cross-origin ones get none.
+      if (config.webOrigin === 'auto') return cb(null, false);
       cb(null, origin === config.webOrigin);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

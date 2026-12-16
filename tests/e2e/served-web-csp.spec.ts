@@ -75,7 +75,7 @@ test('served-web Studio loads under CSP with zero violations', async ({ page }) 
       HOST: '127.0.0.1',
       PORT: '8790',
       DATA_DIR: dataDir,
-      WEB_ORIGIN: apiUrl,
+      WEB_ORIGIN: 'auto',
       SERVE_WEB: '1',
       LOG_LEVEL: 'warn',
     });

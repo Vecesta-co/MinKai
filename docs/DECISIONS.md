@@ -357,7 +357,7 @@ Step 8b should remove the spike wrapper by teaching `apps/server` to serve `apps
 
 **Context.** Phase 9 requires a license audit that fails on non-permissive or unknown packages. The existing dependency graph contains test/build/native transitive packages outside the conservative MIT/Apache-2.0/BSD/ISC policy, including the already accepted dev-only `axe-core` exception (ADR-006).
 
-**Decision.** `pnpm license:audit` validates `pnpm licenses list --recursive --json` with Zod and fails closed. The normal allowlist is MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, and `(MIT OR CC0-1.0)`. Only exact package-name/license pairs may use the existing exceptions below; an exception never applies to another package or a changed license.
+**Decision.** `pnpm license:audit` validates `pnpm licenses list --recursive --json` with Zod and fails closed. The normal allowlist is MIT, Apache-2.0, `Apache-2.0 OR MIT` (added 2026-12-16 for the dev-only Tauri CLI; ADR-017), BSD-2-Clause, BSD-3-Clause, ISC, and `(MIT OR CC0-1.0)`. Only exact package-name/license pairs may use the existing exceptions below; an exception never applies to another package or a changed license.
 
 | Package                                                     | License                          | Scope/reason                                                                                                              |
 | ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |

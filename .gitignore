@@ -15,6 +15,12 @@ data/
 # One-off model downloads and step artifacts: never commit weights or outputs
 Downloads/
 reports/step-9-artifacts/
+reports/step-8b-artifacts/
+
+# Tauri build output, staged sidecar runtime, and generated schemas
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/resources/
+apps/desktop/src-tauri/gen/
 
 # Logs
 *.log

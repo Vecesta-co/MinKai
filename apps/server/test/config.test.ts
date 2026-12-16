@@ -56,6 +56,10 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ WEB_ORIGIN: 'not-a-url' })).toThrow(ConfigError);
   });
 
+  it('accepts WEB_ORIGIN=auto for the ephemeral-port desktop sidecar', () => {
+    expect(parseConfig({ WEB_ORIGIN: 'auto' }).webOrigin).toBe('auto');
+  });
+
   it('rejects an unknown LOG_LEVEL', () => {
     expect(() => parseConfig({ LOG_LEVEL: 'loud' })).toThrow(ConfigError);
   });
