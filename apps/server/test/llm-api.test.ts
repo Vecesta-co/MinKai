@@ -33,6 +33,26 @@ const completion = (content: string | null) => ({
   choices: [{ message: { role: 'assistant', content } }],
 });
 
+// Node 24's global fetch passes the mock request body as an async iterable,
+// while Node 26 passes a string. Normalize both to JSON text.
+async function requestBodyText(body: unknown): Promise<string> {
+  if (typeof body === 'string') return body;
+  if (body instanceof Uint8Array) return Buffer.from(body).toString('utf8');
+  if (body !== null && typeof body === 'object' && Symbol.asyncIterator in body) {
+    const chunks: Buffer[] = [];
+    for await (const chunk of body as AsyncIterable<unknown>) {
+      if (typeof chunk !== 'string' && !(chunk instanceof Uint8Array)) {
+        throw new TypeError(
+          `Unsupported request body chunk: ${Object.prototype.toString.call(chunk)}`,
+        );
+      }
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  }
+  throw new TypeError(`Unsupported request body: ${Object.prototype.toString.call(body)}`);
+}
+
 async function configure(settings: Record<string, unknown>): Promise<void> {
   const res = await ctx?.app.inject({
     method: 'PUT',
@@ -55,8 +75,8 @@ describe('POST /api/llm/enhance', () => {
     agent
       .get(ORIGIN)
       .intercept({ path: '/v1/chat/completions', method: 'POST' })
-      .reply(200, (opts) => {
-        sent = JSON.parse(opts.body as string) as typeof sent;
+      .reply(200, async (opts) => {
+        sent = JSON.parse(await requestBodyText(opts.body)) as typeof sent;
         return completion('a majestic red panda, cinematic lighting');
       });
     const res = await enhance({ prompt: 'red panda', mode: 'image' });
@@ -81,8 +101,8 @@ describe('POST /api/llm/enhance', () => {
     agent
       .get(ORIGIN)
       .intercept({ path: '/v1/chat/completions', method: 'POST' })
-      .reply(200, (opts) => {
-        const body = JSON.parse(opts.body as string) as {
+      .reply(200, async (opts) => {
+        const body = JSON.parse(await requestBodyText(opts.body)) as {
           messages: { role: string; content: string }[];
         };
         system = body.messages[0]?.content ?? '';
