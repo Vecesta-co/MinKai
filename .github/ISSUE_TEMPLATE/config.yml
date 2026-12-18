@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and community help
+    url: https://github.com/REPO_OWNER/minikai/discussions
+    about: Ask questions, share setups, and discuss ideas with the MinKai community.
+  - name: Support guide
+    url: https://github.com/REPO_OWNER/minikai/blob/main/SUPPORT.md
+    about: Read what to include in a report and what support to expect.
+  - name: Report a security vulnerability
+    url: https://github.com/REPO_OWNER/minikai/blob/main/SECURITY.md
+    about: Please report security issues privately by email, not in a public issue.
