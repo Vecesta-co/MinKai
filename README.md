@@ -7,6 +7,11 @@
 <h3 align="center">Your models. Your keys. Your machine.</h3>
 
 <p align="center">
+  🌐 <strong>Live site &amp; one-click desktop download:</strong>
+  <a href="https://vecesta-co.github.io/MinKai/">https://vecesta-co.github.io/MinKai/</a>
+</p>
+
+<p align="center">
   <strong>A local-first generative image &amp; video studio — open source, privacy-first, bring-your-own-compute.</strong>
 </p>
 
@@ -35,6 +40,8 @@
   <a href="#features">Features</a> ·
   <a href="#what-works--what-doesnt">Status</a> ·
   <a href="docs/README.md">Docs</a> ·
+  <a href="https://vecesta-co.github.io/MinKai/">Live site</a> ·
+  <a href="https://github.com/Vecesta-co/MinKai/issues">Issues</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
@@ -97,10 +104,10 @@ The Windows installer is built with `pnpm desktop:build` as an unsigned NSIS
 package (~39 MiB) and bundles the server, web app, and Node runtime — no
 ComfyUI, no model weights, no user data.
 
-> **Download:** binaries are coming soon — see the
-> [Releases tab](https://github.com/REPO_OWNER/minikai/releases) once published.
-> Until then, build it from source with `pnpm desktop:build` (see
-> [Commands](#commands)).
+> **Download:** get the Windows x64 installer from the
+> [latest release](https://github.com/Vecesta-co/MinKai/releases/latest) or the
+> [live site](https://vecesta-co.github.io/MinKai/). Prefer to build it yourself?
+> Run `pnpm desktop:build` (see [Commands](#commands)).
 
 ComfyUI and model files are separate, user-supplied pieces. See
 [Local model setup](#local-model-setup-anima--snapref) and the Windows install
@@ -112,7 +119,7 @@ Requirements: **Node 24+** (`.nvmrc` pins 24), **pnpm 12** (`packageManager`
 pins 12.18.0), and Git.
 
 ```sh
-git clone https://github.com/REPO_OWNER/minikai.git
+git clone https://github.com/Vecesta-co/MinKai.git
 cd minkai
 pnpm install
 pnpm dev
@@ -505,7 +512,9 @@ Contributions are welcome — code, docs, tests, and honest bug reports. Read
 - **Report a vulnerability privately:** follow [SECURITY.md](SECURITY.md). Do
   not open a public issue for security reports.
 - **Get help:** [SUPPORT.md](SUPPORT.md) explains where to ask and what to
-  include. This is a volunteer open-source project with no paid support or SLA.
+  include; questions and bug reports go to
+  [github.com/Vecesta-co/MinKai/issues](https://github.com/Vecesta-co/MinKai/issues).
+  This is a volunteer open-source project with no paid support or SLA.
 - **Security model in brief:** loopback-only binding, Host allow-list,
   Origin/CORS checks, per-session mutation token, AES-256-GCM key vault with
   write-only API, SSRF guard for hosted URLs, upload/path-traversal guards, and

@@ -31,7 +31,7 @@ Requirements: Node 24+ (`.nvmrc` pins 24), pnpm 12 (`packageManager` pins
 entirely on the local Mock provider with zero keys and no network calls.
 
 ```bash
-git clone https://github.com/REPO_OWNER/minikai.git
+git clone https://github.com/Vecesta-co/MinKai.git
 cd minkai
 pnpm install
 pnpm dev

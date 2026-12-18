@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "description": "Your models. Your keys. Your machine. A local-first generative image/video studio.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Vecesta-co/MinKai.git"
+  },
+  "homepage": "https://vecesta-co.github.io/MinKai/",
+  "bugs": {
+    "url": "https://github.com/Vecesta-co/MinKai/issues"
+  },
   "author": "Vansh Dhawan <hello@vecesta.co> (https://vecesta.co)",
   "license": "Apache-2.0",
   "type": "module",

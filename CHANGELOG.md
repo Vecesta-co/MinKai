@@ -140,5 +140,5 @@ your keys, your machine.
 See [docs/RELEASE.md](docs/RELEASE.md) and [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md)
 for the full release evidence and issue ledger.
 
-[Unreleased]: https://github.com/REPO_OWNER/minikai/compare/v0.1.0-alpha...HEAD
-[0.1.0-alpha]: https://github.com/REPO_OWNER/minikai/releases/tag/v0.1.0-alpha
+[Unreleased]: https://github.com/Vecesta-co/MinKai/compare/v0.1.0-alpha...HEAD
+[0.1.0-alpha]: https://github.com/Vecesta-co/MinKai/releases/tag/v0.1.0-alpha

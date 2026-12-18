@@ -11,8 +11,8 @@ authors:
     given-names: Vansh
     affiliation: Vecesta.co
     website: 'https://vecesta.co'
-repository-code: 'https://github.com/REPO_OWNER/minikai'
-url: 'https://github.com/REPO_OWNER/minikai'
+repository-code: 'https://github.com/Vecesta-co/MinKai'
+url: 'https://vecesta-co.github.io/MinKai/'
 keywords:
   - local-first
   - generative-ai

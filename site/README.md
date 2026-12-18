@@ -26,9 +26,10 @@ python -m http.server 4173
 
 ## Publishing
 
-Before publishing, replace `REPO_OWNER` in `index.html` with the real GitHub
-owner/org. Then enable GitHub Pages for the repository with the source set to
-the `/site` folder on `main` (or copy `site/` to a `gh-pages` branch).
+The site is published with GitHub Pages from
+`https://github.com/Vecesta-co/MinKai` via the Actions workflow
+`.github/workflows/pages.yml` (artifact `path: site`), live at
+`https://vecesta-co.github.io/MinKai/`.
 
 The site mirrors the claims in the root `README.md`, `docs/RELEASE.md`, and
 `docs/KNOWN-ISSUES.md`. Keep them in sync if verification status changes.
