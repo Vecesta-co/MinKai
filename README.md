@@ -104,10 +104,10 @@ The Windows installer is built with `pnpm desktop:build` as an unsigned NSIS
 package (~39 MiB) and bundles the server, web app, and Node runtime — no
 ComfyUI, no model weights, no user data.
 
-> **Download:** get the Windows x64 installer from the
-> [latest release](https://github.com/Vecesta-co/MinKai/releases/latest) or the
-> [live site](https://vecesta-co.github.io/MinKai/). Prefer to build it yourself?
-> Run `pnpm desktop:build` (see [Commands](#commands)).
+> **Download:** [MinKai_0.0.0_x64-setup.exe](https://github.com/Vecesta-co/MinKai/releases/download/v0.1.0-alpha/MinKai_0.0.0_x64-setup.exe)
+> (Windows x64 installer) or open the [live site](https://vecesta-co.github.io/MinKai/).
+> All builds are listed under [Releases](https://github.com/Vecesta-co/MinKai/releases/latest);
+> to build it yourself, run `pnpm desktop:build` (see [Commands](#commands)).
 
 ComfyUI and model files are separate, user-supplied pieces. See
 [Local model setup](#local-model-setup-anima--snapref) and the Windows install
