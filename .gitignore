@@ -17,11 +17,15 @@ Downloads/
 reports/step-9-artifacts/
 reports/step-8b-artifacts/
 reports/step-11-kali-manual.md
+reports/step-12-packaging/
 
 # Tauri build output, staged sidecar runtime, and generated schemas
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/resources/
 apps/desktop/src-tauri/gen/
+
+# One-off screenshot capture utility (not part of pnpm check / CI)
+scripts/capture-screenshots.mjs
 
 # Logs
 *.log
