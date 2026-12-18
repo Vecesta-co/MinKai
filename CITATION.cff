@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: 'If you use MinKai in academic work or published research, please cite it as below.'
+type: software
+title: MinKai
+abstract: 'A local-first generative image and video studio: your models, your keys, your machine. Open source under Apache-2.0.'
+version: 0.1.0-alpha
+date-released: 2026-12-18
+license: Apache-2.0
+authors:
+  - family-names: Dhawan
+    given-names: Vansh
+    affiliation: Vecesta.co
+    website: 'https://vecesta.co'
+repository-code: 'https://github.com/REPO_OWNER/minikai'
+url: 'https://github.com/REPO_OWNER/minikai'
+keywords:
+  - local-first
+  - generative-ai
+  - image-generation
+  - comfyui
+  - tauri
+  - fastify
+  - react
+  - sqlite
+  - privacy
