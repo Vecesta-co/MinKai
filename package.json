@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Your models. Your keys. Your machine. A local-first generative image/video studio.",
-  "author": "Vansh Dhawan, Vecesta.co",
+  "author": "Vansh Dhawan <hello@vecesta.co> (https://vecesta.co)",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@12.18.0",

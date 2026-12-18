@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="minkai-favicon-title">
+  <title id="minkai-favicon-title">MinKai</title>
+  <rect width="64" height="64" rx="14" fill="#0b1a13"/>
+  <g fill="none" stroke="#86efac" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 46 L15 17 L32 36 L49 17 L49 46"/>
+  </g>
+  <g fill="#86efac">
+    <circle cx="15" cy="17" r="4.5"/>
+    <circle cx="49" cy="17" r="4.5"/>
+    <circle cx="15" cy="46" r="4.5"/>
+    <circle cx="49" cy="46" r="4.5"/>
+    <circle cx="32" cy="36" r="3.5"/>
+  </g>
+</svg>
