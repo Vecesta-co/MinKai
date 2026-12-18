@@ -30,11 +30,13 @@ Released 2026-12-16.
 - **Automated checks:** `pnpm check` passes — 114 test files, **936 tests**
   (lint, typecheck, contrast, catalog, license audit, Vitest). `pnpm format:check`
   passes.
-- **Linux desktop:** **MANUAL-PENDING.** The Kali VM was raised to 5085 MB RAM
-  and booted headless; Guest Additions are running and shared folder `minkai`
-  is configured. Guestcontrol credentials were unavailable, so the Linux
-  verification commands are provided in `reports/step-11-kali-manual.md`
-  (gitignored). Linux verification has **not** been run by the agent yet.
+- **Linux verification:** **VERIFIED.** Linux (Kali VM, Node 26.15.1): pnpm
+  check 936/936 passed on 2026-12-18, all gates green. Verified — not just
+  exercised. Two consecutive runs passed on pnpm 12.18.0 with no flake (lint,
+  typecheck, contrast, catalog:check, license audit with 8 exceptions,
+  `pnpm format:check`, Vitest). The manual Kali commands in gitignored
+  `reports/step-11-kali-manual.md` were used for the verification; that file
+  was deleted after the pass.
 
 ## Deferred
 
@@ -43,9 +45,9 @@ Released 2026-12-16.
 - **macOS desktop:** deferred — requires a public repository for GitHub Actions
   `macos-latest`; no public remote is configured. Enable later by pushing to a
   public remote.
-- **Linux desktop build:** not built; manual commands provided (optional
-  WebKitGTK + Rust desktop build). Linux application code paths are only
-  exercised once the user runs `pnpm check` inside Kali.
+- **Linux desktop build:** the Linux application checks (`pnpm check`) are
+  verified in Kali, but the optional WebKitGTK + Rust desktop build has not
+  been attempted and no Linux desktop installer has been built.
 - **Signing and notarization:** not done by decision (cost / no budget). The
   Windows installer is unsigned.
 - **Auto-update:** no updater endpoint or signing key configured; users update
@@ -103,8 +105,8 @@ link or copy its code. MinKai itself is Apache-2.0.
   reference steps).
 - Reference-generation quality has not been verified on a GPU; only the active
   SnapRefSimple plumbing and CPU execution are verified.
-- Linux verification is pending the user running the manual commands in Kali;
-  the Linux desktop installer has not been built.
+- Linux application checks are verified in Kali; the Linux desktop installer
+  has not been built.
 - macOS desktop is unverified and deferred.
 - Windows installer is unsigned; auto-update is not implemented.
 - The release tag is `v0.1.0-alpha`; the built Windows installer carries the
