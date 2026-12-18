@@ -391,13 +391,16 @@ Step 8b should remove the spike wrapper by teaching `apps/server` to serve `apps
 
 **Decision.** `pnpm license:audit` validates `pnpm licenses list --recursive --json` with Zod and fails closed. The normal allowlist is MIT, Apache-2.0, `Apache-2.0 OR MIT` (added 2026-12-16 for the dev-only Tauri CLI; ADR-017), BSD-2-Clause, BSD-3-Clause, ISC, and `(MIT OR CC0-1.0)`. Only exact package-name/license pairs may use the existing exceptions below; an exception never applies to another package or a changed license.
 
-| Package                                                     | License                          | Scope/reason                                                                                                              |
-| ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `axe-core`                                                  | MPL-2.0                          | Dev-only accessibility test dependency; ADR-006.                                                                          |
-| `lightningcss`, `lightningcss-win32-x64-msvc`               | MPL-2.0                          | Unmodified Tailwind build/native transitive dependencies; file-level copyleft does not modify MinKai source.              |
-| `@img/sharp-win32-x64`                                      | Apache-2.0 AND LGPL-3.0-or-later | Optional prebuilt native Sharp component selected by platform; no native code is copied or linked into MinKai JavaScript. |
-| `@isaacs/nonrecursive-glob-match`, `lru-cache`, `minimatch` | BlueOak-1.0.0                    | Unmodified glob/cache transitives of patched `minimatch@11.0.1`.                                                          |
-| `tslib`                                                     | 0BSD                             | Unmodified TypeScript runtime helper transitive.                                                                          |
+| Package                                                     | License                          | Scope/reason                                                                                                                                |
+| ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `axe-core`                                                  | MPL-2.0                          | Dev-only accessibility test dependency; ADR-006.                                                                                            |
+| `lightningcss`, `lightningcss-*` platform binaries          | MPL-2.0                          | Unmodified Tailwind build/native transitive dependencies; file-level copyleft does not modify MinKai source.                                |
+| `@img/sharp-win32-x64`                                      | Apache-2.0 AND LGPL-3.0-or-later | Optional prebuilt native Sharp component selected by platform; no native code is copied or linked into MinKai JavaScript.                   |
+| `@img/sharp-libvips-*` platform binaries                    | LGPL-3.0-or-later                | Optional prebuilt libvips shared-library variants of the Sharp native component; no native code is copied or linked into MinKai JavaScript. |
+| `@isaacs/nonrecursive-glob-match`, `lru-cache`, `minimatch` | BlueOak-1.0.0                    | Unmodified glob/cache transitives of patched `minimatch@11.0.1`.                                                                            |
+| `tslib`                                                     | 0BSD                             | Unmodified TypeScript runtime helper transitive.                                                                                            |
+
+Applies to all platform binaries of the named packages (@img/sharp-libvips-* and lightningcss-*), not only the platform where the exception was first observed. LGPL-3.0-or-later (sharp's libvips, loaded as a shared library) and MPL-2.0 (lightningcss, file-level copyleft, unmodified) are the same license obligation on every platform.
 
 **Consequences.**
 

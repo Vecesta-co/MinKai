@@ -44,6 +44,21 @@ test('accepts only the exact documented package and license exception', () => {
   assert.equal(changedLicense.violations.length, 1);
 });
 
+test('accepts Linux platform variants of the sharp-libvips and lightningcss exceptions', () => {
+  const result = auditLicenseInventory({
+    'LGPL-3.0-or-later': [
+      packageEntry('@img/sharp-libvips-linux-x64', 'LGPL-3.0-or-later', '1.3.4'),
+    ],
+    'MPL-2.0': [packageEntry('lightningcss-linux-x64-gnu', 'MPL-2.0', '1.33.0')],
+  });
+  assert.equal(result.approvedExceptions.length, 2);
+  assert.deepEqual(
+    result.approvedExceptions.map((entry) => entry.name),
+    ['@img/sharp-libvips-linux-x64', 'lightningcss-linux-x64-gnu'],
+  );
+  assert.deepEqual(result.violations, []);
+});
+
 test('rejects unknown, missing, and malformed license inventory at the boundary', () => {
   const unknown = auditLicenseInventory({ UNKNOWN: [packageEntry('mystery-package', 'UNKNOWN')] });
   assert.equal(unknown.violations[0]?.license, 'UNKNOWN');
