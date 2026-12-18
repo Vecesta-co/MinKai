@@ -1,4 +1,8 @@
-# Known Issues — Phase 9
+# MinKai - Known Issues
+
+> Defects and documented limitations found during the hardening campaign, with severity and resolution status.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 Defects found during the hardening campaign. Severity: **P0** blocks all use or risks data loss; **P1** is a security/reliability defect or critical-journey failure; **P2** materially affects a required gate; **P3** is a minor or documented limitation. Decisions are **fix now**, **backlog**, or **won't fix**.
 

@@ -1,4 +1,8 @@
-# Testing MinKai against a real ComfyUI (real GPU)
+# MinKai - Testing Locally with Real Hardware
+
+> Manual verification checklist for running MinKai against a real ComfyUI (real GPU), promoting starter templates from UNVERIFIED to verified.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 Everything in CI runs against `@minkai/fake-comfyui`, a recorded HTTP/WebSocket
 replay server. That proves the client logic, not real generation. This checklist
@@ -9,6 +13,38 @@ release that claims local generation works.
 > MinKai never downloads weights and bundles none (ADR-002). You install ComfyUI
 > and every model file yourself. ComfyUI is GPL-3.0 and runs as a separate
 > process; MinKai talks to it only over HTTP/WebSocket.
+
+## Anima + SnapRef local path (D10)
+
+The `anima-snapref-local` template is Anima Base v1 with the SnapRef custom node between the diffusion model and the sampler. When no reference image is attached, `bypassReferenceNode` rewires KSampler to load the model directly from UNETLoader; with a reference image, the file is uploaded and SnapRefSimple (node `10`) is wired to KSampler. Preflight reports 5/5 when all four model files and the `SnapRefSimple` node are present.
+
+```mermaid
+flowchart LR
+  Studio["Studio: select Anima Base v1 + SnapRef<br/>(anima-snapref-local)"] --> Req["POST /api/jobs"]
+  Req --> Engine["JobEngine -> ComfyUIProvider"]
+  Engine --> Inject["injectParams into anima-snapref-local template"]
+  Inject --> HasRef{"Reference image attached?"}
+  HasRef -->|"yes"| Upload["Upload image to ComfyUI<br/>SnapRefSimple (node 10) reference set"]
+  HasRef -->|"no"| Bypass["bypassReferenceNode<br/>KSampler model <- [1, 0]"]
+  Upload --> Graph["Workflow: UNETLoader (1), CLIPLoader (2), VAELoader (3),<br/>EmptyLatentImage (4), CLIPTextEncode (6/7), SnapRefSimple (10),<br/>KSampler (5, model <- 10), VAEDecode (8), SaveImage (9)"]
+  Bypass --> Graph2["Workflow: KSampler (5, model <- UNETLoader 1)<br/>SnapRefSimple bypassed"]
+  Graph --> Comfy["ComfyUI HTTP /prompt + WebSocket progress + /history"]
+  Graph2 --> Comfy
+  Comfy --> Output["/view output bytes -> AssetStore -> asset in Studio gallery"]
+```
+
+The four user-supplied files for this template, installed under ComfyUI's `models/` folder:
+
+- `models/diffusion_models/anima-base-v1.0.safetensors`
+- `models/text_encoders/qwen_3_06b_base.safetensors`
+- `models/vae/qwen_image_vae.safetensors`
+- `models/loras/snapref_v3.safetensors`
+
+Copy the `comfyui_nodes/snapref` folder from <https://github.com/ArcAnima/SnapRef> into `ComfyUI/custom_nodes/snapref` and restart ComfyUI. Anima Base v1 and SnapRef weights are **non-commercial**; MinKai does not bundle or download them. The CPU verification results are recorded in [RELEASE.md](RELEASE.md).
+
+### Partial verification status
+
+The Anima + SnapRef template has been verified on CPU only (GT 730, 8 GB RAM): a text-only 1024x1024 / 30-step job (~2 h 22 m) and a SnapRefSimple reference run at 512x512 / 5 steps (~19 min 57 s). Reference-generation **quality** on a GPU remains UNVERIFIED. The remaining templates (SD 1.5 t2i/i2i, Wan 2.2 t2v/i2v) are still **UNVERIFIED** on real hardware. Use the sections below for the full pass.
 
 ## 0. Prerequisites
 

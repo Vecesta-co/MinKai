@@ -1,4 +1,8 @@
-# Performance — Phase 9
+# MinKai - Performance
+
+> Measured performance budgets (bundle, cold start, canvas) and local benchmark observations.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 Measured 2026-11-28 on Windows (`win32`, x64, build 10.0.26300), Node v26.12.1, pnpm 12.18.0, and a 12-core 12th Gen Intel Core i5-12400F. The repository targets Node 24+ through `.nvmrc`; CI uses that file. These are local observations, not guarantees for other hardware or cold OS caches.
 

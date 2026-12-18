@@ -1,4 +1,8 @@
-# Accessibility
+# MinKai - Accessibility
+
+> Accessibility evidence: axe route scans, color-contrast gate, and keyboard-only browser journeys.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 MinKai's Phase 9 accessibility gate combines routed axe scans, a separate color-contrast gate, and keyboard-only browser journeys. This is test evidence, not a claim of complete WCAG certification.
 

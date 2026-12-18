@@ -1,4 +1,8 @@
-# Backlog (parking lot)
+# MinKai - Backlog (Parking Lot)
+
+> Ideas deferred to future phases. Not commitments; nothing here is implemented unless stated.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 Ideas parked here per AGENTS.md rule 10: do only the current phase. Phase hints are tentative.
 

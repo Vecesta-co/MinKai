@@ -1,4 +1,8 @@
-# Cross-platform and path portability
+# MinKai - Cross-Platform and Path Portability
+
+> CI matrix, path portability checks, and manual verification status across Linux, macOS, and Windows.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 Phase 9 requires clean-clone checks on Linux, macOS, and Windows plus a manual pass for paths containing spaces and Unicode. This document separates configured CI, locally observed evidence, and steps that still require a human operator.
 

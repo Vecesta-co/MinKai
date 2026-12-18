@@ -1,6 +1,10 @@
-# Phase 9 Security Checklist
+# MinKai - Security Checklist
 
-Verified on 2026-11-28 against the Phase 9 working tree. Every checked item has an automated regression test; commands and observed results are recorded below.
+> Security controls and verification evidence for MinKai's loopback-only server, key vault, SSRF guard, and CSP.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
+
+Verified on 2026-11-28 against the Phase 9 working tree. Every checked item has an automated regression test; commands and observed results are recorded below. For the disclosure policy see the repository's [SECURITY.md](../SECURITY.md).
 
 ## Checklist
 
@@ -58,6 +62,26 @@ License audit: 336 packages, 8 approved exceptions.
 ```
 
 The combined security-control command encountered a transient OneDrive `EBUSY` while `pnpm audit` and Vitest read `node_modules` concurrently. The affected upload/import suites were rerun sequentially and passed; no test was skipped or retried to hide a failure.
+
+## Vault and key handling
+
+D6 - how a provider key moves from the Providers page into the AES-256-GCM vault and back out only as a masked last-4 value.
+
+```mermaid
+flowchart LR
+  User["User (Providers page)"] -->|"POST /api/providers/:id/key"| Route["Fastify provider route"]
+  Route --> Vault["KeyVault"]
+  Vault -->|"encryptSecret: AES-256-GCM, 12-byte IV"| DB[("provider_keys table<br/>envelope, last4, timestamps")]
+  Master["Master key<br/>MINKAI_MASTER_KEY or data/master.key (0600 / user DACL)"] --> Vault
+  Vault -->|"getKey (server-side only)"| Engine["Job engine / provider constructor"]
+  Engine -->|"credentials in memory"| Provider["Provider adapter (outbound HTTP)"]
+  Vault -->|"listMasked / MaskedKey"| API["GET /api/providers"]
+  API -->|"providerId, last4, updatedAt - never plaintext"| User
+```
+
+- `apps/server/src/vault/crypto.ts` encrypts each secret as an AES-256-GCM envelope with a random 12-byte IV and stores the auth tag with the ciphertext.
+- `apps/server/src/vault/master-key.ts` resolves the 32-byte master key from `MINKAI_MASTER_KEY` (64 hex chars) or `<DATA_DIR>/master.key`; the desktop shell creates the file on first run with user-only permissions. A malformed key is a hard startup error rather than silent regeneration.
+- `KeyVault` (`apps/server/src/vault/store.ts`) is the only component that holds plaintext; routes hand it write-only inputs and receive masked values back. Rotation is supported through `rotate(newMasterKey)`.
 
 ## Boundaries
 

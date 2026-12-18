@@ -1,4 +1,8 @@
-# MinKai — Architecture
+# MinKai - Architecture
+
+> System architecture and data flow for MinKai's local-first studio, server, job engine, Canvas runner, provider layer, and desktop shell.
+
+Part of MinKai — by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
 
 > Your models. Your keys. Your machine.
 
@@ -129,3 +133,298 @@ Server binds only to loopback; Host-header allow-list plus per-session token; AP
 ## Theming
 
 Tailwind v4 + shadcn/ui design tokens. Dark/light modes; accent themes Pink, Gold, MinKai Green, Violet, Ocean, Mono. Theme definitions live in packages/ui.
+
+## Diagrams
+
+These diagrams summarize the implementation described above. Every node and edge below corresponds to code, routes, or database tables in this repository. See also the diagrams in [SECURITY.md](SECURITY.md) (vault key handling), [TESTING-LOCAL.md](TESTING-LOCAL.md) (Anima + SnapRef workflow), and the [README](../README.md).
+
+### D1 - System architecture
+
+Shows the loopback-only server boundary: the React UI talks to Fastify on `127.0.0.1`; the server owns SQLite, the vault, job engine, Canvas runner, and provider registry. Outbound network calls leave only through provider adapters.
+
+```mermaid
+flowchart LR
+  User(["User"]) --> UI["Web UI (React + Vite)<br/>Studio, Canvas, Apps, Library, Providers, System, Settings"]
+  UI -->|"HTTP /api/* + per-session token"| API["Fastify API<br/>127.0.0.1 / ::1 loopback only"]
+  UI <-->|"SSE /api/events"| API
+
+  subgraph Server["Local server process"]
+    API --> Engine["Job Engine"]
+    API --> Vault["Key Vault<br/>AES-256-GCM"]
+    API --> Runner["Canvas Runner + graph compiler"]
+    API --> Registry["Provider Registry"]
+    API --> Catalog["Model catalog + hardware probe"]
+    Engine --> DB[("SQLite")]
+    API --> DB
+    Vault --> DB
+    Runner --> Engine
+    Engine --> Registry
+    Engine --> Assets["Asset Store<br/>content-addressed files + WebP thumbnails"]
+    API --> Assets
+  end
+
+  Registry --> Mock["Mock providers<br/>mock-hosted, mock-local, mock-llm"]
+  Registry --> Comfy["ComfyUI (local)<br/>HTTP + WebSocket"]
+  Registry --> Hosted["Hosted APIs<br/>fal, Replicate, Higgsfield"]
+  Registry --> LLM["OpenAI-compatible LLM"]
+```
+
+### D2 - Generation data flow
+
+Shows a Studio generation from `POST /api/jobs` through the job engine, provider polling, retries, asset storage, and SSE delivery. If the event stream drops, the client reconnects with `Last-Event-ID` and missed events replay.
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Studio
+  participant API as Fastify API
+  participant Engine as JobEngine
+  participant Provider
+  participant Store as AssetStore
+  participant SSE as SSE /api/events
+
+  User->>Studio: Type prompt, pick model, Generate
+  Studio->>API: POST /api/jobs
+  API->>Engine: enqueue job (status queued)
+  Engine-->>API: job
+  API-->>Studio: job response
+  Engine->>Provider: submit(request)
+  Provider-->>Engine: providerJobId
+  Engine->>Provider: poll(ref)
+  Provider-->>Engine: running / progress
+  alt job succeeded
+    Provider-->>Engine: output
+    Engine->>Store: store asset + WebP thumbnail
+    Engine->>SSE: broadcast job update
+  else retryable provider failure
+    Provider-->>Engine: error (retryable)
+    Engine->>Engine: attempts < 3 ? re-queue with exponential backoff (500 ms * 2^(n-1), cap 30 s)
+  else non-retryable failure or attempts exhausted
+    Engine->>SSE: broadcast failed job with errorCode
+  end
+  SSE-->>Studio: job events (replayable via Last-Event-ID)
+  Studio->>API: GET /api/jobs/:id/assets
+  API-->>Studio: asset metadata
+  Note over SSE,Studio: If the stream drops, EventSource reconnects with Last-Event-ID and missed events replay.
+```
+
+### D3 - Canvas execution
+
+Shows how a Canvas graph becomes an execution plan and how Run All, Run Selected, per-node caching, cancellation, and skip-on-failure work.
+
+```mermaid
+flowchart TD
+  Graph["Canvas graph (v2 typed nodes + edges)"] --> Compile["compileGraph(graph)"]
+  Compile -->|"cycle or invalid connection"| Reject["400 error before any job starts"]
+  Compile --> Plan["ExecutionPlan: topological waves + stable node cache keys"]
+  Plan --> Mode{"Run mode"}
+  Mode -->|"Run All"| All["Every node is in scope"]
+  Mode -->|"Run Selected"| Closure["Selected nodes + upstream ancestors; other nodes marked skipped"]
+  All --> Runner["CanvasRunner"]
+  Closure --> Runner
+  Runner --> Cache{"Cache hit and not forced?"}
+  Cache -->|"yes"| Reuse["Reuse cached asset ID"]
+  Cache -->|"no"| Job["JobEngine job for the node"]
+  Job --> Store["AssetStore"]
+  Store --> Cache
+  Job --> Status["Per-node status + SSE updates"]
+  Status --> API["GET /api/canvas/runs/:id"]
+  Runner --> Cancel["POST /api/canvas/cancel"]
+  Cancel --> Stop["Abort active jobs; downstream nodes never start"]
+  Job -->|"failed / skipped / canceled"| Stop
+```
+
+### D4 - Job engine lifecycle
+
+Shows job status transitions, exponential backoff retries for retryable errors, and crash recovery. Per-provider concurrency limits (`mock-local` 1, `comfyui` 1, hosted 2, LLM 4) gate `queued -> running`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: POST /api/jobs
+  queued --> running: Worker slot free under provider concurrency limit
+  running --> succeeded: Provider output stored as asset
+  running --> queued: Retryable error and attempts < 3\nExponential backoff, 500 ms base, 30 s cap
+  running --> failed: Non-retryable error or attempts exhausted
+  queued --> canceled: Cancel queued job
+  running --> canceled: POST /api/jobs/:id/cancel
+  succeeded --> [*]
+  failed --> [*]
+  canceled --> [*]
+  note right of running
+    On server boot, recoverRunning() re-queues
+    jobs left in running and clears providerJobId.
+  end note
+```
+
+### D5 - Provider abstraction
+
+Shows the shared `Provider` interface implemented by the mock, local ComfyUI, and OpenAI-compatible adapters; hosted adapters extend `HostedProvider`. The registry in `apps/server/src/providers/registry.ts` creates one provider per provider id with credentials and settings.
+
+```mermaid
+classDiagram
+  class Provider {
+    <<interface>>
+    +id string
+    +displayName string
+    +kind ProviderKind
+    +capabilities() Capability[]
+    +listModels() Promise~ProviderModel[]~
+    +validateCredentials(credentials) Promise~void~
+    +submit(request) Promise~ProviderJobRef~
+    +poll(ref) Promise~ProviderPollResult~
+    +cancel(ref) Promise~void~
+  }
+  note for Provider "Optional: stream(ref) and dispose()"
+  Provider <|.. MockProvider
+  Provider <|.. ComfyUIProvider
+  Provider <|.. OpenAICompatibleProvider
+  Provider <|.. HostedProvider
+  HostedProvider <|-- FalProvider
+  HostedProvider <|-- ReplicateProvider
+  HostedProvider <|-- HiggsfieldProvider
+```
+
+### D7 - Desktop topology
+
+Shows the Tauri 2 shell, master-key resolution, bundled Node sidecar startup handshake, the webview URL, process cleanup, and single-instance behavior.
+
+```mermaid
+flowchart TD
+  Launch["Launch minkai-desktop.exe (Tauri 2)"] --> Single{"Another instance running?"}
+  Single -->|"yes"| Focus["single-instance plugin focuses existing window"]
+  Single -->|"no"| Key["master_key::load_or_create<br/>master.key in app data dir<br/>0600 / user-only Windows DACL"]
+  Key --> Spawn["Spawn bundled node.exe apps/server/dist/main.js<br/>HOST=127.0.0.1 PORT=0 SERVE_WEB=1 WEB_ORIGIN=auto<br/>DATA_DIR=app data dir MINKAI_MASTER_KEY=key"]
+  Spawn --> Server["Node sidecar (Fastify)<br/>static SPA + /api/* + SSE on 127.0.0.1:ephemeral"]
+  Server -->|"stdout MINKAI_READY {host, port}"| Ready{"Ready within 30 s?"}
+  Ready -->|"no"| Error["Show local data: error page"]
+  Ready -->|"yes"| Webview["WebView window navigates to http://127.0.0.1:port/"]
+  Webview --> Server
+  Server --> Data[("SQLite + vault + assets in app data dir")]
+  Spawn -.->|"Windows: Job Object KILL_ON_JOB_CLOSE + CREATE_NO_WINDOW"| Cleanup["Shell exit or crash kills sidecar tree"]
+  Server -.->|"Unix: setsid + kill(-pid, SIGKILL); Linux PR_SET_PDEATHSIG"| Cleanup
+```
+
+### D8 - Database schema
+
+Entity-relationship diagram of the SQLite tables and the foreign keys declared in `apps/server/src/db/schema.ts`.
+
+```mermaid
+erDiagram
+  settings {
+    text key PK
+    text value
+    text updated_at
+  }
+  providers {
+    text id PK
+    text name
+    text kind
+    text base_url
+    boolean enabled
+    text created_at
+    text updated_at
+  }
+  provider_keys {
+    text provider_id PK
+    text envelope
+    text last4
+    text created_at
+    text updated_at
+  }
+  projects {
+    text id PK
+    text name
+    text graph
+    integer revision
+    text created_at
+    text updated_at
+  }
+  jobs {
+    text id PK
+    text project_id FK
+    text provider_id
+    text model_id
+    text capability
+    text status
+    real progress
+    integer attempts
+    text provider_job_id
+    text next_run_at
+    text input
+    text error
+    text error_code
+    real cost_amount
+    text cost_currency
+    text created_at
+    text updated_at
+  }
+  assets {
+    text id PK
+    text project_id FK
+    text job_id FK
+    text kind
+    text mime_type
+    text path
+    integer bytes
+    integer width
+    integer height
+    integer duration_ms
+    boolean favorite
+    text created_at
+  }
+  apps {
+    text id PK
+    text definition
+    text source
+    text created_at
+    text updated_at
+  }
+  presets {
+    text id PK
+    text definition
+    text created_at
+    text updated_at
+  }
+  providers ||--o| provider_keys : "has key"
+  projects ||--o{ jobs : "runs"
+  jobs ||--o{ assets : "produces"
+  projects ||--o{ assets : "owns"
+```
+
+### D9 - Onboarding flow
+
+Shows the first-run wizard path from a fresh profile to a first Mock generation or a provider shortcut.
+
+```mermaid
+flowchart TD
+  Start["Fresh profile: onboarding flag absent"] --> Wizard["WelcomeWizard opens over Studio"]
+  Wizard --> Probe["Hardware probe (useHardwareProfile)"]
+  Probe --> Choice{"Choose how to start"}
+  Choice -->|"Try a demo"| Demo["Demo step picks first mock-local text-to-image model"]
+  Demo --> Gen["Generate -> POST /api/jobs on Mock Local"]
+  Gen --> Done["Your first generation is ready (asset shown)"]
+  Done --> Studio["Open Studio -> onboarding marked done"]
+  Choice -->|"Connect a hosted provider"| Providers["Navigate to /providers -> marked done"]
+  Choice -->|"Set up local ComfyUI"| System["Navigate to /system -> marked done"]
+  Choice -->|"Skip / Escape / close"| Skipped["Marked done, stay on Studio"]
+  Studio --> Replay["Settings -> Replay welcome tour"]
+```
+
+### D10 - Local model path (Anima + SnapRef)
+
+Shows how the `anima-snapref-local` template is injected and submitted to ComfyUI, including the text-only bypass when no reference image is attached. See [TESTING-LOCAL.md](TESTING-LOCAL.md) for setup and license notes.
+
+```mermaid
+flowchart LR
+  Studio["Studio: select Anima Base v1 + SnapRef<br/>(anima-snapref-local)"] --> Req["POST /api/jobs"]
+  Req --> Engine["JobEngine -> ComfyUIProvider"]
+  Engine --> Inject["injectParams into anima-snapref-local template"]
+  Inject --> HasRef{"Reference image attached?"}
+  HasRef -->|"yes"| Upload["Upload image to ComfyUI<br/>SnapRefSimple (node 10) reference set"]
+  HasRef -->|"no"| Bypass["bypassReferenceNode<br/>KSampler model <- [1, 0]"]
+  Upload --> Graph["Workflow: UNETLoader (1), CLIPLoader (2), VAELoader (3),<br/>EmptyLatentImage (4), CLIPTextEncode (6/7), SnapRefSimple (10),<br/>KSampler (5, model <- 10), VAEDecode (8), SaveImage (9)"]
+  Bypass --> Graph2["Workflow: KSampler (5, model <- UNETLoader 1)<br/>SnapRefSimple bypassed"]
+  Graph --> Comfy["ComfyUI HTTP /prompt + WebSocket progress + /history"]
+  Graph2 --> Comfy
+  Comfy --> Output["/view output bytes -> AssetStore -> asset in Studio gallery"]
+```

@@ -1,6 +1,30 @@
-# Architecture Decision Records (ADR)
+# MinKai - Architecture Decision Records (ADR)
 
-Newest first. Each ADR records context, decision, and consequences.
+> Newest first. Each ADR records context, decision, and consequences.
+
+Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.
+
+## ADR-018 - Documentation and attribution conventions
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+
+**Context.** MinKai is being prepared for its first public alpha (`v0.1.0-alpha`) as an open-source repository. Before this ADR, brand assets, a consistent attribution line, screenshots, architecture diagrams, and community health files lived only in scattered places or did not exist. Readers arriving from GitHub, the README, or the static landing site need one predictable structure and one honest source of truth for what is verified.
+
+**Decision.**
+
+- **Attribution.** MinKai is attributed to Vansh Dhawan, Founder, Vecesta.co (2026), under Apache-2.0. The canonical form appears in `AUTHORS.md`, `NOTICE`, `LICENSE`, `package.json` (`author`), the README footer, and the site footer; documentation pages carry the one-line header `Part of MinKai - by Vansh Dhawan / Vecesta.co. Licensed under Apache-2.0.` The repository URL uses the `https://github.com/REPO_OWNER/minikai` placeholder until a public remote exists.
+- **Docs layout.** `README.md` is the flagship guide. `docs/README.md` indexes every document under `docs/`. Each `docs/*.md` page opens with a title, a one-line purpose, and the attribution line. New pages are added to the index.
+- **Diagrams.** Architecture and flow diagrams are Mermaid fenced blocks embedded in Markdown (D1-D10; D6 lives in `SECURITY.md` and `docs/SECURITY.md`, D10 in `docs/TESTING-LOCAL.md` and the README). The static landing site uses a hand-maintained inline SVG equivalent so it needs no JavaScript. Diagrams are updated when the code they describe changes.
+- **Images.** UI screenshots and real-output images live in `assets/screenshots/` and are mirrored to `site/assets/screenshots/`. Screenshots are real captures of the running app at 1440x900 @2x (dark theme, compressed with `sharp`); real outputs are copied unmodified except for lossless-style recompression from `reports/step-9-artifacts/`. The one-off capture utility is intentionally ignored by git and is not part of `pnpm check` or CI.
+- **Community files.** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `CHANGELOG.md`, `CITATION.cff`, `.github/ISSUE_TEMPLATE/*`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/CODEOWNERS`, and `.github/FUNDING.yml` (commented placeholders) form the public repository surface.
+- **Truthfulness.** Feature and verification claims in the README and site mirror `docs/RELEASE.md`, `docs/KNOWN-ISSUES.md`, and `CHANGELOG.md`: Linux application checks VERIFIED (936/936 twice), Windows verified, macOS deferred, CPU generation outcomes recorded, GPU reference quality UNVERIFIED, installer unsigned, model weights not bundled.
+
+**Consequences.**
+
+- Docs, README, and site share one vocabulary (name, tagline "Your models. Your keys. Your machine.", version `v0.1.0-alpha`, license Apache-2.0) and one attribution string.
+- Placeholders (`REPO_OWNER`, contact emails) must be replaced before publishing; the "Before publishing" checklist tracks them.
+- Screenshot capture remains reproducible via the local ignored script without adding a runtime dependency or CI job.
 
 ## ADR-017 - Desktop shell lifecycle and master-key persistence
 
