@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MinKai — Your models. Your keys. Your machine.</title>
+    <meta
+      name="description"
+      content="MinKai is a local-first, open-source generative image and video studio. Bring your own compute: hosted APIs with your keys, local ComfyUI models, and OpenAI-compatible LLMs. Apache-2.0. By Vansh Dhawan, Vecesta.co."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07100c" />
+    <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top" aria-label="MinKai home">
+          <img src="assets/brand/favicon.svg" alt="" width="32" height="32" />
+          <span>MinKai</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#screenshots">Screenshots</a>
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#status">Status</a>
+          <a href="#install">Install</a>
+          <a href="https://github.com/REPO_OWNER/minikai">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="wrap hero-inner">
+          <img
+            class="banner"
+            src="assets/brand/banner.svg"
+            alt="MinKai — Your models. Your keys. Your machine."
+            width="1280"
+            height="320"
+          />
+          <p class="eyebrow">Open source · Apache-2.0 · v0.1.0-alpha</p>
+          <h1 id="hero-title">Your models. Your keys. Your machine.</h1>
+          <p class="lede">
+            MinKai is a local-first generative image &amp; video studio. Run the whole workspace on
+            your own machine, bring your own hosted keys or local ComfyUI models, and keep your
+            data, prompts, and outputs private. No accounts. No telemetry. No bundled weights.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/REPO_OWNER/minikai/releases/latest">
+              Download for Windows
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/REPO_OWNER/minikai">
+              View on GitHub
+            </a>
+          </div>
+          <p class="hero-note">
+            Windows x64 installer (~39 MiB, unsigned) · builds coming to Releases soon · or
+            <a href="#install">run from source</a> with Node 24+ and pnpm 12.
+          </p>
+          <ul class="pill-row" aria-label="Project facts">
+            <li>Localhost only</li>
+            <li>AES-256-GCM key vault</li>
+            <li>936 unit/integration tests</li>
+            <li>42 e2e tests</li>
+            <li>Linux checks verified</li>
+            <li>Zero-key demo mode</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="screenshots" aria-labelledby="screenshots-title">
+        <div class="wrap">
+          <p class="section-kicker">Real captures</p>
+          <h2 id="screenshots-title">See the actual app</h2>
+          <p class="section-lede">
+            Every image below is a real capture of the running MinKai UI at 1440×900 @2× in the dark
+            theme. No mockups. The test and e2e screens ran on the zero-key Mock providers.
+          </p>
+
+          <figure class="shot shot-hero">
+            <img
+              src="assets/screenshots/studio.png"
+              alt="MinKai Studio: model picker, prompt and settings on the left, generated images in the gallery on the right"
+              width="2880"
+              height="1800"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Studio.</strong> Model picker with hardware-fit badges, parameter form, prompt
+              dock, and gallery with generation cards.
+            </figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img
+                src="assets/screenshots/canvas.png"
+                alt="MinKai Canvas: a node graph with prompt, model, and output nodes, all marked succeeded"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>Canvas.</strong> A runnable Studio project graph in the interactive editor,
+                with every node succeeded.
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/screenshots/library.png"
+                alt="MinKai Library: unified search across Apps, Presets, Projects, and Assets"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>Library.</strong> One search across Apps, Presets, Projects, and generated
+                Assets.
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/screenshots/apps.png"
+                alt="MinKai Apps page showing the built-in Demo-ready workflow apps"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>Apps.</strong> Seven built-in workflow Apps that run with zero keys in Demo
+                mode.
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/screenshots/providers.png"
+                alt="MinKai Providers page showing a saved Mock Hosted API key masked as last-4 1234 with Connection OK"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>Providers.</strong> Keys are write-only; the UI only shows a masked last-4
+                and a connection test result.
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/screenshots/system.png"
+                alt="MinKai System page showing detected CPU, memory, GPU, and model fit guidance"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>System.</strong> Detected hardware and per-model fit guidance: runs well,
+                runs slow, or won't fit.
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/screenshots/onboarding.png"
+                alt="MinKai first-run wizard with an automatic hardware scan and a Try a demo option"
+                width="2880"
+                height="1800"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>First run.</strong> The welcome wizard scans hardware and offers a zero-key
+                demo that produces a real Mock generation in three clicks.
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="output-panel" aria-labelledby="outputs-title">
+            <div class="output-copy">
+              <p class="section-kicker">Real output</p>
+              <h3 id="outputs-title">Generated by the local pipeline — on CPU</h3>
+              <p>
+                Both images are real outputs from MinKai's local ComfyUI path using the Anima Base
+                v1 + SnapRef template, captured on a GT 730 / 8 GB RAM machine in CPU mode. Slow,
+                but real.
+              </p>
+              <ul class="check-list">
+                <li>
+                  <strong>Text-only:</strong> 1024×1024, 30 steps, seed 42, ~2 h 22 m. SnapRef node
+                  bypassed.
+                </li>
+                <li>
+                  <strong>Reference path:</strong> 512×512, 5 steps, seed 42, ~19 min 57 s. SnapRef
+                  node active with an uploaded reference.
+                </li>
+              </ul>
+            </div>
+            <div class="output-grid">
+              <figure class="shot output-shot">
+                <img
+                  src="assets/screenshots/output-text-only.png"
+                  alt="Real text-only output from the local Anima and SnapRef pipeline, 1024 by 1024"
+                  width="1024"
+                  height="1024"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Text-only path · 1024×1024 · 30 steps · seed 42 · ~2 h 22 m on CPU (GT 730).
+                </figcaption>
+              </figure>
+              <figure class="shot output-shot">
+                <img
+                  src="assets/screenshots/output-reference.png"
+                  alt="Real reference-path output from the local Anima and SnapRef pipeline, 512 by 512"
+                  width="512"
+                  height="512"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Reference path · 512×512 · 5 steps · seed 42 · ~19 min 57 s on CPU (GT 730).
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <p class="section-kicker">What is MinKai</p>
+          <h2 id="features-title">A studio that stays on your machine</h2>
+          <p class="section-lede">
+            A React + Vite workspace backed by a loopback-only Fastify server, a SQLite job engine,
+            an encrypted local key vault, and a versioned node Canvas — with an optional Tauri 2
+            desktop shell. Built from the start around one idea: your models, your keys, your
+            machine.
+          </p>
+          <div class="card-grid">
+            <article class="card">
+              <h3>Studio</h3>
+              <p>
+                Guided image and video creation with schema-driven parameters, aspect ratio, seed,
+                batch, reference upload, cinema controls, progress cards, and a gallery with
+                lightbox, compare, favorites, and reuse.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Canvas</h3>
+              <p>
+                A typed v2 node graph compiled into topological waves with per-node cache keys. Run
+                all, run selected (plus upstream), cancel, and skip on failure — in an interactive
+                editor with undo/redo, autosave, and SQLite persistence.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Apps &amp; presets</h3>
+              <p>
+                Publish a Studio setup as a labelled, constrained form. Seven original built-in Apps
+                run with zero keys; presets save effective Studio settings. Import and export are
+                preview-first, size-limited JSON.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Bring your own compute</h3>
+              <p>
+                Mock providers for offline demos, local ComfyUI over HTTP + WebSocket, hosted
+                adapters for fal, Replicate, and Higgsfield, and any OpenAI-compatible LLM for
+                prompt enhancement.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Private by design</h3>
+              <p>
+                Loopback-only binding, Host allow-list, per-session token, strict production CSP,
+                SSRF guard for hosted URLs, and keys encrypted at rest with AES-256-GCM. No
+                telemetry, no accounts.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Hardware-aware</h3>
+              <p>
+                Detects CPU, RAM, GPU, VRAM, and storage, shows live stats, and labels each model as
+                runs well, runs slow, or won't fit — with CPU fallback guidance and six accent
+                themes in light, dark, or system mode.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how-it-works" aria-labelledby="how-title">
+        <div class="wrap">
+          <p class="section-kicker">How it works</p>
+          <h2 id="how-title">One loopback server, one UI, zero surprises</h2>
+          <p class="section-lede">
+            The Fastify server owns SQLite, the encrypted vault, the job engine, the Canvas runner,
+            the asset store, and the provider registry. Nothing leaves your machine except the
+            provider calls you configure.
+          </p>
+
+          <figure class="diagram-card">
+            <svg
+              viewBox="0 0 1180 640"
+              role="img"
+              aria-labelledby="arch-title arch-desc"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <title id="arch-title">MinKai system architecture</title>
+              <desc id="arch-desc">
+                The user talks to the React Web UI, which calls the local Fastify API on loopback
+                with HTTP requests and receives Server-Sent Events. Inside the local server process,
+                the API connects to the Job Engine, Key Vault, Canvas Runner, Provider Registry,
+                Model Catalog and hardware probe, SQLite, and the Asset Store. The Job Engine
+                dispatches through the Provider Registry to Mock providers, a local ComfyUI server,
+                hosted APIs for fal, Replicate, and Higgsfield, or an OpenAI-compatible LLM.
+              </desc>
+              <defs>
+                <marker
+                  id="arrow"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 L10 5 L0 10 z" fill="#6f9d88" />
+                </marker>
+                <linearGradient id="serverFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#0d1f17" />
+                  <stop offset="1" stop-color="#0a1711" />
+                </linearGradient>
+              </defs>
+              <style>
+                .d-box {
+                  fill: #10231a;
+                  stroke: #2c5843;
+                  stroke-width: 1.5;
+                }
+                .d-box-strong {
+                  fill: #132a1f;
+                  stroke: #4ade80;
+                  stroke-width: 1.8;
+                }
+                .d-provider {
+                  fill: #0f1d22;
+                  stroke: #2b5560;
+                  stroke-width: 1.5;
+                }
+                .d-label {
+                  fill: #e6f0ea;
+                  font-family:
+                    system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                  font-size: 15px;
+                  font-weight: 650;
+                  text-anchor: middle;
+                }
+                .d-sub {
+                  fill: #93a8a0;
+                  font-family:
+                    system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                  font-size: 12px;
+                  text-anchor: middle;
+                }
+                .d-edge {
+                  fill: none;
+                  stroke: #6f9d88;
+                  stroke-width: 1.6;
+                  marker-end: url(#arrow);
+                }
+                .d-edge-dashed {
+                  fill: none;
+                  stroke: #6f9d88;
+                  stroke-width: 1.6;
+                  stroke-dasharray: 5 5;
+                  marker-end: url(#arrow);
+                }
+                .d-edge-label {
+                  fill: #a9c4b8;
+                  font-family:
+                    system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                  font-size: 11.5px;
+                }
+              </style>
+
+              <!-- Background -->
+              <rect x="0" y="0" width="1180" height="640" rx="18" fill="#08120e" />
+
+              <!-- Local server container -->
+              <rect
+                x="370"
+                y="28"
+                width="470"
+                height="584"
+                rx="16"
+                fill="url(#serverFill)"
+                stroke="#2c5843"
+                stroke-width="1.5"
+                stroke-dasharray="6 5"
+              />
+              <text x="605" y="56" class="d-label" style="font-size: 14px">
+                Local server process · loopback only
+              </text>
+
+              <!-- User -->
+              <rect x="18" y="286" width="82" height="64" rx="14" class="d-box" />
+              <text x="59" y="323" class="d-label">User</text>
+
+              <!-- Web UI -->
+              <rect x="132" y="258" width="196" height="120" rx="14" class="d-box-strong" />
+              <text x="230" y="298" class="d-label">Web UI</text>
+              <text x="230" y="319" class="d-sub">React + Vite</text>
+              <text x="230" y="338" class="d-sub">Studio · Canvas · Apps</text>
+              <text x="230" y="355" class="d-sub">Library · Providers · System</text>
+
+              <!-- API -->
+              <rect x="392" y="258" width="168" height="120" rx="14" class="d-box-strong" />
+              <text x="476" y="300" class="d-label">Fastify API</text>
+              <text x="476" y="321" class="d-sub">127.0.0.1 / ::1</text>
+              <text x="476" y="339" class="d-sub">Host allow-list</text>
+              <text x="476" y="357" class="d-sub">session token</text>
+
+              <!-- Internal components -->
+              <rect x="628" y="84" width="184" height="62" rx="12" class="d-box" />
+              <text x="720" y="111" class="d-label">Job Engine</text>
+              <text x="720" y="131" class="d-sub">SQLite queue · retries · SSE</text>
+
+              <rect x="628" y="170" width="184" height="56" rx="12" class="d-box" />
+              <text x="720" y="194" class="d-label">Key Vault</text>
+              <text x="720" y="213" class="d-sub">AES-256-GCM · write-only</text>
+
+              <rect x="628" y="250" width="184" height="56" rx="12" class="d-box" />
+              <text x="720" y="274" class="d-label">Canvas Runner</text>
+              <text x="720" y="293" class="d-sub">graph compiler · waves · cache</text>
+
+              <rect x="628" y="330" width="184" height="56" rx="12" class="d-box" />
+              <text x="720" y="354" class="d-label">Provider Registry</text>
+              <text x="720" y="373" class="d-sub">hosted · local · LLM · mock</text>
+
+              <rect x="392" y="84" width="184" height="62" rx="12" class="d-box" />
+              <text x="484" y="111" class="d-label">Catalog + hardware</text>
+              <text x="484" y="131" class="d-sub">fit badges · live stats</text>
+
+              <rect x="392" y="426" width="184" height="56" rx="12" class="d-box" />
+              <text x="484" y="450" class="d-label">SQLite</text>
+              <text x="484" y="469" class="d-sub">jobs · projects · keys</text>
+
+              <rect x="628" y="426" width="184" height="56" rx="12" class="d-box" />
+              <text x="720" y="450" class="d-label">Asset Store</text>
+              <text x="720" y="469" class="d-sub">content-addressed + thumbs</text>
+
+              <!-- Providers on the right -->
+              <rect x="900" y="72" width="256" height="70" rx="14" class="d-provider" />
+              <text x="1028" y="99" class="d-label">Mock providers</text>
+              <text x="1028" y="119" class="d-sub">mock-hosted · mock-local · mock-llm</text>
+
+              <rect x="900" y="168" width="256" height="70" rx="14" class="d-provider" />
+              <text x="1028" y="195" class="d-label">ComfyUI (local)</text>
+              <text x="1028" y="215" class="d-sub">HTTP + WebSocket · 127.0.0.1</text>
+
+              <rect x="900" y="264" width="256" height="84" rx="14" class="d-provider" />
+              <text x="1028" y="291" class="d-label">Hosted APIs</text>
+              <text x="1028" y="311" class="d-sub">fal · Replicate · Higgsfield</text>
+              <text x="1028" y="329" class="d-sub">your keys · public-only SSRF policy</text>
+
+              <rect x="900" y="374" width="256" height="70" rx="14" class="d-provider" />
+              <text x="1028" y="401" class="d-label">OpenAI-compatible LLM</text>
+              <text x="1028" y="421" class="d-sub">Enhance prompt · local or remote</text>
+
+              <!-- Edges: user / UI / API -->
+              <path d="M100 318 L128 318" class="d-edge" />
+              <path d="M328 302 L388 302" class="d-edge" />
+              <text x="358" y="292" class="d-edge-label" text-anchor="middle">HTTP</text>
+              <text x="358" y="321" class="d-edge-label" text-anchor="middle">/api/*</text>
+              <path d="M388 334 L332 334" class="d-edge-dashed" />
+              <text x="358" y="352" class="d-edge-label" text-anchor="middle">SSE</text>
+
+              <!-- Edges: API to internal components -->
+              <path d="M560 286 C 594 286, 598 115, 624 115" class="d-edge" />
+              <path d="M560 300 C 596 300, 600 198, 624 198" class="d-edge" />
+              <path d="M560 314 C 596 314, 600 278, 624 278" class="d-edge" />
+              <path d="M560 330 C 594 330, 598 358, 624 358" class="d-edge" />
+              <path d="M484 258 L484 150" class="d-edge" />
+              <path d="M484 378 L484 422" class="d-edge" />
+              <path d="M560 350 C 592 372, 608 440, 624 450" class="d-edge" />
+
+              <!-- Engine to registry (routed inside container's right margin) -->
+              <path d="M812 115 L824 115 L824 358 L816 358" class="d-edge" />
+
+              <!-- Registry to providers -->
+              <path d="M812 344 C 858 344, 868 107, 896 107" class="d-edge" />
+              <path d="M812 354 C 858 354, 870 203, 896 203" class="d-edge" />
+              <path d="M812 364 C 860 364, 872 306, 896 306" class="d-edge" />
+              <path d="M812 374 C 858 374, 872 409, 896 409" class="d-edge" />
+
+              <!-- Container legend -->
+              <text x="605" y="590" class="d-sub" style="font-size: 11.5px">
+                Outbound network calls leave only through provider adapters (§security)
+              </text>
+            </svg>
+            <figcaption class="sr-only">
+              Architecture diagram of MinKai. See the bullet list below for the same information in
+              text.
+            </figcaption>
+          </figure>
+
+          <div class="steps">
+            <article class="step">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3>Describe and generate</h3>
+              <p>
+                Studio posts a job. The engine picks a worker slot under the provider's concurrency
+                limit, submits to the adapter, polls progress, and streams updates over SSE.
+              </p>
+            </article>
+            <article class="step">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3>Keys stay write-only</h3>
+              <p>
+                Keys go into the vault encrypted with AES-256-GCM. The API and UI only ever see a
+                masked last-4; a canary-key test asserts no key reaches responses, events, logs, or
+                errors.
+              </p>
+            </article>
+            <article class="step">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3>Results become local assets</h3>
+              <p>
+                Output bytes are stored content-addressed with WebP thumbnails. Retryable failures
+                back off and retry up to 3 attempts; unfinished jobs recover on the next boot.
+              </p>
+            </article>
+            <article class="step">
+              <span class="step-num" aria-hidden="true">4</span>
+              <h3>Compose on Canvas</h3>
+              <p>
+                Open a Studio setup as a project, edit the typed graph, and run all or selected
+                nodes. Each node caches its result; downstream nodes are skipped if an upstream node
+                fails.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="status" aria-labelledby="status-title">
+        <div class="wrap">
+          <p class="section-kicker">Honest status</p>
+          <h2 id="status-title">What works — and what doesn't yet</h2>
+          <p class="section-lede">
+            MinKai is pre-alpha (<code>v0.1.0-alpha</code>). These claims mirror the repository's
+            release evidence.
+          </p>
+          <div class="two-col">
+            <article class="status-card status-ok">
+              <h3>Verified</h3>
+              <ul class="check-list">
+                <li>
+                  <strong>Linux application checks:</strong> Kali VM, Node 26.15.1, pnpm 12.18.0 —
+                  <code>pnpm check</code> passed 936/936 twice, all gates green.
+                </li>
+                <li>
+                  <strong>Windows checks:</strong> <code>pnpm check</code> 936/936; e2e 42/42 in
+                  Chromium and Firefox; performance budgets pass.
+                </li>
+                <li>
+                  <strong>Windows x64 desktop:</strong> Tauri 2 NSIS installer built, installed and
+                  smoke-tested with bundled Node sidecar, master-key persistence, and cleanup.
+                </li>
+                <li>
+                  <strong>Real local generation on CPU:</strong> Anima Base v1 text-only output and
+                  SnapRefSimple reference run on a GT 730 / 8 GB RAM.
+                </li>
+                <li>
+                  <strong>Security controls:</strong> key-leak gate, loopback binding, Host/Origin
+                  checks, SSRF guard, upload and path guards, strict CSP.
+                </li>
+                <li>
+                  <strong>Zero-key demo:</strong> onboarding demo, Mock providers, Studio → Canvas
+                  flow, and seven built-in Apps work offline.
+                </li>
+              </ul>
+            </article>
+            <article class="status-card status-warn">
+              <h3>Not verified or deferred</h3>
+              <ul class="check-list warn-list">
+                <li>
+                  <strong>GPU reference quality</strong> — CPU plumbing is verified; quality needs a
+                  real GPU pass.
+                </li>
+                <li>
+                  <strong>SD 1.5 and Wan 2.2 on real hardware</strong> — code and fake-server tests
+                  exist; the manual hardware checklist is pending.
+                </li>
+                <li><strong>macOS desktop</strong> — deferred; needs a public remote for CI.</li>
+                <li>
+                  <strong>Linux desktop installer</strong> — application checks verified, but the
+                  WebKitGTK + Rust build has not been attempted.
+                </li>
+                <li>
+                  <strong>Live hosted APIs</strong> — fal, Replicate, and Higgsfield adapters are
+                  contract-tested only.
+                </li>
+                <li>
+                  <strong>Signing and updates</strong> — the Windows installer is unsigned and there
+                  is no auto-update.
+                </li>
+                <li>
+                  <strong>Video models</strong> — future work; the Motion Study Demo App returns a
+                  representative frame, not a clip.
+                </li>
+                <li>
+                  <strong>No bundled weights</strong> — Anima Base v1 and SnapRef are non-commercial
+                  user-supplied weights; ComfyUI is external GPL-3.0 software accessed over
+                  HTTP/WebSocket.
+                </li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="hardware" aria-labelledby="hardware-title">
+        <div class="wrap">
+          <p class="section-kicker">Hardware</p>
+          <h2 id="hardware-title">What kind of machine do you need?</h2>
+          <p class="section-lede">
+            MinKai's UI, server, and Mock providers run on any current laptop. Local generation is
+            where hardware matters.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tier</th>
+                  <th scope="col">Hardware</th>
+                  <th scope="col">What to expect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Minimum (CPU fallback)</td>
+                  <td>GT 730-class GPU, 8 GB RAM</td>
+                  <td>
+                    Works, but slow: ~2.5 h for a 1024×1024 / 30-step image; a 512×512 / 5-step
+                    reference run took ~20 min.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Recommended</td>
+                  <td>NVIDIA RTX 3060 12 GB or better, 16 GB RAM</td>
+                  <td>
+                    Realistic local generation. Anima + SnapRef estimates ≥8 GB VRAM, 16 GB RAM, and
+                    ~6.5 GB disk for weights. GPU throughput is not benchmarked in this repo yet.
+                  </td>
+                </tr>
+                <tr>
+                  <td>No local GPU needed</td>
+                  <td>Any machine running the app</td>
+                  <td>
+                    Hosted APIs with your keys, an OpenAI-compatible LLM for prompt enhancement, and
+                    the zero-key Mock providers.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="install" aria-labelledby="install-title">
+        <div class="wrap">
+          <p class="section-kicker">Install</p>
+          <h2 id="install-title">Two ways to run MinKai</h2>
+          <div class="install-grid">
+            <article class="install-card">
+              <h3>Desktop app · Windows x64</h3>
+              <p>
+                The Tauri 2 shell bundles the server, web app, and Node runtime into an unsigned
+                NSIS installer (~39 MiB). It never bundles ComfyUI, model weights, or user data.
+              </p>
+              <a
+                class="btn btn-primary"
+                href="https://github.com/REPO_OWNER/minikai/releases/latest"
+              >
+                Download from Releases
+              </a>
+              <p class="small">
+                Downloads are coming soon — see the Releases tab once published. Build it yourself
+                with <code>pnpm desktop:build</code>. Requires Rust stable and, on Windows, MSVC
+                Build Tools 2022 plus WebView2.
+              </p>
+            </article>
+            <article class="install-card">
+              <h3>From source · Node 24+ and pnpm 12</h3>
+              <pre><code>git clone https://github.com/REPO_OWNER/minikai.git
+cd minkai
+pnpm install
+pnpm dev</code></pre>
+              <p class="small">
+                Web UI at <code>http://127.0.0.1:5173</code>; API at
+                <code>http://127.0.0.1:8787</code>. Verify everything with
+                <code>pnpm check</code> and <code>pnpm format:check</code>.
+              </p>
+            </article>
+          </div>
+          <div class="local-setup">
+            <h3>Local model setup (Anima + SnapRef)</h3>
+            <p>
+              MinKai never downloads weights. To reproduce the verified local path, install ComfyUI
+              separately and supply these four files under <code>ComfyUI/models/</code>:
+            </p>
+            <pre><code>models/diffusion_models/anima-base-v1.0.safetensors
+models/text_encoders/qwen_3_06b_base.safetensors
+models/vae/qwen_image_vae.safetensors
+models/loras/snapref_v3.safetensors</code></pre>
+            <p>
+              Copy <code>comfyui_nodes/snapref</code> from
+              <a href="https://github.com/ArcAnima/SnapRef">ArcAnima/SnapRef</a> into
+              <code>ComfyUI/custom_nodes/snapref</code>, restart ComfyUI, then run preflight for
+              <code>anima-snapref-local</code> in Providers. It must report 5/5 checks. Anima and
+              SnapRef weights are <strong>non-commercial</strong>; ComfyUI is GPL-3.0 and runs only
+              as a separate process.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="docs" aria-labelledby="docs-title">
+        <div class="wrap">
+          <p class="section-kicker">Documentation</p>
+          <h2 id="docs-title">Read the source of truth</h2>
+          <div class="doc-grid">
+            <a class="doc-card" href="https://github.com/REPO_OWNER/minikai/blob/main/README.md">
+              <h3>README</h3>
+              <p>Overview, screenshots, features, commands, and honest status.</p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/docs/ARCHITECTURE.md"
+            >
+              <h3>Architecture</h3>
+              <p>System design, data flow, Canvas runner, job engine, and Mermaid diagrams.</p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/docs/RELEASE.md"
+            >
+              <h3>Release evidence</h3>
+              <p>Status at a glance, verification results, and install instructions.</p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/docs/TESTING-LOCAL.md"
+            >
+              <h3>Local hardware testing</h3>
+              <p>Real ComfyUI checklist, Anima + SnapRef setup, and verification status.</p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/docs/SECURITY.md"
+            >
+              <h3>Security</h3>
+              <p>
+                Security checklist, vault key handling, SSRF/CSP controls, and disclosure policy.
+              </p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/docs/DECISIONS.md"
+            >
+              <h3>Decision records</h3>
+              <p>Architecture Decision Records explaining why MinKai is built this way.</p>
+            </a>
+            <a
+              class="doc-card"
+              href="https://github.com/REPO_OWNER/minikai/blob/main/CONTRIBUTING.md"
+            >
+              <h3>Contributing</h3>
+              <p>Setup, testing, commit flow, and how to add providers, templates, or Apps.</p>
+            </a>
+            <a class="doc-card" href="https://github.com/REPO_OWNER/minikai/blob/main/CHANGELOG.md">
+              <h3>Changelog</h3>
+              <p>What shipped in v0.1.0-alpha and what changed along the way.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <img src="assets/brand/favicon.svg" alt="" width="28" height="28" />
+          <div>
+            <p class="footer-name">MinKai</p>
+            <p class="footer-tag">Your models. Your keys. Your machine.</p>
+          </div>
+        </div>
+        <p class="footer-meta">
+          MinKai · v0.1.0-alpha · Apache-2.0 · Made by
+          <a href="https://vecesta.co">Vansh Dhawan</a> /
+          <a href="https://vecesta.co">Vecesta.co</a> · 2026
+        </p>
+        <p class="footer-links">
+          <a href="https://github.com/REPO_OWNER/minikai">GitHub</a>
+          <a href="https://github.com/REPO_OWNER/minikai/blob/main/README.md">README</a>
+          <a href="https://github.com/REPO_OWNER/minikai/blob/main/docs/README.md">Docs</a>
+          <a href="https://github.com/REPO_OWNER/minikai/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/REPO_OWNER/minikai/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/REPO_OWNER/minikai/blob/main/LICENSE">License</a>
+        </p>
+        <p class="footer-fine">
+          MinKai bundles no model weights. Anima Base v1 and SnapRef are non-commercial weights
+          supplied by the user; ComfyUI is external GPL-3.0 software accessed over HTTP/WebSocket
+          only. This site is static, has no cookies, and runs no analytics.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
